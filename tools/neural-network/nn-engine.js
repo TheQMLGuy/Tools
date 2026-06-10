@@ -919,6 +919,75 @@ class NeuralNetwork {
         return errors.reduce((sum, e) => sum + e * e, 0);
     }
 
+    // Backpropagate from an externally supplied output gradient instead of
+    // MSE-vs-targets. Optionally skips the weight update, and returns the
+    // gradient w.r.t. the input — this lets one network (e.g. a GAN
+    // discriminator) pass gradients through to another (the generator).
+    backwardFromOutputGradient(input, outputGrad, updateWeights = true) {
+        this.forward(input);
+
+        const weightGradients = [];
+        const biasGradients = [];
+
+        // Output layer is linear, so its delta is the supplied gradient
+        let deltas = [...outputGrad];
+
+        for (let l = this.weights.length - 1; l >= 0; l--) {
+            const layerWGrad = [];
+            const layerBGrad = [];
+
+            for (let j = 0; j < this.weights[l].length; j++) {
+                const neuronWGrad = [];
+                for (let k = 0; k < this.weights[l][j].length; k++) {
+                    neuronWGrad.push(deltas[j] * this.layerOutputs[l][k]);
+                }
+                layerWGrad.push(neuronWGrad);
+                layerBGrad.push(deltas[j]);
+            }
+
+            weightGradients.unshift(layerWGrad);
+            biasGradients.unshift(layerBGrad);
+
+            if (l > 0) {
+                const newDeltas = [];
+                for (let k = 0; k < this.weights[l][0].length; k++) {
+                    let sum = 0;
+                    for (let j = 0; j < this.weights[l].length; j++) {
+                        sum += deltas[j] * this.weights[l][j][k];
+                    }
+                    const actDeriv = this.activation.derivative(
+                        this.preActivations[l - 1][k],
+                        this.layerOutputs[l][k]
+                    );
+                    newDeltas.push(sum * actDeriv);
+                }
+                deltas = newDeltas;
+            }
+        }
+
+        // Gradient w.r.t. the raw input (no activation at the input layer)
+        const inputGrad = new Array(this.layerSizes[0]).fill(0);
+        for (let k = 0; k < this.layerSizes[0]; k++) {
+            for (let j = 0; j < this.weights[0].length; j++) {
+                inputGrad[k] += deltas[j] * this.weights[0][j][k];
+            }
+        }
+
+        if (updateWeights) {
+            for (let l = 0; l < this.weights.length; l++) {
+                this.optimizer.update(
+                    this.weights[l],
+                    this.biases[l],
+                    weightGradients[l],
+                    biasGradients[l],
+                    l
+                );
+            }
+        }
+
+        return inputGrad;
+    }
+
     train(inputs, targets) {
         let totalLoss = 0;
 
