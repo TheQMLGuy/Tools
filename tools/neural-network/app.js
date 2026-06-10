@@ -1474,6 +1474,125 @@ class LSTMApp {
 }
 
 /**
+ * GRU Mode Application
+ */
+class GRUApp {
+    constructor() {
+        this.hiddenSize = 8;
+        this.sequenceLength = 20;
+        this.datasetName = 'sineWave';
+        this.learningRate = 0.01;
+        this.stepSize = 5;
+        this.isPlaying = false;
+        this.animationId = null;
+        this.accuracyHistory = [];
+
+        this.initNetwork();
+        this.initVisualizers();
+        this.initControls();
+        this.generateData();
+        this.updateDisplay();
+
+        setTimeout(() => this.resize(), 100);
+    }
+
+    initNetwork() {
+        this.network = new GRUNetwork(1, this.hiddenSize, 1, { learningRate: this.learningRate });
+    }
+
+    initVisualizers() {
+        this.sequenceViz = new GRUSequenceVisualizer('gru-sequence-canvas');
+        this.networkViz = new GRUNetworkVisualizer('gru-network-canvas');
+        this.gateViz = new GRUGateVisualizer('gru-gate-canvas');
+        this.lossChart = new LossChart('gru-loss-canvas');
+        this.accuracyChart = new AccuracyChart('gru-accuracy-canvas');
+
+        this.sequenceViz.setNetwork(this.network);
+        this.networkViz.setNetwork(this.network);
+        this.gateViz.setNetwork(this.network);
+    }
+
+    initControls() {
+        document.getElementById('gru-dataset').addEventListener('change', (e) => { this.datasetName = e.target.value; this.generateData(); this.reset(); });
+        document.getElementById('gru-hidden-size').addEventListener('change', (e) => { this.hiddenSize = parseInt(e.target.value); this.rebuildNetwork(); });
+        document.getElementById('gru-seq-length').addEventListener('change', (e) => { this.sequenceLength = parseInt(e.target.value); this.generateData(); this.reset(); });
+        document.getElementById('gru-learning-rate').addEventListener('change', (e) => { this.learningRate = parseFloat(e.target.value); this.network.setLearningRate(this.learningRate); });
+        document.getElementById('gru-step-size').addEventListener('change', (e) => { this.stepSize = parseInt(e.target.value); });
+        document.getElementById('gru-play-btn').addEventListener('click', () => this.togglePlay());
+        document.getElementById('gru-step-btn').addEventListener('click', () => this.step());
+        document.getElementById('gru-reset-btn').addEventListener('click', () => this.reset());
+    }
+
+    generateData() {
+        const dataset = GRUDatasets[this.datasetName](this.sequenceLength);
+        this.sequences = dataset.sequences;
+        this.targets = dataset.targets;
+        this.showCurrentSequence();
+    }
+
+    rebuildNetwork() {
+        this.stop();
+        this.initNetwork();
+        this.sequenceViz.setNetwork(this.network);
+        this.networkViz.setNetwork(this.network);
+        this.gateViz.setNetwork(this.network);
+        this.accuracyHistory = [];
+        this.updateDisplay();
+    }
+
+    showCurrentSequence() {
+        if (this.sequences.length === 0) return;
+        const seq = this.sequences[0];
+        const tgt = this.targets[0];
+        const predicted = this.network.predict(seq);
+        this.sequenceViz.setData(seq, tgt, predicted);
+    }
+
+    togglePlay() { this.isPlaying ? this.stop() : this.play(); }
+    play() { this.isPlaying = true; document.getElementById('gru-play-btn').textContent = '⏸ Pause'; this.trainingLoop(); }
+    stop() { this.isPlaying = false; document.getElementById('gru-play-btn').textContent = '▶ Play'; if (this.animationId) { cancelAnimationFrame(this.animationId); this.animationId = null; } }
+
+    trainingLoop() {
+        if (!this.isPlaying) return;
+        for (let i = 0; i < this.stepSize; i++) this.trainEpoch();
+        this.updateDisplay();
+        this.animationId = requestAnimationFrame(() => this.trainingLoop());
+    }
+
+    step() { for (let i = 0; i < this.stepSize; i++) this.trainEpoch(); this.updateDisplay(); }
+
+    trainEpoch() {
+        this.network.train(this.sequences, this.targets);
+        const accuracy = this.calculateAccuracy();
+        this.accuracyHistory.push(accuracy);
+    }
+
+    calculateAccuracy() {
+        let err = 0, cnt = 0;
+        for (let i = 0; i < Math.min(5, this.sequences.length); i++) {
+            const out = this.network.predict(this.sequences[i]);
+            for (let t = 0; t < out.length; t++) { err += Math.abs(out[t][0] - this.targets[i][t][0]); cnt++; }
+        }
+        return Math.max(0, 100 * (1 - err / cnt));
+    }
+
+    reset() { this.stop(); this.network.reinitialize(); this.accuracyHistory = []; this.lossChart.reset(); this.accuracyChart.reset(); this.updateDisplay(); }
+    resize() { this.sequenceViz.resize(); this.networkViz.resize(); this.gateViz.resize(); }
+
+    updateDisplay() {
+        document.getElementById('gru-epoch-counter').textContent = this.network.epoch;
+        document.getElementById('gru-current-loss').textContent = (this.network.lossHistory.slice(-1)[0] || 0).toFixed(4);
+        document.getElementById('gru-current-accuracy').textContent = (this.accuracyHistory.slice(-1)[0] || 0).toFixed(2) + '%';
+        document.getElementById('gru-weight-count').textContent = this.network.getWeightStats().count + ' weights';
+        this.showCurrentSequence();
+        this.networkViz.render();
+        this.gateViz.render();
+        this.lossChart.update(this.network.lossHistory);
+        this.accuracyChart.update(this.accuracyHistory);
+    }
+}
+
+/**
  * Transformer Mode Application
  */
 class TransformerApp {
@@ -1700,6 +1819,230 @@ class CNNApp {
 }
 
 /**
+ * Autoencoder Mode Application
+ */
+class AutoencoderApp {
+    constructor() {
+        this.datasetName = 'patterns';
+        this.hiddenSize = 16;
+        this.learningRate = 0.05;
+        this.stepSize = 5;
+        this.isPlaying = false;
+        this.animationId = null;
+        this.accuracyHistory = [];
+
+        this.initNetwork();
+        this.initVisualizers();
+        this.initControls();
+        this.generateData();
+        this.updateDisplay();
+
+        setTimeout(() => this.resize(), 100);
+    }
+
+    initNetwork() {
+        this.network = new AutoencoderNetwork(64, this.hiddenSize, 2, { learningRate: this.learningRate });
+    }
+
+    initVisualizers() {
+        this.inputCanvas = new CNNInputCanvas('ae-input-canvas');
+        this.reconViz = new ReconstructionVisualizer('ae-recon-canvas');
+        this.latentViz = new LatentSpaceVisualizer('ae-latent-canvas');
+        this.networkViz = new AENetworkVisualizer('ae-network-canvas');
+        this.lossChart = new LossChart('ae-loss-canvas');
+        this.accuracyChart = new AccuracyChart('ae-accuracy-canvas');
+
+        this.networkViz.setNetwork(this.network);
+    }
+
+    initControls() {
+        document.getElementById('ae-dataset').addEventListener('change', (e) => { this.datasetName = e.target.value; this.generateData(); this.reset(); });
+        document.getElementById('ae-pattern-select').addEventListener('change', (e) => {
+            if (e.target.value !== '') {
+                const cls = parseInt(e.target.value);
+                const idx = this.labels.indexOf(cls);
+                if (idx >= 0) this.inputCanvas.setPattern(this.images[idx]);
+                this.updateDisplay();
+            }
+        });
+        document.getElementById('ae-hidden-size').addEventListener('change', (e) => { this.hiddenSize = parseInt(e.target.value); this.rebuildNetwork(); });
+        document.getElementById('ae-learning-rate').addEventListener('change', (e) => { this.learningRate = parseFloat(e.target.value); this.network.setLearningRate(this.learningRate); });
+        document.getElementById('ae-step-size').addEventListener('change', (e) => { this.stepSize = parseInt(e.target.value); });
+        document.getElementById('ae-clear-btn').addEventListener('click', () => { this.inputCanvas.clear(); this.updateDisplay(); });
+        document.getElementById('ae-play-btn').addEventListener('click', () => this.togglePlay());
+        document.getElementById('ae-step-btn').addEventListener('click', () => this.step());
+        document.getElementById('ae-reset-btn').addEventListener('click', () => this.reset());
+
+        // Re-encode when drawing
+        this.inputCanvas.canvas.addEventListener('mouseup', () => this.updateDisplay());
+    }
+
+    generateData() {
+        const dataset = AEDatasets[this.datasetName]();
+        this.vectors = dataset.vectors;
+        this.labels = dataset.labels;
+        this.classNames = dataset.classNames;
+        this.images = dataset.images;
+        this.latentViz.setClassNames(this.classNames);
+    }
+
+    rebuildNetwork() {
+        this.stop();
+        this.initNetwork();
+        this.networkViz.setNetwork(this.network);
+        this.accuracyHistory = [];
+        this.updateDisplay();
+    }
+
+    togglePlay() { this.isPlaying ? this.stop() : this.play(); }
+    play() { this.isPlaying = true; document.getElementById('ae-play-btn').textContent = '⏸ Pause'; this.trainingLoop(); }
+    stop() { this.isPlaying = false; document.getElementById('ae-play-btn').textContent = '▶ Play'; if (this.animationId) { cancelAnimationFrame(this.animationId); this.animationId = null; } }
+
+    trainingLoop() {
+        if (!this.isPlaying) return;
+        for (let i = 0; i < this.stepSize; i++) this.trainEpoch();
+        this.updateDisplay();
+        this.animationId = requestAnimationFrame(() => this.trainingLoop());
+    }
+
+    step() { for (let i = 0; i < this.stepSize; i++) this.trainEpoch(); this.updateDisplay(); }
+
+    trainEpoch() {
+        const loss = this.network.train(this.vectors);
+        // Loss is summed over 64 outputs; accuracy from per-pixel MSE
+        const accuracy = Math.max(0, 100 * (1 - loss / 64));
+        this.accuracyHistory.push(accuracy);
+    }
+
+    showCurrentReconstruction() {
+        const grid = this.inputCanvas.getGrid();
+        const vector = grid.flat();
+        const recon = this.network.reconstruct(vector);
+        this.reconViz.setData(vector, recon);
+        this.reconViz.render();
+        return this.network.encode(vector);
+    }
+
+    updateLatentSpace(highlightCode) {
+        const points = this.vectors.map((v, i) => {
+            const code = this.network.encode(v);
+            return { x: code[0], y: code[1], label: this.labels[i] };
+        });
+        const highlight = highlightCode ? { x: highlightCode[0], y: highlightCode[1] } : null;
+        this.latentViz.setData(points, highlight);
+        this.latentViz.render();
+    }
+
+    reset() { this.stop(); this.network.reinitialize(); this.accuracyHistory = []; this.lossChart.reset(); this.accuracyChart.reset(); this.updateDisplay(); }
+    resize() { this.inputCanvas.resize(); this.reconViz.resize(); this.latentViz.resize(); this.networkViz.resize(); }
+
+    updateDisplay() {
+        document.getElementById('ae-epoch-counter').textContent = this.network.epoch;
+        document.getElementById('ae-current-loss').textContent = (this.network.lossHistory.slice(-1)[0] || 0).toFixed(4);
+        document.getElementById('ae-current-accuracy').textContent = (this.accuracyHistory.slice(-1)[0] || 0).toFixed(2) + '%';
+        document.getElementById('ae-weight-count').textContent = this.network.getWeightStats().count + ' weights';
+        const code = this.showCurrentReconstruction();
+        this.updateLatentSpace(code);
+        this.networkViz.render();
+        this.lossChart.update(this.network.lossHistory);
+        this.accuracyChart.update(this.accuracyHistory);
+    }
+}
+
+/**
+ * GAN Mode Application
+ */
+class GANApp {
+    constructor() {
+        this.datasetName = 'ring';
+        this.latentDim = 2;
+        this.hiddenSize = 16;
+        this.learningRate = 0.01;
+        this.dSteps = 1;
+        this.stepSize = 5;
+        this.isPlaying = false;
+        this.animationId = null;
+
+        this.initNetwork();
+        this.initVisualizers();
+        this.initControls();
+        this.generateData();
+        this.updateDisplay();
+
+        setTimeout(() => this.resize(), 100);
+    }
+
+    initNetwork() {
+        this.network = new GANNetwork(this.latentDim, this.hiddenSize, { learningRate: this.learningRate, dSteps: this.dSteps });
+    }
+
+    initVisualizers() {
+        this.distributionViz = new GANDistributionVisualizer('gan-distribution-canvas');
+        this.networkViz = new GANNetworkVisualizer('gan-network-canvas');
+        this.gLossChart = new LossChart('gan-g-loss-canvas', '#f59e0b');
+        this.dLossChart = new LossChart('gan-d-loss-canvas', '#6366f1');
+
+        this.distributionViz.setNetwork(this.network);
+        this.networkViz.setNetwork(this.network);
+    }
+
+    initControls() {
+        document.getElementById('gan-dataset').addEventListener('change', (e) => { this.datasetName = e.target.value; this.generateData(); this.reset(); });
+        document.getElementById('gan-latent-dim').addEventListener('change', (e) => { this.latentDim = parseInt(e.target.value); this.rebuildNetwork(); });
+        document.getElementById('gan-hidden-size').addEventListener('change', (e) => { this.hiddenSize = parseInt(e.target.value); this.rebuildNetwork(); });
+        document.getElementById('gan-learning-rate').addEventListener('change', (e) => { this.learningRate = parseFloat(e.target.value); this.network.setLearningRate(this.learningRate); });
+        document.getElementById('gan-d-steps').addEventListener('change', (e) => { this.dSteps = parseInt(e.target.value); this.network.setDSteps(this.dSteps); });
+        document.getElementById('gan-step-size').addEventListener('change', (e) => { this.stepSize = parseInt(e.target.value); });
+        document.getElementById('gan-play-btn').addEventListener('click', () => this.togglePlay());
+        document.getElementById('gan-step-btn').addEventListener('click', () => this.step());
+        document.getElementById('gan-reset-btn').addEventListener('click', () => this.reset());
+    }
+
+    generateData() {
+        this.realData = GANDatasets[this.datasetName]();
+    }
+
+    rebuildNetwork() {
+        this.stop();
+        this.initNetwork();
+        this.distributionViz.setNetwork(this.network);
+        this.networkViz.setNetwork(this.network);
+        this.updateDisplay();
+    }
+
+    togglePlay() { this.isPlaying ? this.stop() : this.play(); }
+    play() { this.isPlaying = true; document.getElementById('gan-play-btn').textContent = '⏸ Pause'; this.trainingLoop(); }
+    stop() { this.isPlaying = false; document.getElementById('gan-play-btn').textContent = '▶ Play'; if (this.animationId) { cancelAnimationFrame(this.animationId); this.animationId = null; } }
+
+    trainingLoop() {
+        if (!this.isPlaying) return;
+        for (let i = 0; i < this.stepSize; i++) this.network.train(this.realData);
+        this.updateDisplay();
+        this.animationId = requestAnimationFrame(() => this.trainingLoop());
+    }
+
+    step() { for (let i = 0; i < this.stepSize; i++) this.network.train(this.realData); this.updateDisplay(); }
+
+    reset() { this.stop(); this.network.reinitialize(); this.gLossChart.reset(); this.dLossChart.reset(); this.updateDisplay(); }
+    resize() { this.distributionViz.resize(); this.networkViz.resize(); }
+
+    updateDisplay() {
+        document.getElementById('gan-epoch-counter').textContent = this.network.epoch;
+        document.getElementById('gan-g-loss').textContent = (this.network.gLossHistory.slice(-1)[0] || 0).toFixed(4);
+        document.getElementById('gan-d-loss').textContent = (this.network.dLossHistory.slice(-1)[0] || 0).toFixed(4);
+        document.getElementById('gan-d-accuracy').textContent = this.network.discriminatorAccuracy(this.realData).toFixed(0) + '%';
+        document.getElementById('gan-weight-count').textContent = this.network.getWeightStats().count + ' weights';
+
+        const fakes = this.network.generate(200);
+        this.distributionViz.setData(this.realData, fakes);
+        this.distributionViz.render();
+        this.networkViz.render();
+        this.gLossChart.update(this.network.gLossHistory);
+        this.dLossChart.update(this.network.dLossHistory);
+    }
+}
+
+/**
  * Mode Controller - Handles navigation between modes
  */
 class ModeController {
@@ -1709,8 +2052,11 @@ class ModeController {
         this.classificationApp = null;
         this.rnnApp = null;
         this.lstmApp = null;
+        this.gruApp = null;
         this.transformerApp = null;
         this.cnnApp = null;
+        this.autoencoderApp = null;
+        this.ganApp = null;
 
         this.setupEventListeners();
     }
@@ -1734,12 +2080,7 @@ class ModeController {
         // Hide all
         document.getElementById('landing-page').classList.add('hidden');
         document.getElementById('mode-header').classList.add('hidden');
-        document.getElementById('regression-mode').classList.add('hidden');
-        document.getElementById('classification-mode').classList.add('hidden');
-        document.getElementById('rnn-mode').classList.add('hidden');
-        document.getElementById('lstm-mode').classList.add('hidden');
-        document.getElementById('transformer-mode').classList.add('hidden');
-        document.getElementById('cnn-mode').classList.add('hidden');
+        document.querySelectorAll('.mode-container').forEach(el => el.classList.add('hidden'));
 
         this.currentMode = mode;
 
@@ -1796,6 +2137,30 @@ class ModeController {
                 } else {
                     setTimeout(() => { this.cnnApp.resize?.(); }, 50);
                 }
+            } else if (mode === 'gru') {
+                document.getElementById('mode-title').textContent = 'GRU Network';
+                document.getElementById('gru-mode').classList.remove('hidden');
+                if (!this.gruApp) {
+                    this.gruApp = new GRUApp();
+                } else {
+                    setTimeout(() => { this.gruApp.resize?.(); }, 50);
+                }
+            } else if (mode === 'autoencoder') {
+                document.getElementById('mode-title').textContent = 'Autoencoder';
+                document.getElementById('autoencoder-mode').classList.remove('hidden');
+                if (!this.autoencoderApp) {
+                    this.autoencoderApp = new AutoencoderApp();
+                } else {
+                    setTimeout(() => { this.autoencoderApp.resize?.(); }, 50);
+                }
+            } else if (mode === 'gan') {
+                document.getElementById('mode-title').textContent = 'GAN';
+                document.getElementById('gan-mode').classList.remove('hidden');
+                if (!this.ganApp) {
+                    this.ganApp = new GANApp();
+                } else {
+                    setTimeout(() => { this.ganApp.resize?.(); }, 50);
+                }
             }
         }
     }
@@ -1808,7 +2173,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Handle URL hash for deep linking (e.g., #rnn, #classification)
     const handleHash = () => {
         const hash = window.location.hash.slice(1); // Remove #
-        if (hash && ['regression', 'classification', 'rnn', 'lstm', 'transformer', 'cnn'].includes(hash)) {
+        if (hash && ['regression', 'classification', 'rnn', 'lstm', 'gru', 'transformer', 'cnn', 'autoencoder', 'gan'].includes(hash)) {
             window.modeController.switchMode(hash);
         }
     };

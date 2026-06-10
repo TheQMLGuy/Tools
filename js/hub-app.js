@@ -326,6 +326,30 @@ const CATEGORIES = {
                 description: 'Convolutional neural network for spatial pattern recognition.',
                 path: 'tools/neural-network/index.html',
                 hash: 'cnn'
+            },
+            {
+                id: 'gru',
+                name: 'GRU Network',
+                icon: '🚪',
+                description: 'Gated recurrent unit with update and reset gates.',
+                path: 'tools/neural-network/index.html',
+                hash: 'gru'
+            },
+            {
+                id: 'autoencoder',
+                name: 'Autoencoder',
+                icon: '🗜️',
+                description: 'Encoder-decoder network with 2D latent space visualization.',
+                path: 'tools/neural-network/index.html',
+                hash: 'autoencoder'
+            },
+            {
+                id: 'gan',
+                name: 'GAN',
+                icon: '🎭',
+                description: 'Generator vs discriminator trained on 2D point distributions.',
+                path: 'tools/neural-network/index.html',
+                hash: 'gan'
             }
         ]
     },

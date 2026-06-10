@@ -95,6 +95,45 @@
                     </ul>
                     <button class="btn btn-primary problem-start">Start →</button>
                 </div>
+
+                <!-- GRU Card -->
+                <div class="problem-card" data-mode="gru">
+                    <div class="problem-icon">🚪</div>
+                    <h2>GRU Network</h2>
+                    <p>Gated recurrent unit with update and reset gates - a simpler alternative to LSTM.</p>
+                    <ul class="problem-features">
+                        <li>Update & reset gates</li>
+                        <li>Gate activation bars</li>
+                        <li>Full analytic BPTT</li>
+                    </ul>
+                    <button class="btn btn-primary problem-start">Start →</button>
+                </div>
+
+                <!-- Autoencoder Card -->
+                <div class="problem-card" data-mode="autoencoder">
+                    <div class="problem-icon">🗜️</div>
+                    <h2>Autoencoder</h2>
+                    <p>Compress 8×8 patterns through a 2D bottleneck and reconstruct them.</p>
+                    <ul class="problem-features">
+                        <li>2D latent space map</li>
+                        <li>Input vs reconstruction</li>
+                        <li>Draw your own inputs</li>
+                    </ul>
+                    <button class="btn btn-primary problem-start">Start →</button>
+                </div>
+
+                <!-- GAN Card -->
+                <div class="problem-card" data-mode="gan">
+                    <div class="problem-icon">🎭</div>
+                    <h2>GAN</h2>
+                    <p>Generator and discriminator compete to model 2D point distributions.</p>
+                    <ul class="problem-features">
+                        <li>Real vs generated points</li>
+                        <li>Discriminator heatmap</li>
+                        <li>Separate G & D losses</li>
+                    </ul>
+                    <button class="btn btn-primary problem-start">Start →</button>
+                </div>
             </div>
         </div>
     </div>
@@ -783,6 +822,94 @@
         </div>
     </div><!-- end lstm-mode -->
 
+    <!-- GRU MODE -->
+    <div id="gru-mode" class="mode-container hidden">
+        <div class="app-container rnn-layout">
+            <aside class="left-panel">
+                <section class="panel network-panel">
+                    <div class="panel-header compact">
+                        <h2>GRU Cell (Unfolded)</h2>
+                        <span id="gru-weight-count" class="badge">0 weights</span>
+                    </div>
+                    <div class="panel-body">
+                        <canvas id="gru-network-canvas"></canvas>
+                    </div>
+                </section>
+                <section class="panel gate-panel">
+                    <div class="panel-header compact">
+                        <h2>Gate Activations</h2>
+                    </div>
+                    <div class="panel-body">
+                        <canvas id="gru-gate-canvas"></canvas>
+                    </div>
+                </section>
+            </aside>
+            <main class="middle-panel">
+                <section class="panel sequence-panel">
+                    <div class="panel-header compact">
+                        <h2>Sequence Prediction</h2>
+                    </div>
+                    <div class="panel-body"><canvas id="gru-sequence-canvas"></canvas></div>
+                </section>
+                <div class="metrics-row">
+                    <section class="panel metric-panel">
+                        <div class="panel-header compact">
+                            <h2>Loss</h2><span id="gru-current-loss" class="badge loss-badge">0.0000</span>
+                        </div>
+                        <div class="panel-body"><canvas id="gru-loss-canvas"></canvas></div>
+                    </section>
+                    <section class="panel metric-panel">
+                        <div class="panel-header compact">
+                            <h2>Accuracy</h2><span id="gru-current-accuracy" class="badge accuracy-badge">0.00%</span>
+                        </div>
+                        <div class="panel-body"><canvas id="gru-accuracy-canvas"></canvas></div>
+                    </section>
+                </div>
+                <div class="training-bar">
+                    <div class="epoch-badge">Epoch <span id="gru-epoch-counter">0</span></div>
+                    <button id="gru-play-btn" class="btn btn-primary">▶ Play</button>
+                    <button id="gru-step-btn" class="btn">⏭ Step</button>
+                    <button id="gru-reset-btn" class="btn btn-danger">↺ Reset</button>
+                </div>
+            </main>
+            <aside class="right-panel">
+                <div class="params-header"><span>Parameters</span></div>
+                <div class="param-group"><label>Dataset</label>
+                    <select id="gru-dataset" class="select">
+                        <option value="sineWave" selected>Sine Wave</option>
+                        <option value="squareWave">Square Wave</option>
+                        <option value="echo">Echo (delay=3)</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Hidden Units</label>
+                    <select id="gru-hidden-size" class="select">
+                        <option value="4">4</option>
+                        <option value="8" selected>8</option>
+                        <option value="16">16</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Sequence Length</label>
+                    <select id="gru-seq-length" class="select">
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
+                        <option value="30">30</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Learning Rate</label>
+                    <input type="number" id="gru-learning-rate" class="input" value="0.01" min="0.001" max="1"
+                        step="0.001">
+                </div>
+                <div class="param-group"><label>Step Size</label>
+                    <select id="gru-step-size" class="select">
+                        <option value="1">1</option>
+                        <option value="5" selected>5</option>
+                        <option value="10">10</option>
+                    </select>
+                </div>
+            </aside>
+        </div>
+    </div><!-- end gru-mode -->
+
     <!-- TRANSFORMER MODE -->
     <div id="transformer-mode" class="mode-container hidden">
         <div class="app-container rnn-layout">
@@ -951,19 +1078,212 @@
         </div>
     </div><!-- end cnn-mode -->
 
+    <!-- AUTOENCODER MODE -->
+    <div id="autoencoder-mode" class="mode-container hidden">
+        <div class="app-container cnn-layout">
+            <aside class="left-panel">
+                <section class="panel input-panel">
+                    <div class="panel-header compact">
+                        <h2>Draw Input</h2>
+                        <button id="ae-clear-btn" class="btn btn-sm">Clear</button>
+                    </div>
+                    <div class="panel-body cnn-input-body"><canvas id="ae-input-canvas"></canvas></div>
+                </section>
+                <section class="panel recon-panel">
+                    <div class="panel-header compact">
+                        <h2>Reconstruction</h2>
+                    </div>
+                    <div class="panel-body"><canvas id="ae-recon-canvas"></canvas></div>
+                </section>
+            </aside>
+            <main class="middle-panel">
+                <section class="panel network-panel">
+                    <div class="panel-header compact">
+                        <h2>Architecture</h2><span id="ae-weight-count" class="badge">0 weights</span>
+                    </div>
+                    <div class="panel-body"><canvas id="ae-network-canvas"></canvas></div>
+                </section>
+                <section class="panel latent-panel">
+                    <div class="panel-header compact">
+                        <h2>Latent Space (2D)</h2>
+                    </div>
+                    <div class="panel-body"><canvas id="ae-latent-canvas"></canvas></div>
+                </section>
+                <div class="metrics-row">
+                    <section class="panel metric-panel">
+                        <div class="panel-header compact">
+                            <h2>Loss</h2><span id="ae-current-loss" class="badge loss-badge">0.0000</span>
+                        </div>
+                        <div class="panel-body"><canvas id="ae-loss-canvas"></canvas></div>
+                    </section>
+                    <section class="panel metric-panel">
+                        <div class="panel-header compact">
+                            <h2>Accuracy</h2><span id="ae-current-accuracy" class="badge accuracy-badge">0.00%</span>
+                        </div>
+                        <div class="panel-body"><canvas id="ae-accuracy-canvas"></canvas></div>
+                    </section>
+                </div>
+                <div class="training-bar">
+                    <div class="epoch-badge">Epoch <span id="ae-epoch-counter">0</span></div>
+                    <button id="ae-play-btn" class="btn btn-primary">▶ Play</button>
+                    <button id="ae-step-btn" class="btn">⏭ Step</button>
+                    <button id="ae-reset-btn" class="btn btn-danger">↺ Reset</button>
+                </div>
+            </main>
+            <aside class="right-panel">
+                <div class="params-header"><span>Parameters</span></div>
+                <div class="param-group"><label>Dataset</label>
+                    <select id="ae-dataset" class="select">
+                        <option value="patterns" selected>Patterns</option>
+                        <option value="shapes">Shapes</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Load Pattern</label>
+                    <select id="ae-pattern-select" class="select">
+                        <option value="">-- Select --</option>
+                        <option value="0">Class 1</option>
+                        <option value="1">Class 2</option>
+                        <option value="2">Class 3</option>
+                        <option value="3">Class 4</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Hidden Units</label>
+                    <select id="ae-hidden-size" class="select">
+                        <option value="8">8</option>
+                        <option value="16" selected>16</option>
+                        <option value="32">32</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Learning Rate</label>
+                    <input type="number" id="ae-learning-rate" class="input" value="0.05" min="0.001" max="1"
+                        step="0.001">
+                </div>
+                <div class="param-group"><label>Step Size</label>
+                    <select id="ae-step-size" class="select">
+                        <option value="1">1</option>
+                        <option value="5" selected>5</option>
+                        <option value="10">10</option>
+                    </select>
+                </div>
+            </aside>
+        </div>
+    </div><!-- end autoencoder-mode -->
+
+    <!-- GAN MODE -->
+    <div id="gan-mode" class="mode-container hidden">
+        <div class="app-container rnn-layout">
+            <aside class="left-panel">
+                <section class="panel network-panel">
+                    <div class="panel-header compact">
+                        <h2>Architecture</h2><span id="gan-weight-count" class="badge">0 weights</span>
+                    </div>
+                    <div class="panel-body"><canvas id="gan-network-canvas"></canvas></div>
+                </section>
+                <section class="panel gate-panel">
+                    <div class="panel-header compact">
+                        <h2>Discriminator Accuracy</h2><span id="gan-d-accuracy" class="badge accuracy-badge">50%</span>
+                    </div>
+                    <div class="panel-body">
+                        <p class="hint-text" style="padding: 10px; font-size: 0.75rem; color: #a0a0b0;">
+                            100% means the discriminator separates real from generated perfectly.
+                            At equilibrium the generator fools it and accuracy falls to ~50%.
+                        </p>
+                    </div>
+                </section>
+            </aside>
+            <main class="middle-panel">
+                <section class="panel sequence-panel">
+                    <div class="panel-header compact">
+                        <h2>Real vs Generated Distribution</h2>
+                    </div>
+                    <div class="panel-body"><canvas id="gan-distribution-canvas"></canvas></div>
+                </section>
+                <div class="metrics-row">
+                    <section class="panel metric-panel">
+                        <div class="panel-header compact">
+                            <h2>Generator Loss</h2><span id="gan-g-loss" class="badge loss-badge">0.0000</span>
+                        </div>
+                        <div class="panel-body"><canvas id="gan-g-loss-canvas"></canvas></div>
+                    </section>
+                    <section class="panel metric-panel">
+                        <div class="panel-header compact">
+                            <h2>Discriminator Loss</h2><span id="gan-d-loss" class="badge loss-badge">0.0000</span>
+                        </div>
+                        <div class="panel-body"><canvas id="gan-d-loss-canvas"></canvas></div>
+                    </section>
+                </div>
+                <div class="training-bar">
+                    <div class="epoch-badge">Epoch <span id="gan-epoch-counter">0</span></div>
+                    <button id="gan-play-btn" class="btn btn-primary">▶ Play</button>
+                    <button id="gan-step-btn" class="btn">⏭ Step</button>
+                    <button id="gan-reset-btn" class="btn btn-danger">↺ Reset</button>
+                </div>
+            </main>
+            <aside class="right-panel">
+                <div class="params-header"><span>Parameters</span></div>
+                <div class="param-group"><label>Dataset</label>
+                    <select id="gan-dataset" class="select">
+                        <option value="ring" selected>Ring</option>
+                        <option value="twoMoons">Two Moons</option>
+                        <option value="gaussianMixture">Gaussian Mixture</option>
+                        <option value="spiral">Spiral</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Latent Dimension</label>
+                    <select id="gan-latent-dim" class="select">
+                        <option value="2" selected>2</option>
+                        <option value="4">4</option>
+                        <option value="8">8</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Hidden Units</label>
+                    <select id="gan-hidden-size" class="select">
+                        <option value="8">8</option>
+                        <option value="16" selected>16</option>
+                        <option value="32">32</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Learning Rate</label>
+                    <input type="number" id="gan-learning-rate" class="input" value="0.01" min="0.001" max="1"
+                        step="0.001">
+                </div>
+                <div class="param-group"><label>D Steps per G Step</label>
+                    <select id="gan-d-steps" class="select">
+                        <option value="1" selected>1</option>
+                        <option value="2">2</option>
+                        <option value="5">5</option>
+                    </select>
+                </div>
+                <div class="param-group"><label>Step Size</label>
+                    <select id="gan-step-size" class="select">
+                        <option value="1">1</option>
+                        <option value="5" selected>5</option>
+                        <option value="10">10</option>
+                    </select>
+                </div>
+            </aside>
+        </div>
+    </div><!-- end gan-mode -->
+
     <!-- Scripts -->
     <script src="nn-engine.js"></script>
     <script src="rnn-engine.js"></script>
     <script src="lstm-engine.js"></script>
+    <script src="gru-engine.js"></script>
     <script src="transformer-engine.js"></script>
     <script src="cnn-engine.js"></script>
+    <script src="ae-engine.js"></script>
+    <script src="gan-engine.js"></script>
     <script src="network-visualizer.js"></script>
     <script src="curve-visualizer.js"></script>
     <script src="classification-visualizer.js"></script>
     <script src="rnn-visualizer.js"></script>
     <script src="lstm-visualizer.js"></script>
+    <script src="gru-visualizer.js"></script>
     <script src="transformer-visualizer.js"></script>
     <script src="cnn-visualizer.js"></script>
+    <script src="ae-visualizer.js"></script>
+    <script src="gan-visualizer.js"></script>
     <script src="metrics.js"></script>
     <script src="charts.js"></script>
     <script src="forward-pass-graph.js"></script>
