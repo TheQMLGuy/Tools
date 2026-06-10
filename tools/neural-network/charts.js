@@ -4,7 +4,7 @@
  */
 
 class LossChart {
-    constructor(canvasId) {
+    constructor(canvasId, lineColor = '#6366f1') {
         this.canvas = document.getElementById(canvasId);
         this.ctx = this.canvas.getContext('2d');
 
@@ -14,7 +14,7 @@ class LossChart {
         // Colors
         this.colors = {
             grid: 'rgba(255, 255, 255, 0.05)',
-            line: '#6366f1',
+            line: lineColor,
             fill: 'rgba(99, 102, 241, 0.2)',
             text: '#606070'
         };
@@ -59,6 +59,15 @@ class LossChart {
     clear() {
         this.lossHistory = [];
         this.render();
+    }
+
+    reset() {
+        this.clear();
+    }
+
+    hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
     }
 
     render() {
@@ -123,9 +132,10 @@ class LossChart {
         ctx.lineTo(padding, padding + plotHeight);
         ctx.closePath();
 
+        const rgb = this.hexToRgb(this.colors.line);
         const gradient = ctx.createLinearGradient(0, padding, 0, padding + plotHeight);
-        gradient.addColorStop(0, 'rgba(99, 102, 241, 0.3)');
-        gradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
+        gradient.addColorStop(0, `rgba(${rgb}, 0.3)`);
+        gradient.addColorStop(1, `rgba(${rgb}, 0)`);
         ctx.fillStyle = gradient;
         ctx.fill();
 
@@ -216,6 +226,10 @@ class AccuracyChart {
     clear() {
         this.accuracyHistory = [];
         this.render();
+    }
+
+    reset() {
+        this.clear();
     }
 
     render() {
