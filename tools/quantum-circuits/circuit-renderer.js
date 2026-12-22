@@ -170,7 +170,7 @@ class CircuitRenderer {
                     line.setAttribute('y1', y1);
                     line.setAttribute('x2', x);
                     line.setAttribute('y2', y2);
-                    line.setAttribute('stroke', gate.type === 'CNOT' ? '#22d3ee' : gate.type === 'CZ' ? '#a78bfa' : '#f59e0b');
+                    line.setAttribute('stroke', gate.type === 'CNOT' ? 'var(--gilt-ink)' : gate.type === 'CZ' ? 'var(--ink)' : 'var(--gilt-ink)');
                     line.setAttribute('stroke-width', '2');
                     line.setAttribute('stroke-dasharray', gate.type === 'SWAP' ? '4,2' : 'none');
 
@@ -183,7 +183,7 @@ class CircuitRenderer {
                         dot.setAttribute('cx', x);
                         dot.setAttribute('cy', controlY);
                         dot.setAttribute('r', '5');
-                        dot.setAttribute('fill', gate.type === 'CNOT' ? '#22d3ee' : '#a78bfa');
+                        dot.setAttribute('fill', gate.type === 'CNOT' ? 'var(--gilt-ink)' : 'var(--ink)');
                         svg.appendChild(dot);
                     }
                 }, 0);
@@ -398,13 +398,13 @@ class CircuitRenderer {
             top: 50px;
             left: 50%;
             transform: translateX(-50%);
-            background: var(--accent-primary, #6366f1);
+            background: var(--accent-primary, var(--gilt-ink));
             color: white;
             padding: 10px 20px;
             border-radius: 20px;
             font-size: 0.85rem;
             z-index: 1000;
-            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.5);
+            box-shadow: 0 4px 20px color-mix(in srgb, var(--gilt-ink) 50%, transparent);
         `;
         document.body.appendChild(instruction);
     }
@@ -441,12 +441,12 @@ class CircuitRenderer {
                 position: fixed;
                 left: ${rect.right + 10}px;
                 top: ${rect.top}px;
-                background: var(--bg-card, #1e1e2e);
-                border: 1px solid var(--accent-primary, #6366f1);
+                background: var(--bg-card, var(--line));
+                border: 1px solid var(--accent-primary, var(--gilt-ink));
                 border-radius: 8px;
                 padding: 10px;
                 z-index: 1001;
-                box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+                box-shadow: 0 4px 20px color-mix(in srgb, var(--gilt-ink) 30%, transparent);
             `;
         }
 
@@ -455,7 +455,7 @@ class CircuitRenderer {
         style.textContent = `
             .target-qubit-selector .selector-title {
                 font-size: 0.75rem;
-                color: #a0a0b0;
+                color: var(--ink-muted);
                 margin-bottom: 8px;
                 font-weight: 600;
             }
@@ -466,32 +466,32 @@ class CircuitRenderer {
             }
             .target-qubit-selector .target-btn {
                 padding: 8px 12px;
-                background: #2a2a3e;
-                border: 1px solid #3f3f5a;
+                background: var(--ground-raised);
+                border: 1px solid var(--line);
                 border-radius: 6px;
-                color: #e0e0e0;
+                color: var(--ink);
                 cursor: pointer;
                 font-size: 0.85rem;
                 transition: all 0.15s;
             }
             .target-qubit-selector .target-btn:hover {
-                background: #6366f1;
-                border-color: #818cf8;
+                background: var(--gilt);
+                border-color: var(--gilt-ink);
                 color: white;
             }
             .target-qubit-selector .selector-cancel {
                 width: 100%;
                 padding: 6px;
                 background: transparent;
-                border: 1px solid #3f3f5a;
+                border: 1px solid var(--line);
                 border-radius: 4px;
-                color: #707080;
+                color: var(--ink-muted);
                 cursor: pointer;
                 font-size: 0.75rem;
             }
             .target-qubit-selector .selector-cancel:hover {
-                border-color: #ef4444;
-                color: #ef4444;
+                border-color: var(--ink);
+                color: var(--ink);
             }
         `;
         selector.appendChild(style);
@@ -569,12 +569,12 @@ class CircuitRenderer {
             position: fixed;
             left: ${rect.right + 5}px;
             top: ${rect.top}px;
-            background: var(--bg-card, #1e1e2e);
-            border: 1px solid var(--border-color, #3f3f5a);
+            background: var(--bg-card, var(--line));
+            border: 1px solid var(--border-color, var(--line));
             border-radius: 8px;
             padding: 8px;
             z-index: 1000;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 20px color-mix(in srgb, var(--ink) 50%, transparent);
         `;
 
         // Add styles for menu elements
@@ -582,13 +582,13 @@ class CircuitRenderer {
         style.textContent = `
             .gate-menu-popup .gate-menu-title {
                 font-size: 0.75rem;
-                color: #a0a0b0;
+                color: var(--ink-muted);
                 margin-bottom: 6px;
                 font-weight: 600;
             }
             .gate-menu-popup .gate-menu-section {
                 font-size: 0.65rem;
-                color: #707080;
+                color: var(--ink-muted);
                 margin: 6px 0 4px;
                 text-transform: uppercase;
             }
@@ -600,17 +600,17 @@ class CircuitRenderer {
             .gate-menu-popup button {
                 width: 32px;
                 height: 32px;
-                background: #2a2a3e;
-                border: 1px solid #3f3f5a;
+                background: var(--ground-raised);
+                border: 1px solid var(--line);
                 border-radius: 4px;
-                color: #e0e0e0;
+                color: var(--ink);
                 cursor: pointer;
                 font-size: 0.85rem;
                 transition: all 0.15s;
             }
             .gate-menu-popup button:hover {
-                background: #6366f1;
-                border-color: #818cf8;
+                background: var(--gilt);
+                border-color: var(--gilt-ink);
             }
         `;
         menu.appendChild(style);

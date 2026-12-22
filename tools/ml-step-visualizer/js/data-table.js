@@ -183,8 +183,8 @@ class DataTable {
         const headers = this.thead.querySelectorAll('th');
         headers.forEach(th => {
             if (th.dataset.feature === feature) {
-                th.style.background = 'rgba(99, 102, 241, 0.3)';
-                th.style.color = '#fff';
+                th.style.background = 'var(--gilt-wash)';
+                th.style.color = 'var(--ink)';
             }
         });
     }
