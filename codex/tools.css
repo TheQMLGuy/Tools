@@ -10,17 +10,6 @@ body { font-family: var(--font-sans); }
 .codex-bar .q-brand { display: inline-flex; color: var(--gilt-ink); text-decoration: none; }
 .codex-bar .q-brand svg { height: 16px; width: auto; }
 html[data-codex-lock] .codex-bar .q-qubit { display: none; }
-.codex-bar--top { top: 10px; bottom: auto; }  /* the hub has room at the top */
-html.in-frame .codex-bar { display: none; }  /* inside the hub's viewer the hub shows the bar */
-
-/* hub: each category is a raised Tile you press; no glows */
-.card-glow { display: none !important; }
-.category-card { background: var(--ground-raised) !important; border: var(--stroke-edge) solid var(--edge) !important; border-radius: var(--radius-2) !important; box-shadow: var(--extrude-2) !important; transition: transform var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press) !important; }
-.category-card:hover { transform: translate(-2px, -2px) !important; box-shadow: var(--extrude-2), 5px 5px 0 var(--edge-side), 6px 6px 0 var(--edge-side) !important; }
-.category-card:active { transform: translate(2px, 2px) !important; box-shadow: var(--extrude-1) !important; }
-.card-badge { background: var(--ink-wash) !important; color: var(--ink) !important; border: 0 !important; border-radius: var(--radius-1) !important; font: 720 11px/14px var(--font-sans); letter-spacing: 0.09em; text-transform: uppercase; }
-.landing-title, .category-title, .subcategory-header h1, .subcategory-header h2 { font-family: var(--font-display) !important; font-weight: 820; letter-spacing: -0.02em; color: var(--ink) !important; -webkit-text-fill-color: currentColor !important; background: none !important; }
-.landing-subtitle { color: var(--ink-muted) !important; font-family: var(--font-serif); font-style: italic; }
 
 /* verbs: gold you press */
 .btn-primary { background: var(--gilt) !important; color: var(--on-gilt) !important; border: var(--stroke-edge) solid var(--edge) !important; border-radius: var(--radius-2) !important; box-shadow: var(--extrude-1) !important; font-weight: 760; text-transform: lowercase; }
