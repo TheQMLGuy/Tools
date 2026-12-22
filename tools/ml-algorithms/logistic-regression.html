@@ -266,7 +266,7 @@
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) => {
                 const p = sigmoid(w1 * d.x1 + w2 * d.x2 + b), pred = p > 0.5 ? 1 : 0;
                 const correct = pred === d.y;
-                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="d.y ? '#10b981': 'var(--ink)';">${d.y}</td><td>${p.toFixed(3)}</td><td style="correct ? '#10b981': 'var(--ink)';">${pred}</td></tr>`;
+                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="color:${d.y ? '#10b981' : '#ef4444'}">${d.y}</td><td>${p.toFixed(3)}</td><td style="color:${correct ? '#10b981' : '#ef4444'}">${pred}</td></tr>`;
             }).join('');
         }
 

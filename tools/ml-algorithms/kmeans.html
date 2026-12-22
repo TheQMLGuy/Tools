@@ -259,14 +259,14 @@
             document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X</th><th>Y</th><th>C</th><th>Dist</th></tr>';
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) => {
                 const c = assignments[i] ?? '-', dv = centroids[c] ? dist(d, centroids[c]).toFixed(3) : '-';
-                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td style="">${c !== '-' ? c + 1 : c}</td><td>${dv}</td></tr>`;
+                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td style="color:${colors[c] || 'var(--ink)'}">${c !== '-' ? c + 1 : c}</td><td>${dv}</td></tr>`;
             }).join('');
         }
 
         function renderCentroidTable() {
             document.querySelector('#centroid-table thead').innerHTML = '<tr><th>Iter</th><th>C1</th><th>C2</th><th>C3</th></tr>';
             document.querySelector('#centroid-table tbody').innerHTML = centroidHistory.map(h =>
-                `<tr><td>${h.iter}</td>${h.centroids.map((c, j) => `<td style="">(${c.x.toFixed(2)},${c.y.toFixed(2)})</td>`).join('')}</tr>`
+                `<tr><td>${h.iter}</td>${h.centroids.map((c, j) => `<td style="color:${colors[j]}">(${c.x.toFixed(2)},${c.y.toFixed(2)})</td>`).join('')}</tr>`
             ).join('');
         }
 

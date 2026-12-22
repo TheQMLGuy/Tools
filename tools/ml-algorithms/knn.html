@@ -252,14 +252,14 @@
             document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X</th><th>Y</th><th>Class</th></tr>';
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) => {
                 const isN = neighbors.includes(i);
-                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''} ${isN ? 'neighbor' : ''}"><td>${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td style="d.label ? '#10b981': 'var(--ink)';">${d.label}</td></tr>`;
+                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''} ${isN ? 'neighbor' : ''}"><td>${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td style="color:${d.label ? '#10b981' : '#ef4444'}">${d.label}</td></tr>`;
             }).join('');
         }
 
         function renderDistTable() {
             document.querySelector('#dist-table thead').innerHTML = '<tr><th>Rank</th><th>#</th><th>Dist</th><th>C</th><th>N?</th></tr>';
             document.querySelector('#dist-table tbody').innerHTML = distances.map((d, rank) =>
-                `<tr class="${neighbors.includes(d.idx) ? 'neighbor' : ''}"><td>${rank + 1}</td><td>${d.idx + 1}</td><td>${d.dist.toFixed(4)}</td><td style="data[d.idx].label ? '#10b981': 'var(--ink)';">${data[d.idx].label}</td><td>${neighbors.includes(d.idx) ? '✓' : ''}</td></tr>`
+                `<tr class="${neighbors.includes(d.idx) ? 'neighbor' : ''}"><td>${rank + 1}</td><td>${d.idx + 1}</td><td>${d.dist.toFixed(4)}</td><td style="color:${data[d.idx].label ? '#10b981' : '#ef4444'}">${data[d.idx].label}</td><td>${neighbors.includes(d.idx) ? '✓' : ''}</td></tr>`
             ).join('');
         }
 
@@ -295,7 +295,7 @@
             neighbors.forEach(i => votes[data[i].label]++);
             prediction = votes[1] > votes[0] ? 1 : 0;
             let voteStr = `Class 0 votes: ${votes[0]}\nClass 1 votes: ${votes[1]}\n\nMajority: Class ${prediction}`;
-            steps.push({ title: 'Majority Vote', content: `<div class="calc-box">${voteStr}</div><div style="margin-top: 6px; padding: 6px; prediction ? 'rgba(16,185,129,0.2)': 'color-mix(in srgb, var(--ink) 20%, transparent)'; border-radius: var(--radius-1); font-weight: 600;">Prediction: Class ${prediction}</div>`, distances: [...distances], neighbors: [...neighbors], prediction });
+            steps.push({ title: 'Majority Vote', content: `<div class="calc-box">${voteStr}</div><div style="margin-top:6px;padding:6px;background:${prediction ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};border-radius:var(--radius-1);font-weight:600">Prediction: Class ${prediction}</div>`, distances: [...distances], neighbors: [...neighbors], prediction });
 
             document.getElementById('total-steps').textContent = steps.length;
         }

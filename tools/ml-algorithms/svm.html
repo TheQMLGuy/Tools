@@ -263,7 +263,7 @@
             document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X₁</th><th>X₂</th><th>Y</th><th>Score</th><th>SV?</th></tr>';
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) => {
                 const score = predict(d), isSV = supportVectors.includes(i);
-                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''} ${isSV ? 'sv' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="d.y > 0 ? '#10b981': 'var(--ink)';">${d.y}</td><td>${score.toFixed(3)}</td><td>${isSV ? '✓' : ''}</td></tr>`;
+                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''} ${isSV ? 'sv' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="color:${d.y > 0 ? '#10b981' : '#ef4444'}">${d.y}</td><td>${score.toFixed(3)}</td><td>${isSV ? '✓' : ''}</td></tr>`;
             }).join('');
         }
 

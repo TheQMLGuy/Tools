@@ -239,7 +239,7 @@
         function renderTable() {
             document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X₁</th><th>X₂</th><th>Y</th></tr>';
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) =>
-                `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="d.y ? '#10b981': 'var(--ink)';">${d.y}</td></tr>`
+                `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="color:${d.y ? '#10b981' : '#ef4444'}">${d.y}</td></tr>`
             ).join('');
         }
 

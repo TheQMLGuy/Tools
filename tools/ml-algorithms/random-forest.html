@@ -265,14 +265,14 @@
         function renderTable() {
             document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X₁</th><th>X₂</th><th>Y</th></tr>';
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) =>
-                `<tr><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="d.y ? '#10b981': 'var(--ink)';">${d.y}</td></tr>`
+                `<tr><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="color:${d.y ? '#10b981' : '#ef4444'}">${d.y}</td></tr>`
             ).join('');
         }
 
         function renderVoteTable() {
             document.querySelector('#vote-table thead').innerHTML = '<tr><th>#</th>' + trees.map((_, i) => `<th>T${i + 1}</th>`).join('') + '<th>Final</th></tr>';
             document.querySelector('#vote-table tbody').innerHTML = votes.map((v, i) =>
-                `<tr><td>${i + 1}</td>${v.treePreds.map(p => `<td style="p ? '#10b981': 'var(--ink)';">${p}</td>`).join('')}<td style="v.final ? '#10b981': 'var(--ink)';">${v.final}</td></tr>`
+                `<tr><td>${i + 1}</td>${v.treePreds.map(p => `<td style="color:${p ? '#10b981' : '#ef4444'}">${p}</td>`).join('')}<td style="color:${v.final ? '#10b981' : '#ef4444'}">${v.final}</td></tr>`
             ).join('');
         }
 

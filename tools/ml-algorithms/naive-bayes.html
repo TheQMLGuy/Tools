@@ -237,14 +237,14 @@
         function renderTable() {
             document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X₁</th><th>X₂</th><th>Y</th></tr>';
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) =>
-                `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="d.y ? '#10b981': 'var(--ink)';">${d.y}</td></tr>`
+                `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="color:${d.y ? '#10b981' : '#ef4444'}">${d.y}</td></tr>`
             ).join('');
         }
 
         function renderStatsTable() {
             document.querySelector('#stats-table thead').innerHTML = '<tr><th>Class</th><th>μ₁</th><th>σ₁</th><th>μ₂</th><th>σ₂</th><th>Prior</th></tr>';
             document.querySelector('#stats-table tbody').innerHTML = [0, 1].map(c =>
-                `<tr style="c ? '#10b981': 'var(--ink)';"><td>${c}</td><td>${stats[c].mu1.toFixed(3)}</td><td>${stats[c].s1.toFixed(3)}</td><td>${stats[c].mu2.toFixed(3)}</td><td>${stats[c].s2.toFixed(3)}</td><td>${stats[c].prior.toFixed(3)}</td></tr>`
+                `<tr style="color:${c ? '#10b981' : '#ef4444'}"><td>${c}</td><td>${stats[c].mu1.toFixed(3)}</td><td>${stats[c].s1.toFixed(3)}</td><td>${stats[c].mu2.toFixed(3)}</td><td>${stats[c].s2.toFixed(3)}</td><td>${stats[c].prior.toFixed(3)}</td></tr>`
             ).join('');
         }
 
@@ -305,7 +305,7 @@
             let postStr = `Unnormalized:\nP(C=0|X) ∝ P(X|C=0)×P(C=0) = ${l0.toFixed(10)}\nP(C=1|X) ∝ P(X|C=1)×P(C=1) = ${l1.toFixed(10)}\n\n`;
             postStr += `Normalized (sum = ${total.toFixed(10)}):\nP(C=0|X) = ${posteriors[0].toFixed(6)}\nP(C=1|X) = ${posteriors[1].toFixed(6)}`;
 
-            steps.push({ title: 'Posteriors', content: `<div class="calc-box">${postStr}</div><div style="margin-top: 6px; padding: 6px; prediction ? 'rgba(16,185,129,0.2)': 'color-mix(in srgb, var(--ink) 20%, transparent)'; border-radius: var(--radius-1); font-weight: 600;">Prediction: Class ${prediction}</div>`, prediction });
+            steps.push({ title: 'Posteriors', content: `<div class="calc-box">${postStr}</div><div style="margin-top:6px;padding:6px;background:${prediction ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};border-radius:var(--radius-1);font-weight:600">Prediction: Class ${prediction}</div>`, prediction });
 
             document.getElementById('total-steps').textContent = steps.length;
         }
