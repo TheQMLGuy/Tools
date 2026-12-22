@@ -88,3 +88,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14p
 ::-webkit-scrollbar-thumb { background: var(--gilt-wash); border-radius: var(--radius-1); }
 
 ::-webkit-scrollbar-thumb:hover { background: var(--gilt-wash); }
+/* the row is the window, not the code: the code panel scrolls inside it */
+.dsa-container { grid-template-rows: minmax(0, 1fr); }
+#code-container { min-height: 0; }
+#code-container > .code-panel { height: 100%; }

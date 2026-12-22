@@ -31,7 +31,7 @@
 
 .laplacian-cell { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 0.85rem; font-weight: 500; border-radius: var(--radius-2); }
 
-.laplacian-cell.diagonal { background: none; color: var(--ink); }
+.laplacian-cell.diagonal { background: var(--gilt-wash); color: var(--gilt-ink); }
 
 .laplacian-cell.off-diagonal { background: var(--surface-3); color: var(--text-primary); }
 
@@ -71,7 +71,7 @@
 
 .eigenvalue-bar { width: 50px; height: 6px; background: var(--surface-3); border-radius: var(--radius-1); overflow: hidden; }
 
-.eigenvalue-bar-fill { height: 100%; background: none; border-radius: var(--radius-1); min-width: 3px; }
+.eigenvalue-bar-fill { height: 100%; background: var(--gilt-ink); border-radius: var(--radius-1); min-width: 3px; }
 
 /* Analysis Items */
 #spectralAnalysis { display: flex; flex-direction: column; gap: 0.5rem; }

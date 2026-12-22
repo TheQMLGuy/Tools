@@ -17,3 +17,11 @@ html[data-codex-lock] .codex-bar .q-qubit { display: none; }
 .btn-primary:active { transform: translate(2px, 2px); box-shadow: none !important; }
 .btn-ghost { background: transparent !important; color: var(--ink) !important; border: var(--stroke-edge) solid var(--edge) !important; border-radius: var(--radius-2) !important; }
 .btn-ghost:hover { background: var(--gilt-wash) !important; }
+
+/* The badge holds the bottom-right corner, and full-window tools run their last column down to that corner.
+   Give that column room to finish above the badge (fixed columns) or to scroll clear of it (scrolling ones). */
+:root { --codex-bar-clear: 56px; }
+.main-content > .panel:last-child > .panel-footer,
+.main-content > .panel:last-child > .panel-body:last-child,
+.right-panel,
+.code-content { padding-bottom: var(--codex-bar-clear); }

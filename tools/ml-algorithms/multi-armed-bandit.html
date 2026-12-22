@@ -236,14 +236,14 @@
         function renderArmTable() {
             document.querySelector('#arm-table thead').innerHTML = '<tr><th>Arm</th><th>Pulls</th><th>Wins</th><th>Q̂</th><th>True p</th></tr>';
             document.querySelector('#arm-table tbody').innerHTML = armStats.map((a, i) =>
-                `<tr><td style="">●</td><td>${a.pulls}</td><td>${a.wins}</td><td>${a.mean.toFixed(3)}</td><td>${trueProbs[i].toFixed(3)}</td></tr>`
+                `<tr><td style="color:${colors[i]}">●</td><td>${a.pulls}</td><td>${a.wins}</td><td>${a.mean.toFixed(3)}</td><td>${trueProbs[i].toFixed(3)}</td></tr>`
             ).join('');
         }
 
         function renderHistoryTable() {
             document.querySelector('#history-table thead').innerHTML = '<tr><th>t</th><th>Arm</th><th>Reward</th><th>Cum</th></tr>';
             document.querySelector('#history-table tbody').innerHTML = pullHistory.slice(-10).map(h =>
-                `<tr><td>${h.t}</td><td style="">●</td><td>${h.reward}</td><td>${h.cumReward.toFixed(1)}</td></tr>`
+                `<tr><td>${h.t}</td><td style="color:${colors[h.arm]}">●</td><td>${h.reward}</td><td>${h.cumReward.toFixed(1)}</td></tr>`
             ).join('');
         }
 
@@ -252,8 +252,8 @@
             const maxPulls = Math.max(1, ...armStats.map(a => a.pulls));
             container.innerHTML = armStats.map((a, i) => `
                 <div class="arm">
-                    <div class="arm-bar" style=""></div>
-                    <div class="arm-label" style="">Arm ${i + 1}</div>
+                    <div class="arm-bar" style="height: ${Math.max(10, (a.pulls / maxPulls) * 150)}px; background: ${colors[i]}"></div>
+                    <div class="arm-label" style="color:${colors[i]}">Arm ${i + 1}</div>
                     <div class="arm-stats">Pulls: ${a.pulls}<br>Q̂: ${a.mean.toFixed(2)}</div>
                 </div>
             `).join('');

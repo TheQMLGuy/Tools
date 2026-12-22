@@ -211,7 +211,7 @@
             document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X</th><th>Y</th><th>ŷ</th><th>Error</th></tr>';
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) => {
                 const pred = predict(d.x), err = d.y - pred;
-                return `<tr class="${hovered === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td>${pred.toFixed(2)}</td><td style="err > 0 ? '#10b981': 'var(--ink)';">${err.toFixed(3)}</td></tr>`;
+                return `<tr class="${hovered === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td>${pred.toFixed(2)}</td><td style="color:${err > 0 ? '#10b981' : '#ef4444'}">${err.toFixed(3)}</td></tr>`;
             }).join('');
         }
 

@@ -247,7 +247,7 @@
             document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X</th><th>Y</th><th>Label</th><th>Status</th></tr>';
             document.querySelector('#data-table tbody').innerHTML = data.map((d, i) => {
                 const cls = d.status === 'labeled' ? 'labeled' : d.status === 'pseudo' ? 'pseudo' : '';
-                return `<tr class="${cls}"><td style="color: var(--text-muted);">${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td style="d.label >= 0 ? colors[d.label]: 'var(--line)';">${d.label >= 0 ? d.label : '?'}</td><td style="font-size: 0.65rem;">${d.status}</td></tr>`;
+                return `<tr class="${cls}"><td style="color:var(--text-muted)">${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td style="color:${d.label >= 0 ? colors[d.label] : 'var(--ink-faint)'}">${d.label >= 0 ? d.label : '?'}</td><td style="font-size:0.65rem">${d.status}</td></tr>`;
             }).join('');
         }
 

@@ -22,7 +22,7 @@
 
         .queue-viz { display: flex; flex-direction: row; gap: 4px; flex: 1; align-items: center; padding: 10px; border: 2px dashed color-mix(in srgb, var(--gilt-ink) 20%, transparent); border-radius: var(--radius-2); min-height: 80px; overflow-x: auto; }
 
-        .element { padding: 12px 20px; background: none; border-radius: var(--radius-2); font-weight: 600; color: var(--ink-faint); animation: slideIn 0.3s ease; white-space: nowrap; }
+        .element { padding: 12px 20px; background: var(--gilt-wash); border: 1px solid var(--gilt-ink); border-radius: var(--radius-2); font-weight: 600; color: var(--ink); animation: slideIn 0.3s ease; white-space: nowrap; }
 
         @keyframes slideIn {
             from { opacity: 0; transform: scale(0.8); }
@@ -30,7 +30,7 @@
             to { opacity: 1; transform: scale(1); }
         }
 
-        .element.highlight { background: none; }
+        .element.highlight { background: var(--gilt); color: var(--on-gilt); }
 
         .element.removing { animation: fadeOut 0.3s ease forwards; }
 
