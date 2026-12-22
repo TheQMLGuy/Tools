@@ -1,2 +1,12 @@
-# Node.js dependencies (Electron apps)
+# Node.js dependencies of the Electron apps: run `npm install` in the app's folder to restore them
 **/node_modules/
+
+# Electron build output (electron-builder and Vite both write to dist/)
+All in one lab/dist/
+Quantum Circuits/dist/
+
+# Python and OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -10,17 +10,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Check if libraries are loaded
     if (typeof math === 'undefined') {
         console.warn('Math.js not loaded from node_modules, loading from CDN...');
-        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.2.1/math.min.js');
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.3/math.min.js');
     }
 
     if (typeof Chart === 'undefined') {
         console.warn('Chart.js not loaded from node_modules, loading from CDN...');
-        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js');
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js');
     }
 
     if (typeof Plotly === 'undefined') {
         console.warn('Plotly not loaded from node_modules, loading from CDN...');
-        await loadScript('https://cdn.plot.ly/plotly-2.27.1.min.js');
+        await loadScript('https://cdn.plot.ly/plotly-2.35.3.min.js');
     }
 
     // Configure Chart.js defaults
