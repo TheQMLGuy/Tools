@@ -7,20 +7,25 @@
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('QAGI Lab initializing...');
 
-    // Check if libraries are loaded
+    // Check if libraries are loaded. The CDN fallbacks are the same files and
+    // versions package-lock.json installs, pinned by hash (cdnjs publishes the
+    // same sha512 values); index.html's CSP allows exactly these three URLs.
     if (typeof math === 'undefined') {
         console.warn('Math.js not loaded from node_modules, loading from CDN...');
-        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.2.1/math.min.js');
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.3/math.js',
+            'sha512-4BmdBULAhVAm5LvIJjb3bfnlNgqc+s0++9FlFrT1ORhFes1TWI/18UkeZglQ9UUMtgrrqtIxcnXXrU2EDBzMSg==');
     }
 
     if (typeof Chart === 'undefined') {
         console.warn('Chart.js not loaded from node_modules, loading from CDN...');
-        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js');
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.js',
+            'sha512-T/Zt9dXFrr8cLjWcDkt8WRUVNzj6c7K5y2G8xAAh1kGKcM+LdolRrNJR1bWwuulykpaNuRfFJKCKTzcsWTbKaw==');
     }
 
     if (typeof Plotly === 'undefined') {
         console.warn('Plotly not loaded from node_modules, loading from CDN...');
-        await loadScript('https://cdn.plot.ly/plotly-2.27.1.min.js');
+        await loadScript('https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js',
+            'sha512-7H/XbvOmUsf6mawBvmmx9BsPt9ew2NTwQ3QDSzNe6iyacDbCJU+7pBbZY1NdmTpuj7snxSsXasMYMiR2tv906g==');
     }
 
     // Configure Chart.js defaults
@@ -52,11 +57,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 /**
- * Load a script dynamically
+ * Load a script dynamically. With an integrity hash, the browser refuses the
+ * file unless its bytes match (Subresource Integrity).
  */
-function loadScript(src) {
+function loadScript(src, integrity) {
     return new Promise((resolve, reject) => {
         const script = document.createElement('script');
+        if (integrity) {
+            script.integrity = integrity;
+            script.crossOrigin = 'anonymous';
+        }
         script.src = src;
         script.onload = resolve;
         script.onerror = reject;
