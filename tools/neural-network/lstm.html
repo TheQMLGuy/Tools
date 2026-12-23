@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LSTM &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="An LSTM with its forget, input and output gates and its cell state shown with real values at every step, racing a plain RNN on a job that needs a long memory.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<style>
+  .seq-plot { height: clamp(380px, calc(100vh - 512px), 520px); }
+  .lab-story-body { max-width: 104ch; }
+  @media (max-width: 640px) { .seq-plot { height: 430px; } }
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="LSTM" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">An <b>LSTM</b> (long short-term memory) is a recurrent network with a second state, the <b>cell state</b>, that runs from step to step with only a multiply and an add on it. Three <b>gates</b> decide what to forget, write and show. A plain RNN learns the same job beside it.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row">
+      <div class="lab-plot seq-plot" id="timeline"></div>
+      <div class="lab-plot seq-plot" id="cell"></div>
+    </div>
+    <p class="lab-hint">Click a symbol to change it, a column to look inside that step, a cell to follow that unit. Blue is positive, orange negative. The bars: how much of the last step's gradient gets back to each step.</p>
+    <div id="story"></div>
+  </section>
+
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Three gates and a belt</h2>
+    <p>At every step the LSTM computes four things from the old state h(t&minus;1) and the input: a <b>forget gate</b> f, an <b>input gate</b> i, an <b>output gate</b> o (each squashed by a sigmoid into 0 to 1) and a <b>candidate</b> g (squashed by tanh into &minus;1 to 1).</p>
+    <p>Then c(t) = f&middot;c(t&minus;1) + i&middot;g and h(t) = o&middot;tanh(c(t)). The cell state c is the belt: a unit with f near 1 and i near 0 carries its number on, untouched, for as long as it likes.</p>
+  </div>
+  <div>
+    <h2>Why the gradient survives</h2>
+    <p>Going back one step along the belt multiplies the gradient by f and nothing else: no slope of tanh, no weight matrix. When the network has learned to keep something, f is close to 1, so the gradient reaches the first step almost whole and the weights that read the first symbol learn what to store.</p>
+    <p>A plain <a href="rnn.html">RNN</a> has no such path; its gradient is squeezed at every step and fades over a gap of 12. The forget gate starts open here (it keeps 88% at first); start it shut and the LSTM loses its advantage.</p>
+  </div>
+  <div>
+    <h2>The price</h2>
+    <p>Four blocks of weights where the RNN has one, so four times the weights and about four times the work per step. The <a href="gru.html">GRU</a> gets most of the benefit with three blocks.</p>
+  </div>
+</section>
+
+<script type="module" src="pages/lstm.js"></script>
+</body>
+</html>

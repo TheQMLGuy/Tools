@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A network fits a curve &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Train a small neural network to fit a curve, and see the curve taken apart into the simple piece each neuron adds.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="pages/ff.css">
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="A network fits a curve" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">A <b>multi-layer perceptron</b>, the plainest neural network, fits a curve by adding up a few simple pieces, one for each <b>neuron</b>. Training slides, stretches and flips the pieces until their sum bends to the points, and you can see every piece. Every curve here is the real network, trained in this page.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="ff-bar" id="bar"></div>
+    <div class="ff-grid is-2-1">
+      <div class="lab-plot" id="curve"></div>
+      <div class="lab-plot" id="net"></div>
+    </div>
+    <p class="lab-hint">Click to add a point, drag one to move it, shift-click to remove it. Point at any x to probe it. Click a neuron to follow it.</p>
+    <div id="story"></div>
+  </section>
+
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>A sum of simple pieces</h2>
+    <p>A hidden neuron takes x, multiplies it by a <b>weight</b>, adds a <b>bias</b>, and bends the result with its <b>activation</b>. With tanh that gives one smooth S-shaped step; with ReLU a flat stretch followed by a ramp. The weight sets how steep it is, the bias where along x it sits.</p>
+    <p>The output multiplies each neuron's shape by one more weight and adds them all up. That is the whole network: the thick curve is the sum of the thin coloured ones, plus one constant.</p>
+  </div>
+  <div>
+    <h2>How it learns</h2>
+    <p>The <b>loss</b> is the average squared distance between the curve and the points. <b>Backpropagation</b> works out, for every weight, how the loss would change if that weight grew a little: its <b>gradient</b>. One step of training moves each weight a small way against its gradient.</p>
+    <p>The story panel writes one of those gradients out by its formula and shows that backpropagation gives the same number.</p>
+  </div>
+  <div>
+    <h2>Train loss and test loss</h2>
+    <p>The hollow points were drawn from the same curve but are never used for training. The <b>test loss</b> is the loss on them: how well the network does on points it has not seen.</p>
+    <p>A network with far more weights than it has points can drive its train loss to nearly zero by bending through every noisy point. The test loss then rises. That gap is <b>overfitting</b>, and the chart shows it happen.</p>
+  </div>
+</section>
+
+<script type="module" src="pages/ff-regression.js"></script>
+</body>
+</html>

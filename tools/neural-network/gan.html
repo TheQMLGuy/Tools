@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAN &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Train a small generative adversarial network in the page: a generator learns to make points that a discriminator cannot tell from the real ones.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="pages/ff.css">
+<script src="/codex/codex.js"></script>
+<style>.lab-story .lab-math { max-height: 128px; }</style>
+</head>
+<body class="lab" data-lab-title="GAN" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">A <b>generative adversarial network</b> is two networks trained against each other. The <b>generator</b> turns random noise into points; the <b>discriminator</b> says how sure it is that a point is real. Each learns from the other until the made points pass.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="ff-bar" id="bar"></div>
+    <div class="ff-grid">
+      <div class="lab-plot" id="plane"></div>
+      <div class="ff-col is-top-heavy">
+        <div class="lab-plot" id="noise"></div>
+        <div class="lab-chart" id="losses"></div>
+      </div>
+    </div>
+    <p class="lab-hint">Ink dots are real, coloured dots made. Click to add a real point, drag to move it, shift-click to remove it.</p>
+    <div id="story"></div>
+  </section>
+
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>A forger and a detective</h2>
+    <p>The generator never sees a real point. All it gets is the discriminator's opinion of the points it made, and the direction in which that opinion improves. The arrows on the made points are that direction: the <b>gradient</b> of the generator's loss, pushed back through the discriminator to each point.</p>
+    <p>The discriminator is an ordinary classifier: real points should score high, made points low. Its shading over the plane is where it thinks real points live. When the generator succeeds, the shading turns flat: the discriminator says one half everywhere, because it can no longer tell.</p>
+  </div>
+  <div>
+    <h2>One step, two updates</h2>
+    <p>A step takes 64 real points and 64 freshly made ones and moves the discriminator's weights to lower its loss, <b>−mean ln D(real) − mean ln(1 − D(made))</b>. Then it makes 64 new points and moves the generator's weights to lower <b>−mean ln D(made)</b>, with the discriminator held as it is. That loss is the "fool it" version. The original game had the generator lower <b>ln(1 − D(made))</b> instead, which is the same goal but gives almost no gradient when the discriminator is sure.</p>
+  </div>
+  <div>
+    <h2>Where it goes wrong</h2>
+    <p><b>Mode collapse</b>: the discriminator only punishes made points that look fake, not missing ones, so the generator can win by making one blob well and ignoring the rest. The coverage number exposes it: most made points land on real ones, yet many real points have no made point near them.</p>
+    <p>Neither network is going downhill on a fixed loss: each one's ground moves when the other learns. With large learning rates they overshoot and circle each other instead of settling.</p>
+  </div>
+</section>
+
+<script type="module" src="pages/ff-gan.js"></script>
+</body>
+</html>

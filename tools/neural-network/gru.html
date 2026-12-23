@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRU &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A GRU with its update and reset gates shown with real values at every step, learning a long-memory job beside an LSTM with a third more weights.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<style>
+  .seq-plot { height: clamp(380px, calc(100vh - 512px), 520px); }
+  .lab-story-body { max-width: 104ch; }
+  @media (max-width: 640px) { .seq-plot { height: 430px; } }
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="GRU" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">A <b>GRU</b> (gated recurrent unit) keeps one state, like a plain RNN, but two <b>gates</b> decide, unit by unit, how much of it to keep and how much to replace with something new. An LSTM learns the same job beside it, with four blocks of weights to the GRU&rsquo;s three.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row">
+      <div class="lab-plot seq-plot" id="timeline"></div>
+      <div class="lab-plot seq-plot" id="cell"></div>
+    </div>
+    <p class="lab-hint">Click a symbol to change it, a column to look inside that step, a cell to follow that unit. Blue is positive, orange negative. The bars: how much of the last step's gradient gets back to each step.</p>
+    <div id="story"></div>
+  </section>
+
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Two gates, one state</h2>
+    <p>At every step the GRU works out an <b>update gate</b> z and a <b>reset gate</b> r from the old state and the input, each a sigmoid between 0 and 1. The reset gate scales the old state before the <b>candidate</b> n looks at it: n = tanh(x&middot;Wx + (r&middot;h(t&minus;1))&middot;Wh + b).</p>
+    <p>Then h(t) = (1 &minus; z)&middot;h(t&minus;1) + z&middot;n. A unit with z near 0 keeps its old value; a unit with z near 1 takes the new one.</p>
+  </div>
+  <div>
+    <h2>The same trick as the LSTM</h2>
+    <p>Going back a step, part of the gradient passes through (1 &minus; z) alone, with no weight matrix and no tanh slope in the way. Where a unit holds its value, z is close to 0 and the gradient survives the trip, so the GRU can learn across a gap where a plain <a href="rnn.html">RNN</a> cannot.</p>
+    <p>There is no separate cell state and no output gate: the state it keeps is the state it shows.</p>
+  </div>
+  <div>
+    <h2>Fewer weights</h2>
+    <p>Three blocks of weights where the <a href="lstm.html">LSTM</a> has four: with 8 units here, 339 weights to 443, and less work per step. On this job the two learn in a similar number of steps; which is faster depends on the random start.</p>
+  </div>
+</section>
+
+<script type="module" src="pages/gru.js"></script>
+</body>
+</html>

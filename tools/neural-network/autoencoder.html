@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autoencoder &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Train a small autoencoder that squeezes each point into one number and rebuilds it, and compare what it finds with PCA.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="pages/ff.css">
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Autoencoder" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">An <b>autoencoder</b> is a network trained to copy its input through a narrow middle. Each point here is two numbers and the middle holds one, so to rebuild a point the network has to find the curve the points lie along. Every number comes from the network in this page.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="ff-bar" id="bar"></div>
+    <div class="ff-grid">
+      <div class="lab-plot" id="plane"></div>
+      <div class="ff-col is-top-heavy">
+        <div class="lab-plot" id="net"></div>
+        <div class="lab-plot" id="code"></div>
+      </div>
+    </div>
+    <p class="lab-hint">Click to add a point, drag to move it, shift-click to remove it. Point anywhere to see where its copy lands. Drag the gold diamond to walk the code.</p>
+    <div id="story"></div>
+  </section>
+
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Squeeze, then rebuild</h2>
+    <p>The first half of the network, the <b>encoder</b>, turns a point (x, y) into its <b>code</b>. The second half, the <b>decoder</b>, turns the code back into a point. The <b>loss</b> is how far the copies land from the originals, squared and averaged.</p>
+    <p>Nobody tells the network what the code should mean. With one number to spend, the most useful thing it can record is how far along the curve a point is, so that is what training makes of it. The colours show it: neighbours on the curve get neighbouring codes.</p>
+  </div>
+  <div>
+    <h2>With no bend it is PCA</h2>
+    <p>Take the activation away and every layer is a plain weighted sum, so the whole network collapses into one matrix. The decoder can then only draw a straight line, and the line with the smallest loss is the direction in which the points spread most: the first <b>principal component</b>.</p>
+    <p>The dashed line is that direction, computed directly from the points with no training. The story panel prints the network's matrix beside PCA's and the angle between the two lines.</p>
+  </div>
+  <div>
+    <h2>Too narrow, too wide</h2>
+    <p>One number cannot place a point inside a filled cloud, whatever the network does: the copies stay off their points. That is a <b>bottleneck</b> narrower than the data.</p>
+    <p>Two numbers for two-number points is the opposite failure. The loss goes to zero, but only because the network passes everything straight through. It is the squeeze that forces the network to find the shape.</p>
+  </div>
+</section>
+
+<script type="module" src="pages/ff-autoencoder.js"></script>
+</body>
+</html>

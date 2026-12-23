@@ -1,440 +1,73 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Principal components &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="PCA by hand and by algorithm: turn a line through a cloud of points and watch the variance along it, then let power iteration find the best direction one multiplication at a time.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PCA - ML Visualizer</title>
-    <link rel="stylesheet" href="../../styles/shared.css">
-    <style>
-        .app-container { display: grid; grid-template-rows: 60px 1fr; height: 100vh; overflow: hidden; }
-
-        .app-header { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); }
-
-        .app-title { font-size: 1.2rem; font-weight: 600; -webkit-text-fill-color: currentColor; color: var(--ink); }
-
-        .header-right { display: flex; gap: 8px; }
-
-        .main-content { display: grid; grid-template-columns: 280px 1fr 1.2fr 280px; gap: 12px; padding: 12px; overflow: hidden; }
-
-        .left-column { display: flex; flex-direction: column; gap: 12px; }
-
-        .left-column .panel { flex: 1; min-height: 0; }
-
-        .panel { display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: var(--border-radius); overflow: hidden; }
-
-        .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--border-color); background: color-mix(in srgb, var(--ground) 20%, transparent); }
-
-        .panel-header h2 { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
-
-        .panel-body { flex: 1; overflow: auto; padding: 10px; }
-
-        .panel-footer { padding: 8px 12px; border-top: 1px solid var(--border-color); }
-
-        .data-table { width: 100%; border-collapse: collapse; font-size: 0.65rem; }
-
-        .data-table th { background: var(--bg-secondary); padding: 4px; text-align: left; border-bottom: 2px solid var(--accent-primary); position: sticky; top: 0; }
-
-        .data-table td { padding: 3px 4px; border-bottom: 1px solid var(--border-color); font-family: var(--font-mono); }
-
-        .data-table tr.highlighted td { background: color-mix(in srgb, var(--gilt) 40%, transparent) !important; }
-
-        .calc-steps { display: flex; flex-direction: column; gap: 8px; }
-
-        .calc-placeholder { display: flex; align-items: center; justify-content: center; height: 100px; color: var(--text-muted); text-align: center; }
-
-        .calc-step { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-2); padding: 8px; animation: fadeIn 0.3s; }
-
-        .calc-step.active { border-color: var(--accent-primary); }
-
-        .calc-step.completed { opacity: 0.6; }
-
-        .calc-step-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-
-        .calc-step-number { width: 20px; height: 20px; background: var(--accent-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 600; color: var(--ink); }
-
-        .calc-step-title { font-size: 0.75rem; font-weight: 600; }
-
-        .calc-step-content { font-size: 0.65rem; color: var(--text-secondary); line-height: 1.5; }
-
-        .calc-box { background: color-mix(in srgb, var(--ground) 30%, transparent); border-radius: var(--radius-1); padding: 6px; margin: 4px 0; font-family: var(--font-mono); font-size: 0.55rem; overflow-x: auto; line-height: 1.4; white-space: pre-wrap; max-height: 200px; overflow-y: auto; }
-
-        .viz-panel .panel-body { padding: 0; position: relative; }
-
-        .viz-panel canvas { width: 100%; height: 100%; display: block; }
-
-        .viz-stats { display: flex; gap: 12px; justify-content: center; font-size: 0.65rem; }
-
-        .param-section { border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 8px; }
-
-        .param-section:last-child { border-bottom: none; }
-
-        .param-section-title { font-size: 0.65rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
-
-        .btn-block { width: 100%; margin-top: 4px; }
-
-        .btn-fs { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem; padding: 2px 4px; border-radius: var(--radius-1); }
-
-        .btn-fs:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
-
-        .graph-overlay { position: absolute; top: 8px; left: 8px; background: var(--ground); padding: 6px 10px; border-radius: var(--radius-1); font-family: var(--font-mono); font-size: 0.65rem; pointer-events: none; display: none; z-index: 10; }
-
-        .graph-controls { position: absolute; bottom: 8px; right: 8px; display: flex; gap: 4px; z-index: 10; }
-
-        .graph-controls button { background: var(--ground); border: 1px solid var(--border-color); color: var(--ink); width: 28px; height: 28px; border-radius: var(--radius-1); cursor: pointer; font-size: 1rem; }
-
-        .graph-controls button:hover { background: var(--accent-primary); }
-
-        .fullscreen-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--ground-sunk); z-index: 1000; display: none; flex-direction: column; padding: 20px; }
-
-        .fullscreen-overlay.active { display: flex; }
-
-        .fullscreen-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-
-        .fullscreen-header h2 { font-size: 1.1rem; color: var(--ink); }
-
-        .fullscreen-content { flex: 1; overflow: auto; background: var(--bg-panel); border-radius: var(--radius-2); padding: 16px; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-
-            to { opacity: 1; }
-        }
-    </style>
-<link rel="stylesheet" href="../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../lab/lab.css">
+<style>
+  /* the stage: the points on the left; the covariance matrix and the variance of every direction stacked beside them */
+  .pc-row > div:first-child { display: flex; }
+  .pc-row #plot { flex: 1; height: auto; min-height: clamp(300px, calc(100vh - 520px), 640px); }
+  .pc-col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .pc-col .lab-card { padding-bottom: var(--space-3); }
+  .pc-col #curve { flex: 1 1 auto; height: auto; min-height: 190px; }
+  @media (max-width: 1020px) { .pc-row #plot { min-height: clamp(300px, 58vh, 560px); } .pc-col #curve { min-height: 230px; } }
+  @media (max-width: 640px) { .pc-row #plot { min-height: 330px; } }
+  /* two small matrices side by side */
+  .pc-mats { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+  .pc-cap { font-size: 10.5px; line-height: 13px; font-weight: 720; letter-spacing: 0.04em; color: var(--ink-muted); margin-bottom: 4px; }
+  .pc-grid { display: inline-grid; grid-template-columns: auto auto; gap: 1px 14px; padding: 3px 9px; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); border-radius: 5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; line-height: 19px; color: var(--ink); text-align: right; }
+  .pc-grid.is-wait { color: var(--ink-faint); border-color: var(--ink-faint); }
+  .pc-grid.is-now { background: var(--gilt-wash); color: var(--gilt-ink); }
+  .pc-say { font-size: 12.5px; line-height: 17px; color: var(--ink-muted); margin-top: 6px; }
+  .pc-say b { color: var(--ink); font-weight: 720; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+</style>
+<script src="/codex/codex.js"></script>
 </head>
+<body class="lab" data-lab-title="Principal components" data-lab-section="Machine learning" data-lab-section-id="ml" data-lab-home="../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <div class="app-container">
-        <header class="app-header">
-            <h1 class="app-title">📊 PCA - Step by Step</h1>
-            <div class="header-right">
-                <button id="step-btn" class="btn btn-secondary">⏭ Step</button>
-                <button id="auto-btn" class="btn btn-primary">▶ Auto Run</button>
-                <button id="reset-btn" class="btn btn-ghost">↻ Reset</button>
-            </div>
-        </header>
-        <main class="main-content">
-            <div class="left-column">
-                <section class="panel">
-                    <div class="panel-header">
-                        <h2>📊 Original Data</h2>
-                        <button class="btn-fs" onclick="openFullscreen('data')">⛶</button>
-                    </div>
-                    <div class="panel-body">
-                        <table id="data-table" class="data-table">
-                            <thead></thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-header">
-                        <h2>📈 Transformed Data</h2>
-                        <button class="btn-fs" onclick="openFullscreen('transformed')">⛶</button>
-                    </div>
-                    <div class="panel-body">
-                        <table id="transformed-table" class="data-table">
-                            <thead></thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>📐 Full Calculations</h2>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-size: 0.65rem; color: var(--text-muted);"><span id="current-step">0</span>/<span
-                                id="total-steps">0</span></span>
-                        <button class="btn-fs" onclick="openFullscreen('calc')">⛶</button>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <div id="calc-steps" class="calc-steps">
-                        <div class="calc-placeholder">
-                            <p>Click <strong>Step</strong></p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            <section class="panel viz-panel">
-                <div class="panel-header">
-                    <h2>🎨 Principal Components</h2>
-                </div>
-                <div class="panel-body">
-                    <canvas id="viz-canvas"></canvas>
-                    <div id="graph-overlay" class="graph-overlay"></div>
-                    <div class="graph-controls">
-                        <button onclick="zoomIn()">+</button>
-                        <button onclick="zoomOut()">−</button>
-                        <button onclick="resetView()">⌂</button>
-                    </div>
-                </div>
-                <div class="panel-footer">
-                    <div class="viz-stats">
-                        <span>PC1: <strong id="viz-pc1">-</strong></span>
-                        <span>PC2: <strong id="viz-pc2">-</strong></span>
-                    </div>
-                </div>
-            </section>
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>⚙️ Info</h2>
-                </div>
-                <div class="panel-body">
-                    <div class="param-section">
-                        <div class="param-section-title">Variance Explained</div>
-                        <div style="font-family: var(--font-mono); font-size: 0.7rem;" id="var-display">-</div>
-                    </div>
-                    <div class="param-section">
-                        <div class="param-section-title">Steps</div>
-                        <div style="font-size: 0.55rem; color: var(--text-muted);">1. Center data (subtract mean)<br>2.
-                            Compute covariance matrix<br>3. Find eigenvalues/eigenvectors<br>4. Project onto principal
-                            components</div>
-                    </div>
-                </div>
-                <div class="panel-footer">
-                    <button id="random-btn" class="btn btn-primary btn-block">🎲 Random Data</button>
-                </div>
-            </section>
-        </main>
+<p class="lab-lede">Lay a line through a cloud of points and drop every point onto it. Some lines keep the points well spread out; others squash them together. Principal component analysis finds <b>the line that keeps the most spread</b>, so that one number per point says as much as it can.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row is-2-1 pc-row">
+      <div>
+        <div class="lab-plot" id="plot"></div>
+      </div>
+      <div class="pc-col" id="col">
+        <div class="lab-plot" id="curve"></div>
+      </div>
     </div>
-    <div id="fullscreen-overlay" class="fullscreen-overlay">
-        <div class="fullscreen-header">
-            <h2 id="fullscreen-title">Fullscreen</h2><button class="btn btn-ghost" onclick="closeFullscreen()">✕
-                Close</button>
-        </div>
-        <div class="fullscreen-content" id="fullscreen-content"></div>
-    </div>
-    <script>
-        function generateData() {
-            const d = [], angle = Math.random() * Math.PI / 4;
-            for (let i = 0; i < 15; i++) {
-                const t = Math.random() * 6 - 3;
-                const n = (Math.random() - 0.5) * 1.5;
-                d.push({ x: 5 + t * Math.cos(angle) + n * Math.sin(angle), y: 5 + t * Math.sin(angle) - n * Math.cos(angle) });
-            }
-            return d;
-        }
-        let data = generateData();
-        let centered = [], transformed = [];
-        let mean = { x: 0, y: 0 }, cov = [[0, 0], [0, 0]], eigenvalues = [0, 0], eigenvectors = [[0, 0], [0, 0]];
-        let steps = [], currentStep = 0;
-        let isAutoRunning = false, autoInterval = null;
-        let hoveredPoint = -1, pointPositions = [];
-        let view = { x: 0, y: 0, scale: 1 };
-        let isDragging = false, dragStart = { x: 0, y: 0 };
-        let showPCs = false;
+    <p class="lab-hint">Drag the gold handle to turn the line, or slide the gold dot along the curve. Click to add a point, drag one to move it, shift-click to remove it. The thin drops are what is lost when a point is replaced by its place on the line.</p>
+    <div id="story"></div>
+  </section>
 
-        function renderTable() {
-            document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X</th><th>Y</th><th>X-μ</th><th>Y-μ</th></tr>';
-            document.querySelector('#data-table tbody').innerHTML = data.map((d, i) => {
-                const cx = centered[i]?.x ?? 0, cy = centered[i]?.y ?? 0;
-                return `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td>${cx.toFixed(2)}</td><td>${cy.toFixed(2)}</td></tr>`;
-            }).join('');
-        }
+  <aside class="lab-side" id="side"></aside>
+</main>
 
-        function renderTransformedTable() {
-            document.querySelector('#transformed-table thead').innerHTML = '<tr><th>#</th><th>PC1</th><th>PC2</th></tr>';
-            document.querySelector('#transformed-table tbody').innerHTML = transformed.map((d, i) =>
-                `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.pc1.toFixed(4)}</td><td>${d.pc2.toFixed(4)}</td></tr>`
-            ).join('');
-        }
+<section class="lab-notes">
+  <div>
+    <h2>What a principal component is</h2>
+    <p>The <b>first principal component</b> is the direction along which the points vary the most. The second is the direction of most variance among those at right angles to the first. With two features that leaves no choice, but with a hundred features the same rule keeps handing out directions, most informative first.</p>
+    <p>Keeping only each point's place along the first few directions is how PCA shrinks data: fewer numbers per point, with the smallest possible mean squared drop.</p>
+  </div>
+  <div>
+    <h2>How the step button finds it</h2>
+    <p>Everything PCA needs is in the <b>covariance matrix</b>: the variance of each feature, and how the features move together. Multiply any direction by that matrix and it comes out pulled toward the long axis of the cloud, because that is where the matrix stretches most. Multiply again and again and it settles there. That is <b>power iteration</b>.</p>
+    <p>Subtracting what the first direction explains leaves a smaller matrix problem, whose long axis is the second component. Variances here divide by the number of points; dividing by one less, as many libraries do, rescales every variance and moves no direction.</p>
+  </div>
+  <div>
+    <h2>Where it goes wrong</h2>
+    <p>A <b>round cloud</b> has no long axis, so the answer is decided by noise and power iteration crawls. <b>One far point</b> counts by its distance squared and can swing the axis toward itself.</p>
+    <p>The answer also depends on <b>units</b>: measure one feature in millimetres rather than metres and it wins every comparison, which is why features are usually rescaled first. And PCA only draws straight lines: for points along a curve, the best straight line is still a poor summary.</p>
+  </div>
+</section>
 
-        function generateSteps() {
-            steps = []; centered = []; transformed = []; showPCs = false;
-
-            // Dataset
-            let dataStr = data.map((d, i) => `P${i + 1}: (${d.x.toFixed(4)}, ${d.y.toFixed(4)})`).join('\n');
-            steps.push({ title: 'Dataset', content: `<div class="calc-box">${dataStr}</div>`, showPCs: false });
-
-            // Calculate mean with FULL detail
-            mean.x = data.reduce((s, d) => s + d.x, 0) / data.length;
-            mean.y = data.reduce((s, d) => s + d.y, 0) / data.length;
-            let meanCalc = `μ_x = (${data.map(d => d.x.toFixed(2)).join(' + ')}) / ${data.length}\n    = ${mean.x.toFixed(6)}\n\n`;
-            meanCalc += `μ_y = (${data.map(d => d.y.toFixed(2)).join(' + ')}) / ${data.length}\n    = ${mean.y.toFixed(6)}`;
-            steps.push({ title: 'Calculate Mean', content: `<div class="calc-box">${meanCalc}</div>`, showPCs: false });
-
-            // Center data with FULL detail
-            centered = data.map(d => ({ x: d.x - mean.x, y: d.y - mean.y }));
-            let centerCalc = centered.map((c, i) => `P${i + 1}: (${data[i].x.toFixed(2)}-${mean.x.toFixed(2)}, ${data[i].y.toFixed(2)}-${mean.y.toFixed(2)}) = (${c.x.toFixed(4)}, ${c.y.toFixed(4)})`).join('\n');
-            steps.push({ title: 'Center Data', content: `<div class="calc-box">${centerCalc}</div>`, showPCs: false });
-
-            // Covariance matrix
-            const n = data.length;
-            cov[0][0] = centered.reduce((s, c) => s + c.x * c.x, 0) / n;
-            cov[0][1] = cov[1][0] = centered.reduce((s, c) => s + c.x * c.y, 0) / n;
-            cov[1][1] = centered.reduce((s, c) => s + c.y * c.y, 0) / n;
-            let covCalc = `Cov(X,X) = Σ(x-μ_x)²/n = ${cov[0][0].toFixed(6)}\n`;
-            covCalc += `Cov(X,Y) = Σ(x-μ_x)(y-μ_y)/n = ${cov[0][1].toFixed(6)}\n`;
-            covCalc += `Cov(Y,Y) = Σ(y-μ_y)²/n = ${cov[1][1].toFixed(6)}\n\n`;
-            covCalc += `Covariance Matrix:\n[${cov[0][0].toFixed(4)}  ${cov[0][1].toFixed(4)}]\n[${cov[1][0].toFixed(4)}  ${cov[1][1].toFixed(4)}]`;
-            steps.push({ title: 'Covariance Matrix', content: `<div class="calc-box">${covCalc}</div>`, showPCs: false });
-
-            // Eigenvalues (2x2 matrix formula)
-            const trace = cov[0][0] + cov[1][1];
-            const det = cov[0][0] * cov[1][1] - cov[0][1] * cov[1][0];
-            const disc = Math.sqrt(trace * trace - 4 * det);
-            eigenvalues[0] = (trace + disc) / 2;
-            eigenvalues[1] = (trace - disc) / 2;
-
-            let eigenCalc = `Characteristic equation: det(C - λI) = 0\nλ² - ${trace.toFixed(4)}λ + ${det.toFixed(4)} = 0\n\n`;
-            eigenCalc += `λ = (${trace.toFixed(4)} ± √(${(trace * trace).toFixed(4)} - ${(4 * det).toFixed(4)})) / 2\n`;
-            eigenCalc += `λ₁ = ${eigenvalues[0].toFixed(6)}\nλ₂ = ${eigenvalues[1].toFixed(6)}\n\n`;
-            eigenCalc += `Variance explained:\nPC1: ${(eigenvalues[0] / (eigenvalues[0] + eigenvalues[1]) * 100).toFixed(1)}%\nPC2: ${(eigenvalues[1] / (eigenvalues[0] + eigenvalues[1]) * 100).toFixed(1)}%`;
-            steps.push({ title: 'Eigenvalues', content: `<div class="calc-box">${eigenCalc}</div>`, showPCs: false });
-
-            // Eigenvectors
-            eigenvalues.forEach((ev, i) => {
-                const a = cov[0][0] - ev, b = cov[0][1];
-                let v = [-b, a];
-                const norm = Math.sqrt(v[0] * v[0] + v[1] * v[1]);
-                v = [v[0] / norm, v[1] / norm];
-                eigenvectors[i] = v;
-            });
-
-            let vecCalc = `For λ₁ = ${eigenvalues[0].toFixed(4)}:\nv₁ = [${eigenvectors[0][0].toFixed(6)}, ${eigenvectors[0][1].toFixed(6)}]\n\n`;
-            vecCalc += `For λ₂ = ${eigenvalues[1].toFixed(4)}:\nv₂ = [${eigenvectors[1][0].toFixed(6)}, ${eigenvectors[1][1].toFixed(6)}]`;
-            steps.push({ title: 'Eigenvectors', content: `<div class="calc-box">${vecCalc}</div>`, showPCs: true });
-
-            // Project data
-            transformed = centered.map((c, i) => ({
-                pc1: c.x * eigenvectors[0][0] + c.y * eigenvectors[0][1],
-                pc2: c.x * eigenvectors[1][0] + c.y * eigenvectors[1][1]
-            }));
-            let projCalc = transformed.map((t, i) => `P${i + 1}: PC1 = ${centered[i].x.toFixed(2)}×${eigenvectors[0][0].toFixed(2)} + ${centered[i].y.toFixed(2)}×${eigenvectors[0][1].toFixed(2)} = ${t.pc1.toFixed(4)}`).join('\n');
-            steps.push({ title: 'Project Data', content: `<div class="calc-box">${projCalc}</div>`, showPCs: true });
-
-            steps.push({ title: '✅ Complete!', content: `<div class="calc-box">Principal Components Found!\n\nPC1 (${(eigenvalues[0] / (eigenvalues[0] + eigenvalues[1]) * 100).toFixed(1)}% variance): [${eigenvectors[0][0].toFixed(4)}, ${eigenvectors[0][1].toFixed(4)}]\nPC2 (${(eigenvalues[1] / (eigenvalues[0] + eigenvalues[1]) * 100).toFixed(1)}% variance): [${eigenvectors[1][0].toFixed(4)}, ${eigenvectors[1][1].toFixed(4)}]</div>`, showPCs: true });
-            document.getElementById('total-steps').textContent = steps.length;
-        }
-
-        const canvas = document.getElementById('viz-canvas');
-        const ctx = canvas.getContext('2d');
-        const overlay = document.getElementById('graph-overlay');
-
-        function resizeCanvas() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; render(); }
-
-        function toScreen(x, y) {
-            const ww = canvas.width, hh = canvas.height, pad = 40;
-            return { x: pad + ((x - view.x) / 10 * view.scale) * (ww - 2 * pad), y: hh - pad - ((y - view.y) / 10 * view.scale) * (hh - 2 * pad) };
-        }
-        function toWorld(sx, sy) {
-            const ww = canvas.width, hh = canvas.height, pad = 40;
-            return { x: view.x + ((sx - pad) / (ww - 2 * pad)) * 10 / view.scale, y: view.y + ((hh - pad - sy) / (hh - 2 * pad)) * 10 / view.scale };
-        }
-
-        function render(step = null) {
-            const ww = canvas.width, hh = canvas.height;
-            ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0, 0, ww, hh);
-            const currShowPCs = step?.showPCs ?? showPCs;
-            pointPositions = [];
-
-            // Grid
-            ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
-            for (let i = 0; i <= 10; i += 2) { const p = toScreen(i, 0); ctx.beginPath(); ctx.moveTo(p.x, 40); ctx.lineTo(p.x, hh - 40); ctx.stroke(); }
-
-            // Principal component axes
-            if (currShowPCs && eigenvectors[0][0] !== 0) {
-                [[eigenvectors[0], '#10b981'], [eigenvectors[1], '#f59e0b']].forEach(([v, color]) => {
-                    ctx.strokeStyle = color; ctx.lineWidth = 2;
-                    const p1 = toScreen(mean.x - v[0] * 4, mean.y - v[1] * 4);
-                    const p2 = toScreen(mean.x + v[0] * 4, mean.y + v[1] * 4);
-                    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-                });
-            }
-
-            // Mean point
-            const pm = toScreen(mean.x, mean.y);
-            ctx.beginPath(); ctx.arc(pm.x, pm.y, 6, 0, Math.PI * 2);
-            ctx.fillStyle = '#6366f1'; ctx.fill();
-
-            // Data points
-            data.forEach((d, i) => {
-                const p = toScreen(d.x, d.y);
-                pointPositions.push({ x: p.x, y: p.y, idx: i, dataX: d.x, dataY: d.y });
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, hoveredPoint === i ? 11 : 8, 0, Math.PI * 2);
-                ctx.fillStyle = '#10b981';
-                ctx.fill();
-                ctx.strokeStyle = hoveredPoint === i ? '#fff' : 'rgba(255,255,255,0.3)';
-                ctx.lineWidth = 2; ctx.stroke();
-                ctx.fillStyle = '#fff'; ctx.font = 'bold 6px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(i + 1, p.x, p.y);
-            });
-        }
-
-        canvas.addEventListener('mousemove', e => {
-            const rect = canvas.getBoundingClientRect();
-            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-            if (isDragging) { const dx = (mx - dragStart.x) / canvas.width * 10 / view.scale; const dy = -(my - dragStart.y) / canvas.height * 10 / view.scale; view.x -= dx; view.y -= dy; dragStart = { x: mx, y: my }; render(); return; }
-            const world = toWorld(mx, my);
-            overlay.style.display = 'block';
-            overlay.innerHTML = `(${world.x.toFixed(2)}, ${world.y.toFixed(2)})`;
-            let found = -1;
-            pointPositions.forEach(p => { if (Math.hypot(p.x - mx, p.y - my) < 10) found = p.idx; });
-            if (found !== -1 && transformed[found]) {
-                overlay.innerHTML = `P${found + 1}: (${data[found].x.toFixed(3)}, ${data[found].y.toFixed(3)})<br>PC1: ${transformed[found].pc1.toFixed(4)}<br>PC2: ${transformed[found].pc2.toFixed(4)}`;
-            }
-            if (found !== hoveredPoint) { hoveredPoint = found; renderTable(); renderTransformedTable(); render(); }
-        });
-        canvas.addEventListener('mouseleave', () => { overlay.style.display = 'none'; if (hoveredPoint !== -1) { hoveredPoint = -1; renderTable(); render(); } });
-        canvas.addEventListener('mousedown', e => { isDragging = true; dragStart = { x: e.offsetX, y: e.offsetY }; canvas.style.cursor = 'grabbing'; });
-        canvas.addEventListener('mouseup', () => { isDragging = false; canvas.style.cursor = 'crosshair'; });
-        canvas.addEventListener('wheel', e => { e.preventDefault(); view.scale *= e.deltaY > 0 ? 0.9 : 1.1; render(); });
-        function zoomIn() { view.scale *= 1.2; render(); }
-        function zoomOut() { view.scale *= 0.8; render(); }
-        function resetView() { view = { x: 0, y: 0, scale: 1 }; render(); }
-
-        function openFullscreen(type) {
-            const o = document.getElementById('fullscreen-overlay'), t = document.getElementById('fullscreen-title'), c = document.getElementById('fullscreen-content');
-            o.classList.add('active');
-            if (type === 'data') {
-                t.textContent = '📊 Original Data';
-                c.innerHTML = `<table class="data-table" style="font-size: 0.9rem;"><thead><tr><th>#</th><th>X</th><th>Y</th><th>X-μ</th><th>Y-μ</th></tr></thead><tbody>${data.map((d, i) => `<tr><td>${i + 1}</td><td>${d.x.toFixed(6)}</td><td>${d.y.toFixed(6)}</td><td>${(centered[i]?.x ?? 0).toFixed(6)}</td><td>${(centered[i]?.y ?? 0).toFixed(6)}</td></tr>`).join('')}</tbody></table>`;
-            } else if (type === 'transformed') {
-                t.textContent = '📈 Transformed Data';
-                c.innerHTML = `<table class="data-table" style="font-size: 0.9rem;"><thead><tr><th>#</th><th>PC1</th><th>PC2</th></tr></thead><tbody>${transformed.map((tr, i) => `<tr><td>${i + 1}</td><td>${tr.pc1.toFixed(8)}</td><td>${tr.pc2.toFixed(8)}</td></tr>`).join('')}</tbody></table>`;
-            } else if (type === 'calc') { t.textContent = '📐 All Steps'; c.innerHTML = document.getElementById('calc-steps').innerHTML; }
-        }
-        function closeFullscreen() { document.getElementById('fullscreen-overlay').classList.remove('active'); }
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFullscreen(); });
-
-        function displayStep(step) {
-            const container = document.getElementById('calc-steps');
-            container.querySelectorAll('.calc-step').forEach(s => { s.classList.remove('active'); s.classList.add('completed'); });
-            container.querySelector('.calc-placeholder')?.remove();
-            const div = document.createElement('div'); div.className = 'calc-step active';
-            div.innerHTML = `<div class="calc-step-header"><span class="calc-step-number">${currentStep + 1}</span><span class="calc-step-title">${step.title}</span></div><div class="calc-step-content">${step.content}</div>`;
-            container.appendChild(div); div.scrollIntoView({ behavior: 'smooth', block: 'end' });
-            showPCs = step.showPCs;
-            renderTable(); renderTransformedTable(); render(step);
-            document.getElementById('viz-pc1').textContent = `${(eigenvalues[0] / (eigenvalues[0] + eigenvalues[1]) * 100).toFixed(0)}%`;
-            document.getElementById('viz-pc2').textContent = `${(eigenvalues[1] / (eigenvalues[0] + eigenvalues[1]) * 100).toFixed(0)}%`;
-            document.getElementById('var-display').innerHTML = `PC1: ${(eigenvalues[0] / (eigenvalues[0] + eigenvalues[1]) * 100).toFixed(1)}%<br>PC2: ${(eigenvalues[1] / (eigenvalues[0] + eigenvalues[1]) * 100).toFixed(1)}%`;
-        }
-
-        function step() { if (currentStep >= steps.length) { stopAuto(); return; } displayStep(steps[currentStep]); currentStep++; document.getElementById('current-step').textContent = currentStep; }
-        function startAuto() { isAutoRunning = true; document.getElementById('auto-btn').textContent = '⏸ Pause'; autoInterval = setInterval(() => { if (currentStep >= steps.length) { stopAuto(); return; } step(); }, 700); }
-        function stopAuto() { isAutoRunning = false; document.getElementById('auto-btn').textContent = '▶ Auto Run'; if (autoInterval) clearInterval(autoInterval); }
-        function reset() { stopAuto(); currentStep = 0; centered = []; transformed = []; showPCs = false; hoveredPoint = -1; view = { x: 0, y: 0, scale: 1 }; document.getElementById('current-step').textContent = 0; document.getElementById('calc-steps').innerHTML = '<div class="calc-placeholder"><p>Click <strong>Step</strong></p></div>'; generateSteps(); renderTable(); renderTransformedTable(); render(); }
-
-        document.getElementById('step-btn').addEventListener('click', step);
-        document.getElementById('auto-btn').addEventListener('click', () => isAutoRunning ? stopAuto() : startAuto());
-        document.getElementById('reset-btn').addEventListener('click', reset);
-        document.getElementById('random-btn').addEventListener('click', () => { data = generateData(); reset(); });
-
-        window.addEventListener('resize', resizeCanvas);
-        renderTable(); renderTransformedTable(); resizeCanvas(); generateSteps();
-    </script>
+<script type="module" src="js/pca.js"></script>
 </body>
-
 </html>

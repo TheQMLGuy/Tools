@@ -1,410 +1,84 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self-training &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A few labelled points, many unlabelled ones. Fit a classifier, adopt the points it is confident about as if they were labelled, fit again, and watch the line move, or snowball its own mistakes.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Self-Training - ML Visualizer</title>
-    <link rel="stylesheet" href="../../styles/shared.css">
-    <style>
-        .app-container { display: grid; grid-template-rows: 60px 1fr; height: 100vh; overflow: hidden; }
-
-        .app-header { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); }
-
-        .app-title { font-size: 1.2rem; font-weight: 600; -webkit-text-fill-color: currentColor; color: var(--ink); }
-
-        .header-right { display: flex; gap: 8px; }
-
-        .main-content { display: grid; grid-template-columns: 280px 1fr 1.2fr 260px; gap: 12px; padding: 12px; overflow: hidden; }
-
-        .panel { display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: var(--border-radius); overflow: hidden; }
-
-        .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border-color); background: color-mix(in srgb, var(--ground) 20%, transparent); }
-
-        .panel-header h2 { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
-
-        .panel-body { flex: 1; overflow: auto; padding: 12px; }
-
-        .panel-footer { padding: 10px 14px; border-top: 1px solid var(--border-color); }
-
-        .data-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
-
-        .data-table th { background: var(--bg-secondary); padding: 8px; text-align: left; border-bottom: 2px solid var(--accent-primary); }
-
-        .data-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); }
-
-        .data-table tr.labeled td { background: var(--gilt-wash); }
-
-        .data-table tr.pseudo td { background: var(--gilt-wash); }
-
-        .calc-steps { display: flex; flex-direction: column; gap: 12px; }
-
-        .calc-placeholder { display: flex; align-items: center; justify-content: center; height: 200px; color: var(--text-muted); text-align: center; }
-
-        .calc-step { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-2); padding: 12px; animation: fadeIn 0.3s; }
-
-        .calc-step.active { border-color: var(--accent-primary); }
-
-        .calc-step.completed { opacity: 0.7; }
-
-        .calc-step-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-
-        .calc-step-number { width: 24px; height: 24px; background: var(--accent-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: var(--ink); }
-
-        .calc-step-title { font-size: 0.85rem; font-weight: 600; }
-
-        .calc-step-content { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.6; }
-
-        .calc-equation { background: color-mix(in srgb, var(--ground) 30%, transparent); border-radius: var(--radius-2); padding: 10px; margin: 8px 0; font-family: var(--font-mono); text-align: center; }
-
-        .calc-result { display: flex; justify-content: space-between; padding: 8px 12px; background: var(--gilt-wash); border: 1px solid color-mix(in srgb, var(--gilt-ink) 30%, transparent); border-radius: var(--radius-2); margin-top: 8px; }
-
-        .calc-result-label { font-size: 0.75rem; color: var(--text-muted); }
-
-        .calc-result-value { font-family: var(--font-mono); font-weight: 600; color: var(--success); }
-
-        .feature-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; margin-top: 10px; }
-
-        .feature-card { background: color-mix(in srgb, var(--ground) 20%, transparent); border-radius: var(--radius-2); padding: 8px; text-align: center; }
-
-        .feature-card.added { background: var(--gilt-wash); border: 1px solid color-mix(in srgb, var(--gilt-ink) 50%, transparent); }
-
-        .feature-name { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px; }
-
-        .feature-value { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; }
-
-        .viz-panel .panel-body { padding: 0; }
-
-        .viz-panel canvas { width: 100%; height: 100%; display: block; }
-
-        .viz-stats { display: flex; gap: 20px; justify-content: center; font-size: 0.75rem; }
-
-        .param-section { border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 12px; }
-
-        .param-section:last-child { border-bottom: none; }
-
-        .param-section-title { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; }
-
-        .param-item { margin-bottom: 12px; }
-
-        .param-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.75rem; }
-
-        .param-name code { font-family: var(--font-mono); background: color-mix(in srgb, var(--ground) 30%, transparent); padding: 2px 4px; border-radius: var(--radius-1); }
-
-        .param-value { font-family: var(--font-mono); color: var(--accent-primary); }
-
-        .taming-list { list-style: none; padding: 0; }
-
-        .taming-list li { font-size: 0.7rem; color: var(--text-muted); padding: 3px 0 3px 14px; position: relative; }
-
-        .taming-list li::before { content: '→'; position: absolute; left: 0; color: var(--success); }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-
-            to { opacity: 1; }
-        }
-    </style>
-<link rel="stylesheet" href="../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../lab/lab.css">
+<style>
+  /* the stage: the points on the left; both costs and the alphas stacked beside them, the same height as the plot */
+  .st-row > div:first-child { display: flex; }
+  .st-row #plot { flex: 1; height: auto; min-height: clamp(300px, calc(100vh - 540px), 640px); }
+  .st-col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .st-col .lab-card { padding-bottom: var(--space-3); flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+  .st-col .lab-card .lab-stack { flex: 1; min-height: 0; }
+  .st-col .lab-chart, .st-col .st-alpha { flex: 1 1 auto; height: auto; min-height: 124px; }
+  @media (max-width: 1020px) { .st-row #plot { min-height: clamp(300px, 58vh, 560px); } .st-col .lab-card { flex: none; } .st-col .lab-chart, .st-col .st-alpha { flex: none; height: 200px; min-height: 0; } }
+  @media (max-width: 640px) { .st-row #plot { min-height: 330px; } }
+  .st-key { display: flex; flex-wrap: wrap; gap: 4px var(--space-4); font-size: 12.5px; line-height: 17px; color: var(--ink-muted); }
+  .st-key span { display: inline-flex; align-items: center; gap: 7px; }
+  .st-key i { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--gilt); box-sizing: border-box; }
+  
+  .st-key i.is-edge { width: 22px; height: 0; border-radius: 0; border: 0; border-top: 1.5px solid var(--ink-faint); }
+  .st-key i.is-ring { border-color: var(--ink); }
+  .st-key i.is-x { background: none; border: 0; width: 14px; height: 14px; position: relative; border-radius: 0; }
+  .st-key i.is-x::before, .st-key i.is-x::after { content: ''; position: absolute; left: 6px; top: -1px; width: 2px; height: 16px; background: var(--ink); transform: rotate(45deg); }
+  .st-key i.is-x::after { transform: rotate(-45deg); }
+  .st-key i.is-fill { background: var(--s2); border-color: var(--ink); }
+  .st-key i.is-bound { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--gilt); border-color: var(--ink); width: 11px; height: 11px; margin: 0 3px; }
+  .st-key i.is-line { width: 22px; height: 0; border-radius: 0; border: 0; border-top: 2.5px solid var(--ink); }
+  .st-key i.is-dash { width: 22px; height: 0; border-radius: 0; border: 0; border-top: 2px dashed var(--ink-muted); }
+  .st-key i.is-slack { width: 22px; height: 0; border-radius: 0; border: 0; border-top: 2px solid var(--ink-faint); }
+</style>
+<script src="/codex/codex.js"></script>
 </head>
+<body class="lab" data-lab-title="Self-training" data-lab-section="Machine learning" data-lab-section-id="ml" data-lab-home="../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <div class="app-container">
-        <header class="app-header">
-            <h1 class="app-title">🔄 Self-Training Classifier</h1>
-            <div class="header-right">
-                <button id="step-btn" class="btn btn-secondary">⏭ Step</button>
-                <button id="auto-btn" class="btn btn-primary">▶ Auto Run</button>
-                <button id="reset-btn" class="btn btn-ghost">↻ Reset</button>
-            </div>
-        </header>
-        <main class="main-content">
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>📊 Dataset</h2>
-                </div>
-                <div class="panel-body">
-                    <table id="data-table" class="data-table">
-                        <thead></thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-                <div class="panel-footer" style="font-size: 0.7rem;">
-                    <span style="color: var(--gilt-ink);">●</span> Labeled &nbsp;
-                    <span style="color: var(--gilt-ink);">●</span> Pseudo-labeled &nbsp;
-                    <span style="color: var(--ink-faint);">●</span> Unlabeled
-                </div>
-            </section>
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>📐 Self-Training Steps</h2>
-                    <span style="font-size: 0.75rem; color: var(--text-muted);">Iter <span id="current-step">0</span></span>
-                </div>
-                <div class="panel-body">
-                    <div id="calc-steps" class="calc-steps">
-                        <div class="calc-placeholder">
-                            <p>Click <strong>Step</strong> to start training</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            <section class="panel viz-panel">
-                <div class="panel-header">
-                    <h2>🎨 Decision Boundary</h2>
-                </div>
-                <div class="panel-body"><canvas id="viz-canvas"></canvas></div>
-                <div class="panel-footer">
-                    <div class="viz-stats">
-                        <span>Labeled: <strong id="viz-labeled">0</strong></span>
-                        <span>Unlabeled: <strong id="viz-unlabeled">0</strong></span>
-                    </div>
-                </div>
-            </section>
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>⚙️ Parameters</h2>
-                </div>
-                <div class="panel-body">
-                    <div class="param-section">
-                        <div class="param-item">
-                            <div class="param-header"><span class="param-name"><code>threshold</code></span><span
-                                    class="param-value" id="thresh-value">0.8</span></div>
-                            <input type="range" id="thresh-slider" class="slider" min="0.6" max="0.95" step="0.05"
-                                value="0.8" style="width: 100%;">
-                            <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 2px;">Min confidence to add
-                                pseudo-label</div>
-                        </div>
-                    </div>
-                    <div class="param-section">
-                        <div class="param-section-title">💡 Algorithm</div>
-                        <ul class="taming-list">
-                            <li>Train on labeled data</li>
-                            <li>Predict unlabeled with confidence</li>
-                            <li>Add high-conf predictions as pseudo-labels</li>
-                            <li>Repeat until convergence</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="panel-footer">
-                    <button id="random-btn" class="btn btn-primary btn-block">🎲 Random Data</button>
-                    <button id="apply-btn" class="btn btn-secondary btn-block" style="margin-top: 6px;">Reset</button>
-                </div>
-            </section>
-        </main>
+<p class="lab-lede">A classifier that has seen only a few labels can still be <b>sure about some points</b>. <b>Self-training</b> takes those at their word: it adopts them as labelled, fits again on the larger set, and repeats, so that confidence spreads outward from the labels, and so do mistakes.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row is-2-1 st-row">
+      <div>
+        <div class="lab-plot" id="plot"></div>
+      </div>
+      <div class="st-col" id="col"></div>
     </div>
-    <script>
-        function generateData() {
-            const data = [];
-            // Labeled points (few)
-            [[2, 2], [3, 3]].forEach(c => data.push({ x: c[0] + (Math.random() - 0.5) * 0.5, y: c[1] + (Math.random() - 0.5) * 0.5, label: 0, status: 'labeled' }));
-            [[7, 7], [6, 6]].forEach(c => data.push({ x: c[0] + (Math.random() - 0.5) * 0.5, y: c[1] + (Math.random() - 0.5) * 0.5, label: 1, status: 'labeled' }));
-            // Unlabeled points (many)
-            for (let i = 0; i < 8; i++) {
-                const cx = Math.random() > 0.5 ? 2.5 : 6.5;
-                const cy = Math.random() > 0.5 ? 2.5 : 6.5;
-                data.push({ x: cx + (Math.random() - 0.5) * 2, y: cy + (Math.random() - 0.5) * 2, label: -1, status: 'unlabeled', trueLabel: cx < 5 ? 0 : 1 });
-            }
-            return data;
-        }
+    <div class="st-key">
+      <span><i></i>given label</span>
+      <span><i class="is-ring"></i>adopted this round</span>
+      <span><i class="is-fill"></i>adopted earlier</span>
+      <span><i class="is-x"></i>adopted, but wrong</span>
+      <span><i class="is-line"></i>50/50 line</span>
+      <span><i class="is-dash"></i>the confidence bar</span>
+    </div>
+    <p class="lab-hint">Tap a point to turn its given label: circle, square, none. Click empty ground to add one, drag to move, shift-click to remove. Hover for its score.</p>
+    <div id="story"></div>
+  </section>
 
-        const colors = ['#ef4444', '#10b981'];
-        let data = generateData();
-        let params = { threshold: 0.8 };
-        let steps = [], currentStep = 0;
-        let isAutoRunning = false, autoInterval = null;
+  <aside class="lab-side" id="side"></aside>
+</main>
 
-        function sigmoid(z) { return 1 / (1 + Math.exp(-z)); }
+<section class="lab-notes">
+  <div>
+    <h2>The loop</h2>
+    <p>Fit a <b>logistic regression</b> on the labelled points: it gives every point a probability of being a square. Any unlabelled point whose probability is further from 50% than the bar is <b>adopted</b> with the class it favours, all at once, and the line is fitted again on the enlarged set. It stops when nothing is confident enough.</p>
+    <p>The fit is Newton's method (iteratively reweighted least squares) with a small penalty on the slopes. It is solved to a gradient of zero every time, so each round is the exact optimum for the labels it has.</p>
+  </div>
+  <div>
+    <h2>Why it can help</h2>
+    <p>Points far from the line are almost certainly on the right side of it. Adopting them gives the next fit many more points, and those points show where the groups really are, so the line settles between them instead of between the few given labels.</p>
+  </div>
+  <div>
+    <h2>Why it can fail</h2>
+    <p>Confidence is the line's own opinion, not evidence. If the first line is wrong, its confident points are wrong too, and training on them makes it more sure. A low bar adopts more, sooner, and mistakes made early are never taken back. Crosses mark adopted points that disagree with the truth hidden from the algorithm.</p>
+  </div>
+</section>
 
-        function trainClassifier(labeledData) {
-            if (labeledData.length < 2) return { w1: 0, w2: 0, b: 0 };
-            let w1 = 0, w2 = 0, b = 0;
-            for (let ep = 0; ep < 100; ep++) {
-                labeledData.forEach(d => {
-                    const pred = sigmoid(w1 * d.x + w2 * d.y + b);
-                    const error = pred - d.label;
-                    w1 -= 0.1 * error * d.x;
-                    w2 -= 0.1 * error * d.y;
-                    b -= 0.1 * error;
-                });
-            }
-            return { w1, w2, b };
-        }
-
-        function predict(model, point) {
-            const z = model.w1 * point.x + model.w2 * point.y + model.b;
-            const prob = sigmoid(z);
-            return { pred: prob > 0.5 ? 1 : 0, conf: prob > 0.5 ? prob : 1 - prob };
-        }
-
-        function renderTable() {
-            document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X</th><th>Y</th><th>Label</th><th>Status</th></tr>';
-            document.querySelector('#data-table tbody').innerHTML = data.map((d, i) => {
-                const cls = d.status === 'labeled' ? 'labeled' : d.status === 'pseudo' ? 'pseudo' : '';
-                return `<tr class="${cls}"><td style="color:var(--text-muted)">${i + 1}</td><td>${d.x.toFixed(2)}</td><td>${d.y.toFixed(2)}</td><td style="color:${d.label >= 0 ? colors[d.label] : 'var(--ink-faint)'}">${d.label >= 0 ? d.label : '?'}</td><td style="font-size:0.65rem">${d.status}</td></tr>`;
-            }).join('');
-        }
-
-        function generateSteps() {
-            steps = [];
-            data = generateData();
-            const labeled = data.filter(d => d.status === 'labeled');
-            const unlabeled = data.filter(d => d.status === 'unlabeled');
-
-            steps.push({
-                title: 'Initial State',
-                content: `<p>Few labeled samples, many unlabeled</p>
-                    <div class="feature-comparison">
-                        <div class="feature-card"><div class="feature-name">Labeled</div><div class="feature-value">${labeled.length}</div></div>
-                        <div class="feature-card"><div class="feature-name">Unlabeled</div><div class="feature-value">${unlabeled.length}</div></div>
-                    </div>`,
-                data: data.map(d => ({ ...d })), model: null
-            });
-
-            let currentData = data.map(d => ({ ...d }));
-            let iteration = 0;
-
-            while (iteration < 5) {
-                iteration++;
-                const labeledNow = currentData.filter(d => d.label >= 0);
-                const unlabeledNow = currentData.filter(d => d.label < 0);
-
-                if (unlabeledNow.length === 0) break;
-
-                // Train
-                const model = trainClassifier(labeledNow);
-
-                // Predict and find high confidence
-                let added = 0;
-                unlabeledNow.forEach(point => {
-                    const { pred, conf } = predict(model, point);
-                    if (conf >= params.threshold) {
-                        const idx = currentData.findIndex(d => d.x === point.x && d.y === point.y);
-                        if (idx >= 0) {
-                            currentData[idx].label = pred;
-                            currentData[idx].status = 'pseudo';
-                            added++;
-                        }
-                    }
-                });
-
-                steps.push({
-                    title: `Iteration ${iteration}`,
-                    content: `<p>Train on ${labeledNow.length} labeled points, predict unlabeled</p>
-                        <div class="feature-comparison">
-                            <div class="feature-card added"><div class="feature-name">Added</div><div class="feature-value">${added}</div></div>
-                            <div class="feature-card"><div class="feature-name">Remaining</div><div class="feature-value">${unlabeledNow.length - added}</div></div>
-                        </div>`,
-                    data: currentData.map(d => ({ ...d })), model
-                });
-
-                if (added === 0) break;
-            }
-
-            steps.push({
-                title: 'Training Complete',
-                content: `<div class="calc-result"><span class="calc-result-label">Final Labeled</span><span class="calc-result-value">${currentData.filter(d => d.label >= 0).length}</span></div>`,
-                data: currentData.map(d => ({ ...d })), model: trainClassifier(currentData.filter(d => d.label >= 0))
-            });
-        }
-
-        const canvas = document.getElementById('viz-canvas');
-        const ctx = canvas.getContext('2d');
-
-        function resizeCanvas() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; render(); }
-
-        function render(step = null) {
-            const w = canvas.width, h = canvas.height;
-            ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0, 0, w, h);
-            const pad = 40, scale = v => pad + (v / 10) * (Math.min(w, h) - 2 * pad);
-
-            const currentData = step?.data || data;
-            const model = step?.model;
-
-            // Decision boundary
-            if (model && (model.w1 !== 0 || model.w2 !== 0)) {
-                for (let px = 0; px < w; px += 4) {
-                    for (let py = 0; py < h; py += 4) {
-                        const rx = ((px - pad) / (Math.min(w, h) - 2 * pad)) * 10;
-                        const ry = ((h - pad - py) / (Math.min(w, h) - 2 * pad)) * 10;
-                        const prob = sigmoid(model.w1 * rx + model.w2 * ry + model.b);
-                        ctx.fillStyle = prob > 0.5 ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
-                        ctx.fillRect(px, py, 4, 4);
-                    }
-                }
-            }
-
-            // Points
-            currentData.forEach((d, i) => {
-                ctx.beginPath();
-                const radius = d.status === 'labeled' ? 12 : d.status === 'pseudo' ? 10 : 8;
-                const px = scale(d.x), py = h - scale(d.y);
-                ctx.arc(px, py, radius, 0, Math.PI * 2);
-
-                if (d.label >= 0) ctx.fillStyle = colors[d.label];
-                else ctx.fillStyle = '#555';
-                ctx.fill();
-
-                if (d.status === 'labeled') {
-                    ctx.strokeStyle = '#fff';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-                } else if (d.status === 'pseudo') {
-                    ctx.strokeStyle = '#f59e0b';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-                }
-
-                // Point number
-                ctx.fillStyle = '#fff';
-                ctx.font = 'bold 8px Inter';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(i + 1, px, py);
-            });
-        }
-
-        function displayStep(step) {
-            const container = document.getElementById('calc-steps');
-            container.querySelectorAll('.calc-step').forEach(s => { s.classList.remove('active'); s.classList.add('completed'); });
-            container.querySelector('.calc-placeholder')?.remove();
-
-            const div = document.createElement('div');
-            div.className = 'calc-step active';
-            div.innerHTML = `<div class="calc-step-header"><span class="calc-step-number">${currentStep + 1}</span><span class="calc-step-title">${step.title}</span></div><div class="calc-step-content">${step.content}</div>`;
-            container.appendChild(div);
-            div.scrollIntoView({ behavior: 'smooth', block: 'end' });
-
-            data = step.data;
-            renderTable();
-            render(step);
-            document.getElementById('viz-labeled').textContent = step.data.filter(d => d.label >= 0).length;
-            document.getElementById('viz-unlabeled').textContent = step.data.filter(d => d.label < 0).length;
-        }
-
-        function step() { if (currentStep >= steps.length) { stopAuto(); return; } displayStep(steps[currentStep]); currentStep++; document.getElementById('current-step').textContent = currentStep; }
-        function startAuto() { isAutoRunning = true; document.getElementById('auto-btn').textContent = '⏸ Pause'; autoInterval = setInterval(() => { if (currentStep >= steps.length) { stopAuto(); return; } step(); }, 1200); }
-        function stopAuto() { isAutoRunning = false; document.getElementById('auto-btn').textContent = '▶ Auto Run'; if (autoInterval) clearInterval(autoInterval); }
-        function reset() { stopAuto(); currentStep = 0; document.getElementById('current-step').textContent = 0; document.getElementById('calc-steps').innerHTML = '<div class="calc-placeholder"><p>Click <strong>Step</strong> to start training</p></div>'; generateSteps(); renderTable(); render(); }
-
-        document.getElementById('step-btn').addEventListener('click', step);
-        document.getElementById('auto-btn').addEventListener('click', () => isAutoRunning ? stopAuto() : startAuto());
-        document.getElementById('reset-btn').addEventListener('click', reset);
-        document.getElementById('apply-btn').addEventListener('click', reset);
-        document.getElementById('random-btn').addEventListener('click', () => { data = generateData(); reset(); });
-        document.getElementById('thresh-slider').addEventListener('input', e => { params.threshold = parseFloat(e.target.value); document.getElementById('thresh-value').textContent = params.threshold; });
-
-        window.addEventListener('resize', resizeCanvas);
-        generateSteps();
-        renderTable();
-        resizeCanvas();
-    </script>
+<script type="module" src="js/self-training.js"></script>
 </body>
-
 </html>

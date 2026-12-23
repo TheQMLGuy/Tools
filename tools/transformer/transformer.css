@@ -1,0 +1,96 @@
+/* The Transformer page. Everything shared lives in lab/lab.css; this file is the parts only this page has:
+   the line of characters the model is reading, the map of the model's parts, and the per-part views. */
+
+.tf-top { max-width: 1600px; margin: 0 auto; padding: var(--space-3) var(--space-5) 0; display: grid; gap: var(--space-2); }
+.tf-task { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.tf-task p { flex: 1 1 340px; font-size: 14.5px; line-height: 1.4; color: var(--ink-muted); }
+
+/* the line of characters */
+.tf-seq { display: flex; gap: 6px; overflow-x: auto; padding: 4px 4px 8px 2px; scrollbar-width: thin; }
+.tf-tok { flex: 1 1 0; min-width: 46px; max-width: 84px; display: grid; justify-items: center; gap: 1px; padding: 4px 4px 7px; font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--ground-raised); border: var(--stroke-edge) solid var(--line); border-radius: var(--radius-1); transition: transform var(--dur-1, 120ms) ease; }
+.tf-tok:hover:not(:disabled) { border-color: var(--edge); }
+.tf-tok[aria-pressed="true"] { border-color: var(--gilt); background: var(--gilt-wash); box-shadow: var(--extrude-1); transform: translate(-1px, -1px); }
+.tf-tok:disabled { cursor: default; border-style: dashed; }
+.tf-tok-pos { font: 500 10px/12px var(--font-mono); color: var(--ink-faint); }
+.tf-tok-ch { font: 700 24px/28px var(--font-mono); }
+.tf-tok-guess { font: 600 11px/14px var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
+.tf-tok.is-right .tf-tok-guess { color: var(--ink); }
+.tf-tok.is-wrong .tf-tok-guess { color: var(--ink-faint); text-decoration: line-through; }
+.tf-tok.is-chance .tf-tok-guess, .tf-tok.is-open .tf-tok-guess { color: var(--ink-faint); }
+.tf-tok-bar { width: 100%; height: 4px; margin-top: 2px; border-radius: 2px; background: var(--ground-sunk); overflow: hidden; }
+.tf-tok-bar i { display: block; height: 100%; width: 0; background: var(--gilt); }
+.tf-tok-bar[hidden] { display: block; visibility: hidden; }
+.tf-tok.is-written .tf-tok-ch { text-decoration: underline; text-decoration-color: var(--gilt); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.tf-tok.is-miss .tf-tok-ch { color: var(--ink-faint); text-decoration-style: wavy; }
+
+.tf-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.tf-type { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-muted); flex: 0 1 330px; }
+.tf-type .lab-input { padding: 5px 9px; letter-spacing: 0.08em; }
+.tf-key { flex: 1 1 320px; font-size: 12.5px; line-height: 1.4; color: var(--ink-muted); }
+.tf-key b { font-family: var(--font-mono); color: var(--ink); }
+.tf-written { font: 600 14px/1.5 var(--font-mono); color: var(--ink); padding: 6px 10px; background: var(--ground-sunk); border-left: 3px solid var(--gilt); border-radius: var(--radius-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tf-written[hidden] { display: none; }
+.tf-written small { font: 700 10.5px/1 var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); margin-right: 8px; }
+
+/* the map of the model's parts */
+.tf-map { max-width: 1600px; margin: 0 auto; padding: var(--space-3) var(--space-5) 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tf-map::before { content: 'follow it through'; font-size: 11px; font-weight: 720; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-muted); margin-right: 6px; }
+.tf-arrow { font-style: normal; color: var(--ink-faint); font-size: 14px; }
+.tf-map button { text-transform: none; }
+.tf-map button small { font-weight: 600; opacity: 0.75; margin-left: 4px; }
+
+/* the picture of the chosen part, and beside it the words for what it is doing */
+.lab-stage.tf-stage { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr); gap: var(--space-3); align-items: start; }
+.tf-story { position: sticky; top: var(--space-3); min-width: 0; }
+.tf-story .lab-story-body { font-size: 15.5px; }
+.tf-story .lab-math { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; }
+
+/* the per-part views */
+.tf-view { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; container-type: inline-size; }
+.tf-view-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); min-height: 34px; }
+.tf-view-head .lab-field { flex: 0 0 auto; }
+.tf-view-head .tf-slider { flex: 0 1 260px; min-width: 200px; }
+.tf-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.tf-two.is-3-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.tf-col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.tf-view .lab-plot { height: auto; }
+.tf-h-grid { aspect-ratio: 1 / 0.9; max-height: 430px; }
+.tf-h-arcs { min-height: 150px; height: 150px !important; }
+.tf-h-map { height: clamp(250px, calc(100vh - 640px), 400px) !important; }
+.tf-h-bars { min-height: 300px; height: clamp(300px, 40vh, 400px) !important; }
+.tf-view .lab-table-wrap { max-height: 210px; }
+.tf-empty { padding: var(--space-6); text-align: center; color: var(--ink-muted); font-family: var(--font-serif); font-size: 17px; }
+
+.tf-vocab { display: flex; flex-wrap: wrap; gap: 6px; }
+.tf-vchip { display: grid; justify-items: center; min-width: 38px; padding: 3px 6px 4px; background: var(--ground-sunk); border: 1px solid var(--line); border-radius: var(--radius-1); }
+.tf-vchip b { font: 700 18px/22px var(--font-mono); }
+.tf-vchip small { font: 600 11px/13px var(--font-mono); color: var(--gilt-ink); }
+.tf-vchip.is-on { border-color: var(--gilt); background: var(--gilt-wash); }
+.tf-vchip.is-arrow { background: none; border: 0; min-width: 0; align-self: center; color: var(--ink-faint); }
+
+@container (max-width: 520px) { .tf-two, .tf-two.is-3-2 { grid-template-columns: minmax(0, 1fr); } }
+/* under the picture, in the stage's column: the model's shape beside the experiments. The side column spans both
+   rows, so it is never much taller than what sits beside it. */
+.lab-main > .tf-stage { grid-column: 1; grid-row: 1; }
+.lab-main > .lab-side { grid-column: 2; grid-row: 1 / span 2; }
+.lab-main > .tf-under { grid-column: 1; grid-row: 2; }
+.tf-under { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: var(--space-3); align-items: start; min-width: 0; }
+.tf-under .lab-try { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: var(--space-3) var(--space-5); }
+.tf-under .lab-try-item, .tf-under .lab-try-item:first-child { border-top: 0; padding: 0; }
+
+@media (max-width: 1180px) {
+  .lab-stage.tf-stage { grid-template-columns: minmax(0, 1fr); }
+  .tf-story { position: static; }
+}
+/* one column (the kit's own breakpoint): picture, then training, then the model's shape and the experiments */
+@media (max-width: 1020px) {
+  .lab-main > .tf-stage, .lab-main > .lab-side, .lab-main > .tf-under { grid-column: 1; grid-row: auto; }
+  .lab-main > .lab-side { order: 2; }
+  .lab-main > .tf-under { order: 3; }
+}
+@media (max-width: 860px) {
+  .tf-top, .tf-map { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .tf-under { grid-template-columns: minmax(0, 1fr); }
+  .tf-tok { flex: 0 0 48px; }
+}

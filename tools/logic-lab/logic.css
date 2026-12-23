@@ -1,0 +1,67 @@
+/* Logic Lab and Studio in the TheQMLGuy design system: the pages' own variables bound to the three inks
+   (true = gold, false = pearl, unknown = muted pearl), then the system's parts on the pages' own parts.
+   Loaded after each page's styles. */
+
+/* Logic signs. The design system's fonts have no □ ◇ ≡ → ∧ ∨ ⊕ ⊨ (they do have ¬ ↑ ↓), so the browser
+   borrowed those from Courier New or Times and they came out tiny and mismatched. This face covers only
+   the signs Recursive lacks (unicode-range; ¬ ↑ ↓ stay in Recursive, which draws them in the text's own
+   weight), so letters and digits stay in Recursive and Fraunces; it uses a
+   symbol font already on the visitor's machine, so there is nothing to download. Segoe UI Symbol
+   comes first: its □ and ◇ are both cap height and its ≡ ¬ → sit where the text's = sits, while
+   Cambria Math draws □ shorter than ◇ and ¬ near the baseline. */
+@font-face {
+  font-family: "Codex Logic";
+  src: local("Segoe UI Symbol"), local("SegoeUISymbol"), local("Apple Symbols"), local("STIX Two Math"),
+       local("STIXTwoMath-Regular"), local("Noto Sans Math"), local("NotoSansMath-Regular"), local("DejaVu Sans"),
+       local("Cambria Math");
+  unicode-range: U+2190, U+2192, U+2194-21FF, U+2200-22FF, U+25A0-25FF, U+27E8-27E9;
+}
+
+html:root, html[data-theme] {
+  --true: var(--gilt-ink);
+  --false: var(--ink);
+  --unk: var(--ink-muted);
+  --hl: var(--gilt);
+  --row: var(--gilt-wash);
+  --band: var(--ground-raised);
+  --head: var(--ground-sunk);
+  --font-display: "Codex Logic", "Fraunces Codex", "Iowan Old Style", Georgia, serif;
+  --font-serif: "Codex Logic", "Fraunces Codex", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Codex Logic", "Recursive Sans", system-ui, sans-serif;
+  --font-mono: "Codex Logic", "Recursive Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+body { background-image: none; }
+
+/* brand + switch in the bars */
+.codex-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+.codex-brand .q-brand { font-size: 17px; }
+.codex-brand .q-brand svg { height: 19px; }
+.codex-sep { color: var(--line); }
+.codex-switch { margin-left: auto; flex: none; }
+.codex-switch .q-qubit-label { display: none; }
+
+/* Logic Lab (logic-lab.html) */
+nav.top { background: var(--ground); }
+nav.top .brand { font-family: var(--font-display); font-weight: 820; font-variation-settings: 'opsz' 72; font-size: 18px; }
+nav.top a.lnk:hover { border-color: var(--gilt); }
+.hero h1 { font-family: var(--font-display); font-weight: 850; font-variation-settings: 'opsz' 144; letter-spacing: -0.025em; }
+.hero .kicker { font: 720 11px/14px var(--font-sans); letter-spacing: 0.09em; color: var(--ink-muted); background: transparent; border: 0; padding: 0; }
+.hero p.lead { font-family: var(--font-serif); font-variation-settings: 'opsz' 24; }
+h2, h3 { font-family: var(--font-display); font-variation-settings: 'opsz' 48; }
+
+/* Studio (index.html / studio.html) */
+.topbar { background: var(--ground); border-bottom: var(--stroke-hair) solid var(--line); }
+.topbar .brand { font-family: var(--font-display); font-weight: 820; font-variation-settings: 'opsz' 72; font-size: 16px; }
+.vbtn.active, .vb.on { background: var(--gilt); color: var(--on-gilt); border-color: var(--edge); }
+.vb.negb, .neg { background: var(--ink); color: var(--ground); }
+.tab.active, .subtab.active { border-bottom-color: var(--gilt); }
+.card { border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-2); overflow: hidden; }
+.card > h2 { font: 720 11px/14px var(--font-sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-muted); background: var(--ground-sunk); padding: 8px 12px; }
+table.grid { font-family: var(--font-mono); }
+table.grid th { background: var(--ground-sunk); }
+.covers td.cov.on { background: var(--gilt); }
+.codex-switch-studio { margin-left: var(--space-4); }
+
+/* the way back: the brand goes home, "Logic Lab" goes to the Lab's front door */
+a.brand { color: var(--ink); text-decoration: none; }
+a.brand:hover { color: var(--gilt-ink); }
