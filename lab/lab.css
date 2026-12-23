@@ -1,0 +1,165 @@
+/* The playground kit: one layout, one set of controls and one data palette for every tool.
+   Loaded after /codex/codex.css, whose tokens it uses. Chrome stays in the three inks;
+   the --s* colours are only for telling data apart on a plot. */
+
+/* ---------- data colours (validated on each theme's ground; class k also gets its own marker shape) ---------- */
+:root, [data-theme="dark"], [data-theme="codex"] {
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --plot-ground: var(--ground-sunk);
+  --plot-grid: #2a1220;
+  --plot-axis: #8a6b74;
+  --plot-ring: #100106;
+}
+[data-theme="light"], [data-theme="vellum"] {
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --plot-ground: #fff6e8;
+  --plot-grid: #ecd9bd;
+  --plot-axis: #91767c;
+  --plot-ring: #25141c;
+}
+
+/* ---------- page ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body.lab { background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 440; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+body.lab ::selection { background: var(--gilt-wash); color: var(--ink); }
+body.lab :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+body.lab a { color: inherit; }
+body.lab h1, body.lab h2, body.lab h3, body.lab p { margin: 0; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- top bar: where you are, and the way back ---------- */
+.lab-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: var(--space-4); padding: 10px var(--space-5); background: var(--ground); border-bottom: 1px solid var(--line); }
+.lab-brand { display: inline-flex; color: var(--gilt-ink); flex: none; }
+.lab-brand svg { height: 22px; width: auto; display: block; }
+.lab-crumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; color: var(--ink-muted); white-space: nowrap; }
+.lab-crumb a { text-decoration: none; padding: 2px 4px; border-radius: var(--radius-1); }
+.lab-crumb a:hover { background: var(--gilt-wash); color: var(--ink); }
+.lab-crumb b { font-family: var(--font-display); font-size: 20px; line-height: 1.1; font-weight: 760; font-variation-settings: 'opsz' 48; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.lab-crumb i { font-style: normal; color: var(--ink-faint); }
+.lab-top-slot { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); min-width: 0; }
+.lab-top .q-qubit { flex: none; }
+.lab-top .q-qubit-label { font-size: 13px; color: var(--ink-muted); }
+
+/* ---------- lede: one sentence saying what this is, above the stage ---------- */
+.lab-lede { max-width: 1600px; margin: 0 auto; padding: var(--space-4) var(--space-5) 0; font-family: var(--font-serif); font-size: 18px; line-height: 1.45; color: var(--ink-muted); font-variation-settings: 'opsz' 18; }
+.lab-lede b, .lab-lede strong { color: var(--ink); font-weight: 600; }
+
+/* ---------- main grid: a stage you watch, a side you press ---------- */
+.lab-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; max-width: 1600px; margin: 0 auto; padding: var(--space-4) var(--space-5) var(--space-5); }
+.lab-main.is-wide-side { grid-template-columns: minmax(0, 1fr) 420px; }
+.lab-main.is-solo { grid-template-columns: minmax(0, 1fr); }
+.lab-stage { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.lab-side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.lab-row { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.lab-row.is-2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.lab-row.is-1-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+
+/* a plot: the host has a real height, the kit puts the canvas inside it (a canvas can never collapse to 0 x 0) */
+.lab-plot { position: relative; height: clamp(320px, calc(100vh - 440px), 640px); background: var(--plot-ground); border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-2); box-shadow: var(--extrude-2); overflow: hidden; touch-action: none; }
+.lab-plot.is-short { height: 220px; }
+.lab-plot.is-mid { height: clamp(260px, 38vh, 420px); }
+.lab-plot.is-square { height: auto; aspect-ratio: 1 / 1; }
+.lab-plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lab-plot.is-pointer canvas { cursor: crosshair; }
+.lab-plot-title { position: absolute; left: 12px; top: 8px; z-index: 2; pointer-events: none; font-size: 11px; line-height: 14px; font-weight: 720; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-muted); }
+.lab-chart { position: relative; height: 170px; background: var(--plot-ground); border: 1px solid var(--line); border-radius: var(--radius-2); overflow: hidden; }
+.lab-chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lab-tip { position: absolute; z-index: 5; pointer-events: none; max-width: 260px; padding: 6px 9px; background: var(--ink); color: var(--on-ink); border-radius: var(--radius-1); font-size: 12.5px; line-height: 17px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: pre-line; box-shadow: var(--float); transform: translate(12px, -50%); }
+.lab-tip[hidden] { display: none; }
+.lab-hint { font-family: var(--font-note); font-size: 14px; line-height: 1.35; font-weight: 560; color: var(--gilt-ink); }
+
+/* ---------- card ---------- */
+.lab-card { background: var(--ground-raised); border: 1px solid var(--line); border-radius: var(--radius-2); padding: var(--space-3) var(--space-4) var(--space-4); min-width: 0; }
+.lab-card > .lab-label:first-child { margin-bottom: var(--space-3); }
+.lab-label { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-size: 11px; line-height: 14px; font-weight: 720; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-muted); }
+.lab-stack { display: flex; flex-direction: column; gap: var(--space-3); }
+
+/* ---------- controls ---------- */
+.lab-field { display: flex; flex-direction: column; gap: 4px; }
+.lab-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink); }
+.lab-field-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 640; color: var(--gilt-ink); }
+.lab-field-hint { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.lab-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; }
+.lab-range::-webkit-slider-runnable-track { height: 8px; border-radius: 9999px; background: var(--ground-sunk); border: 1.5px solid var(--edge); }
+.lab-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7.5px; border-radius: 50%; background: var(--gilt); border: 2px solid var(--edge); box-shadow: 1px 1px 0 var(--edge-side), 2px 2px 0 var(--edge-side); }
+.lab-range::-moz-range-track { height: 8px; border-radius: 9999px; background: var(--ground-sunk); border: 1.5px solid var(--edge); }
+.lab-range::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: var(--gilt); border: 2px solid var(--edge); }
+.lab-range:disabled { opacity: 0.45; cursor: not-allowed; }
+.lab-select, .lab-input { width: 100%; font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--ink); background: var(--ground-sunk); border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-1); padding: 6px 10px; }
+.lab-input.is-mono { font-family: var(--font-mono); }
+.lab-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-seg button { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 680; text-transform: lowercase; color: var(--ink); background: var(--ground-sunk); border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-1); padding: 4px 10px; cursor: pointer; transition: transform var(--dur-press) var(--ease-press), box-shadow var(--dur-press) var(--ease-press); }
+.lab-seg button:hover { background: var(--gilt-wash); }
+.lab-seg button[aria-pressed="true"] { background: var(--gilt); color: var(--on-gilt); box-shadow: var(--extrude-1); transform: translate(-1px, -1px); }
+.lab-check { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; font-weight: 600; cursor: pointer; }
+.lab-check input { width: 16px; height: 16px; accent-color: var(--gilt); cursor: pointer; }
+.lab-btns { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-2); align-items: center; }
+.lab-btns .q-btn { padding: 7px 14px; font-size: 14px; }
+.lab-top .q-btn { padding: 5px 12px; font-size: 13.5px; box-shadow: var(--extrude-1); }
+.lab-top .q-btn:not(.q-btn-ghost):hover { box-shadow: var(--extrude-1), 3px 3px 0 var(--edge-side); }
+
+/* ---------- readouts: the numbers the model holds right now ---------- */
+.lab-read { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-2) var(--space-3); }
+.lab-read div { min-width: 0; }
+.lab-read dt { font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.lab-read dd { margin: 2px 0 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 18px; line-height: 22px; font-weight: 640; color: var(--ink); overflow-wrap: anywhere; }
+.lab-read dd.is-gilt { color: var(--gilt-ink); }
+dl.lab-read { margin: 0; }
+
+/* ---------- story: what just happened, in words and with the real numbers ---------- */
+.lab-story { background: var(--ground-raised); border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-2); padding: var(--space-3) var(--space-4) var(--space-4); min-height: 96px; }
+.lab-story-step { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: var(--radius-1); background: var(--gilt); color: var(--on-gilt); font-size: 11px; line-height: 14px; font-weight: 760; letter-spacing: 0.08em; text-transform: uppercase; }
+.lab-story-title { font-family: var(--font-display); font-size: 20px; line-height: 1.25; font-weight: 700; font-variation-settings: 'opsz' 24; margin-bottom: 4px; }
+.lab-story-body { font-family: var(--font-serif); font-size: 16.5px; line-height: 1.5; color: var(--ink); font-variation-settings: 'opsz' 14; max-width: 70ch; }
+.lab-story-body b, .lab-story-body strong { font-weight: 640; color: var(--gilt-ink); }
+.lab-math { margin: 8px 0 0; padding: 8px 12px; background: var(--ground-sunk); border-left: 3px solid var(--gilt); border-radius: var(--radius-1); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13.5px; line-height: 21px; white-space: pre-wrap; overflow-x: auto; color: var(--ink); }
+.lab-math em { font-style: normal; color: var(--gilt-ink); font-weight: 640; }
+
+/* ---------- legend ---------- */
+.lab-legend { display: flex; flex-wrap: wrap; gap: 4px var(--space-4); font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.lab-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lab-legend i { width: 11px; height: 11px; border-radius: 50%; flex: none; background: currentColor; }
+.lab-legend i.is-line { width: 16px; height: 3px; border-radius: 2px; }
+.lab-legend i.is-square { border-radius: 2px; }
+
+/* ---------- tables of real values ---------- */
+.lab-table-wrap { overflow: auto; max-height: 320px; border: 1px solid var(--line); border-radius: var(--radius-1); background: var(--ground-sunk); }
+.lab-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; line-height: 20px; }
+.lab-table th { position: sticky; top: 0; background: var(--ground-raised); text-align: right; padding: 5px 10px; font-family: var(--font-sans); font-size: 11.5px; font-weight: 720; letter-spacing: 0.04em; color: var(--ink-muted); border-bottom: 1.5px solid var(--edge); }
+.lab-table td { text-align: right; padding: 3px 10px; border-top: 1px solid var(--line); }
+.lab-table th.is-text, .lab-table td.is-text { text-align: left; font-family: var(--font-sans); }
+.lab-table tr.is-hl td { background: var(--gilt-wash); }
+.lab-table tr.is-dim td { color: var(--ink-faint); }
+
+/* ---------- experiments: things to try, each with a button that sets it up ---------- */
+.lab-try { display: flex; flex-direction: column; gap: var(--space-2); }
+.lab-try-item { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-3); align-items: start; padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.lab-try-item:first-child { border-top: 0; padding-top: 0; }
+.lab-try-item h3 { font-family: var(--font-sans); font-size: 14px; line-height: 19px; font-weight: 720; }
+.lab-try-item p { grid-column: 1; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.lab-try-item .q-btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding: 4px 10px; font-size: 12.5px; box-shadow: var(--extrude-1); }
+
+/* ---------- notes under the stage: the idea in plain words ---------- */
+.lab-notes { max-width: 1600px; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-8); display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-5) var(--space-6); border-top: 1px solid var(--line); }
+.lab-notes h2 { font-family: var(--font-display); font-size: 22px; line-height: 1.2; font-weight: 720; font-variation-settings: 'opsz' 30; margin-bottom: var(--space-2); }
+.lab-notes p, .lab-notes li { font-family: var(--font-serif); font-size: 16.5px; line-height: 1.55; color: var(--ink-muted); font-variation-settings: 'opsz' 14; }
+.lab-notes p + p { margin-top: var(--space-2); }
+.lab-notes b, .lab-notes strong { color: var(--ink); font-weight: 600; }
+.lab-notes ul, .lab-notes ol { margin: 0; padding-left: 1.2em; }
+.lab-notes code, .lab-story code { font-family: var(--font-mono); font-size: 0.9em; padding: 1px 5px; border-radius: var(--radius-1); background: var(--ground-sunk); color: var(--ink); }
+
+/* ---------- small screens: the side moves under the stage ---------- */
+@media (max-width: 1020px) {
+  .lab-main, .lab-main.is-wide-side { grid-template-columns: minmax(0, 1fr); }
+  .lab-plot { height: clamp(300px, 58vh, 560px); }
+  .lab-crumb a, .lab-crumb i { display: none; }
+}
+@media (max-width: 640px) {
+  .lab-top { padding: 8px var(--space-3); gap: var(--space-2); }
+  .lab-main { padding: var(--space-3); }
+  .lab-lede, .lab-notes { padding-left: var(--space-3); padding-right: var(--space-3); }
+  .lab-row, .lab-row.is-2-1, .lab-row.is-1-2 { grid-template-columns: minmax(0, 1fr); }
+  .lab-top .q-qubit-label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lab-seg button, .q-btn { transition: none; } }

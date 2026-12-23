@@ -1,439 +1,84 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naive Bayes &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Gaussian naive Bayes on points you can move: a bell curve per class and per feature, the real prior times likelihood arithmetic for any query, and the data sets where its one assumption breaks.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Naive Bayes - ML Visualizer</title>
-    <link rel="stylesheet" href="../../styles/shared.css">
-    <style>
-        .app-container { display: grid; grid-template-rows: 60px 1fr; height: 100vh; overflow: hidden; }
-
-        .app-header { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); }
-
-        .app-title { font-size: 1.2rem; font-weight: 600; -webkit-text-fill-color: currentColor; color: var(--ink); }
-
-        .header-right { display: flex; gap: 8px; }
-
-        .main-content { display: grid; grid-template-columns: 280px 1fr 1.2fr 280px; gap: 12px; padding: 12px; overflow: hidden; }
-
-        .left-column { display: flex; flex-direction: column; gap: 12px; }
-
-        .left-column .panel { flex: 1; min-height: 0; }
-
-        .panel { display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: var(--border-radius); overflow: hidden; }
-
-        .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--border-color); background: color-mix(in srgb, var(--ground) 20%, transparent); }
-
-        .panel-header h2 { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
-
-        .panel-body { flex: 1; overflow: auto; padding: 10px; }
-
-        .panel-footer { padding: 8px 12px; border-top: 1px solid var(--border-color); }
-
-        .data-table { width: 100%; border-collapse: collapse; font-size: 0.65rem; }
-
-        .data-table th { background: var(--bg-secondary); padding: 4px; text-align: left; border-bottom: 2px solid var(--accent-primary); position: sticky; top: 0; }
-
-        .data-table td { padding: 3px 4px; border-bottom: 1px solid var(--border-color); font-family: var(--font-mono); }
-
-        .data-table tr.highlighted td { background: color-mix(in srgb, var(--gilt) 40%, transparent) !important; }
-
-        .calc-steps { display: flex; flex-direction: column; gap: 8px; }
-
-        .calc-placeholder { display: flex; align-items: center; justify-content: center; height: 100px; color: var(--text-muted); text-align: center; }
-
-        .calc-step { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-2); padding: 8px; animation: fadeIn 0.3s; }
-
-        .calc-step.active { border-color: var(--accent-primary); }
-
-        .calc-step.completed { opacity: 0.6; }
-
-        .calc-step-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-
-        .calc-step-number { width: 20px; height: 20px; background: var(--accent-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 600; color: var(--ink); }
-
-        .calc-step-title { font-size: 0.75rem; font-weight: 600; }
-
-        .calc-step-content { font-size: 0.65rem; color: var(--text-secondary); line-height: 1.5; }
-
-        .calc-box { background: color-mix(in srgb, var(--ground) 30%, transparent); border-radius: var(--radius-1); padding: 6px; margin: 4px 0; font-family: var(--font-mono); font-size: 0.55rem; overflow-x: auto; line-height: 1.4; white-space: pre-wrap; max-height: 200px; overflow-y: auto; }
-
-        .viz-panel .panel-body { padding: 0; position: relative; }
-
-        .viz-panel canvas { width: 100%; height: 100%; display: block; }
-
-        .viz-stats { display: flex; gap: 12px; justify-content: center; font-size: 0.65rem; }
-
-        .param-section { border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 8px; }
-
-        .param-section:last-child { border-bottom: none; }
-
-        .param-section-title { font-size: 0.65rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
-
-        .btn-block { width: 100%; margin-top: 4px; }
-
-        .btn-fs { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem; padding: 2px 4px; border-radius: var(--radius-1); }
-
-        .btn-fs:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
-
-        .graph-overlay { position: absolute; top: 8px; left: 8px; background: var(--ground); padding: 6px 10px; border-radius: var(--radius-1); font-family: var(--font-mono); font-size: 0.65rem; pointer-events: none; display: none; z-index: 10; }
-
-        .graph-controls { position: absolute; bottom: 8px; right: 8px; display: flex; gap: 4px; z-index: 10; }
-
-        .graph-controls button { background: var(--ground); border: 1px solid var(--border-color); color: var(--ink); width: 28px; height: 28px; border-radius: var(--radius-1); cursor: pointer; font-size: 1rem; }
-
-        .graph-controls button:hover { background: var(--accent-primary); }
-
-        .fullscreen-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--ground-sunk); z-index: 1000; display: none; flex-direction: column; padding: 20px; }
-
-        .fullscreen-overlay.active { display: flex; }
-
-        .fullscreen-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-
-        .fullscreen-header h2 { font-size: 1.1rem; color: var(--ink); }
-
-        .fullscreen-content { flex: 1; overflow: auto; background: var(--bg-panel); border-radius: var(--radius-2); padding: 16px; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-
-            to { opacity: 1; }
-        }
-    </style>
-<link rel="stylesheet" href="../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../lab/lab.css">
+<style>
+  /* the stage: the data on the left; the fitted numbers and the answer stacked beside it */
+  .nb-row > div:first-child { display: flex; }
+  .nb-row .lab-plot { flex: 1; height: auto; min-height: clamp(300px, calc(100vh - 520px), 640px); }
+  .nb-col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .nb-col .lab-card { padding-bottom: var(--space-3); }
+  .nb-col .lab-card:last-child { flex: 1 1 auto; }
+  @media (max-width: 1020px) { .nb-row .lab-plot { min-height: clamp(300px, 58vh, 560px); } }
+  @media (max-width: 640px) { .nb-row .lab-plot { min-height: 330px; } }
+  .nb-sw { width: 11px; height: 11px; flex: none; display: inline-block; background: currentColor; }
+  .nb-sw.is-0 { border-radius: 50%; }
+  .nb-sw.is-1 { border-radius: 1px; }
+  .nb-sw.is-2 { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .nb-name { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-sans); font-weight: 600; }
+  /* the fitted numbers: five per class */
+  .nb-model { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; line-height: 18px; }
+  .nb-model th { font-family: var(--font-sans); font-size: 10.5px; line-height: 13px; font-weight: 720; letter-spacing: 0.04em; color: var(--ink-muted); text-align: right; padding: 2px 4px 4px; border-bottom: 1.5px solid var(--edge); vertical-align: bottom; }
+  .nb-model th:first-child, .nb-model td:first-child { text-align: left; padding-left: 0; }
+  .nb-model td { text-align: right; padding: 3px 4px; border-top: 1px solid var(--line); color: var(--ink); }
+  .nb-model td.is-wait { color: var(--ink-faint); }
+  .nb-model td.is-now { background: var(--gilt-wash); color: var(--gilt-ink); font-weight: 700; }
+  /* the answer: one bar per class */
+  .nb-post { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px var(--space-2); font-size: 12.5px; line-height: 18px; }
+  .nb-post .nb-h { font-size: 10.5px; line-height: 13px; font-weight: 720; letter-spacing: 0.04em; color: var(--ink-muted); text-align: right; }
+  .nb-bar { height: 12px; border-radius: 9999px; background: var(--ground-sunk); border: 1px solid var(--line); overflow: hidden; }
+  .nb-bar i { display: block; height: 100%; border-radius: 9999px; }
+  .nb-num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); min-width: 52px; }
+  .nb-num.is-wait { color: var(--ink-faint); }
+  .nb-say { font-size: 13px; line-height: 18px; color: var(--ink-muted); margin-top: 2px; }
+  .nb-say b { color: var(--ink); font-weight: 720; }
+</style>
+<script src="/codex/codex.js"></script>
 </head>
+<body class="lab" data-lab-title="Naive Bayes" data-lab-section="Machine learning" data-lab-section-id="ml" data-lab-home="../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <div class="app-container">
-        <header class="app-header">
-            <h1 class="app-title">🎲 Naive Bayes - Step by Step</h1>
-            <div class="header-right">
-                <button id="step-btn" class="btn btn-secondary">⏭ Step</button>
-                <button id="auto-btn" class="btn btn-primary">▶ Auto Run</button>
-                <button id="reset-btn" class="btn btn-ghost">↻ Reset</button>
-            </div>
-        </header>
-        <main class="main-content">
-            <div class="left-column">
-                <section class="panel">
-                    <div class="panel-header">
-                        <h2>📊 Training Data</h2>
-                        <button class="btn-fs" onclick="openFullscreen('data')">⛶</button>
-                    </div>
-                    <div class="panel-body">
-                        <table id="data-table" class="data-table">
-                            <thead></thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="panel">
-                    <div class="panel-header">
-                        <h2>📈 Class Statistics</h2>
-                        <button class="btn-fs" onclick="openFullscreen('stats')">⛶</button>
-                    </div>
-                    <div class="panel-body">
-                        <table id="stats-table" class="data-table">
-                            <thead></thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>📐 Probability Calculations</h2>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-size: 0.65rem; color: var(--text-muted);"><span id="current-step">0</span>/<span
-                                id="total-steps">0</span></span>
-                        <button class="btn-fs" onclick="openFullscreen('calc')">⛶</button>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <div id="calc-steps" class="calc-steps">
-                        <div class="calc-placeholder">
-                            <p>Click <strong>Step</strong></p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            <section class="panel viz-panel">
-                <div class="panel-header">
-                    <h2>🎨 Gaussian Distributions</h2>
-                </div>
-                <div class="panel-body">
-                    <canvas id="viz-canvas"></canvas>
-                    <div id="graph-overlay" class="graph-overlay"></div>
-                    <div class="graph-controls">
-                        <button onclick="zoomIn()">+</button>
-                        <button onclick="zoomOut()">−</button>
-                        <button onclick="resetView()">⌂</button>
-                    </div>
-                </div>
-                <div class="panel-footer">
-                    <div class="viz-stats">
-                        <span>Query: <strong id="viz-query">?</strong></span>
-                        <span>Pred: <strong id="viz-pred">?</strong></span>
-                    </div>
-                </div>
-            </section>
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>⚙️ Test Point</h2>
-                </div>
-                <div class="panel-body">
-                    <div class="param-section">
-                        <div class="param-section-title">Query</div>
-                        <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-primary);"
-                            id="query-display">(??, ??)</div>
-                    </div>
-                    <div class="param-section">
-                        <div class="param-section-title">Bayes' Theorem</div>
-                        <div style="font-size: 0.55rem; color: var(--text-muted);">P(C|X) ∝ P(X|C) × P(C)<br><br>Gaussian
-                            PDF:<br>P(x|μ,σ) = e^(-(x-μ)²/2σ²) / √(2πσ²)</div>
-                    </div>
-                </div>
-                <div class="panel-footer">
-                    <button id="random-btn" class="btn btn-primary btn-block">🎲 Random</button>
-                    <button id="query-btn" class="btn btn-secondary btn-block">🎯 New Query</button>
-                </div>
-            </section>
-        </main>
+<p class="lab-lede">Naive Bayes sums each class up as one <b>bell curve per feature</b>, then names a new point by asking which class's bells are tallest where the point stands, weighted by how common the class is. It is called naive because it never asks whether the features move together.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row is-2-1 nb-row">
+      <div>
+        <div class="lab-plot" id="plot"></div>
+      </div>
+      <div class="nb-col" id="col"></div>
     </div>
-    <div id="fullscreen-overlay" class="fullscreen-overlay">
-        <div class="fullscreen-header">
-            <h2 id="fullscreen-title">Fullscreen</h2><button class="btn btn-ghost" onclick="closeFullscreen()">✕
-                Close</button>
-        </div>
-        <div class="fullscreen-content" id="fullscreen-content"></div>
-    </div>
-    <script>
-        function generateData() {
-            const d = [];
-            for (let i = 0; i < 8; i++) d.push({ x1: 2 + Math.random() * 2, x2: 6 + Math.random() * 2, y: 0 });
-            for (let i = 0; i < 8; i++) d.push({ x1: 6 + Math.random() * 2, x2: 2 + Math.random() * 2, y: 1 });
-            return d;
-        }
-        let data = generateData();
-        let query = { x1: 4, x2: 4 };
-        let stats = { 0: { mu1: 0, mu2: 0, s1: 1, s2: 1, prior: 0 }, 1: { mu1: 0, mu2: 0, s1: 1, s2: 1, prior: 0 } };
-        let posteriors = { 0: 0, 1: 0 }, prediction = null;
-        let steps = [], currentStep = 0;
-        let isAutoRunning = false, autoInterval = null;
-        let hoveredPoint = -1, pointPositions = [];
-        let view = { x: 0, y: 0, scale: 1 };
-        let isDragging = false, dragStart = { x: 0, y: 0 };
+    <p class="lab-hint">Click to drop the gold diamond, the point being asked about, or drag it. Drag a labelled point to move it, shift-click to remove it. The dots on the dashed lines are the bell heights that get multiplied.</p>
+    <div id="story"></div>
+  </section>
 
-        function gaussian(x, mu, sigma) { return Math.exp(-((x - mu) ** 2) / (2 * sigma ** 2)) / Math.sqrt(2 * Math.PI * sigma ** 2); }
+  <aside class="lab-side" id="side"></aside>
+</main>
 
-        function renderTable() {
-            document.querySelector('#data-table thead').innerHTML = '<tr><th>#</th><th>X₁</th><th>X₂</th><th>Y</th></tr>';
-            document.querySelector('#data-table tbody').innerHTML = data.map((d, i) =>
-                `<tr class="${hoveredPoint === i ? 'highlighted' : ''}"><td>${i + 1}</td><td>${d.x1.toFixed(2)}</td><td>${d.x2.toFixed(2)}</td><td style="d.y ? '#10b981': 'var(--ink)';">${d.y}</td></tr>`
-            ).join('');
-        }
+<section class="lab-notes">
+  <div>
+    <h2>Two questions, multiplied</h2>
+    <p>For each class the model asks two things. How common is this class at all? That is the <b>prior</b>: its share of the labelled points. And if the point did belong to this class, how likely would it be to land exactly here? That is the <b>likelihood</b>: the height of the class's bell curve at the point.</p>
+    <p>Multiply them and you have a score for each class. Divide each score by the total and the scores become probabilities that add up to 1: the <b>posterior</b>. This is Bayes' rule, and that is all the model does.</p>
+  </div>
+  <div>
+    <h2>What is naive about it</h2>
+    <p>A point has two features, and the honest likelihood depends on both together. Naive Bayes takes a shortcut: it reads one bell for feature 1, another for feature 2, and multiplies the two heights, as if knowing one feature told you nothing about the other.</p>
+    <p>On the picture that shortcut is the shape of the ovals. They can be wide or tall, but they can never tilt. When a class really is a tilted streak, the model draws a fat upright oval around it and claims ground the class never touches. The <b>tilted</b> and <b>crossed</b> data sets show it.</p>
+  </div>
+  <div>
+    <h2>Why it is still used</h2>
+    <p>The whole model here is five numbers per class: one prior, two means, two variances. They are found by counting and averaging, in one pass, with no settings to tune. That makes naive Bayes fast, hard to break, and usable with very little data.</p>
+    <p>It is often right about <b>which</b> class even when it is wrong about <b>how sure</b> to be: multiplying two features that say the same thing counts the same evidence twice, so its probabilities run to the extremes.</p>
+  </div>
+</section>
 
-        function renderStatsTable() {
-            document.querySelector('#stats-table thead').innerHTML = '<tr><th>Class</th><th>μ₁</th><th>σ₁</th><th>μ₂</th><th>σ₂</th><th>Prior</th></tr>';
-            document.querySelector('#stats-table tbody').innerHTML = [0, 1].map(c =>
-                `<tr style="c ? '#10b981': 'var(--ink)';"><td>${c}</td><td>${stats[c].mu1.toFixed(3)}</td><td>${stats[c].s1.toFixed(3)}</td><td>${stats[c].mu2.toFixed(3)}</td><td>${stats[c].s2.toFixed(3)}</td><td>${stats[c].prior.toFixed(3)}</td></tr>`
-            ).join('');
-        }
-
-        function generateSteps() {
-            steps = []; prediction = null;
-            document.getElementById('query-display').textContent = `(${query.x1.toFixed(2)}, ${query.x2.toFixed(2)})`;
-
-            // Dataset
-            let dataStr = data.map((d, i) => `P${i + 1}: (${d.x1.toFixed(3)}, ${d.x2.toFixed(3)}) y=${d.y}`).join('\n');
-            steps.push({ title: 'Dataset', content: `<div class="calc-box">${dataStr}</div>`, prediction: null });
-
-            // Calculate class statistics with FULL detail
-            [0, 1].forEach(c => {
-                const pts = data.filter(d => d.y === c);
-                const n = pts.length;
-                const mu1 = pts.reduce((s, p) => s + p.x1, 0) / n;
-                const mu2 = pts.reduce((s, p) => s + p.x2, 0) / n;
-                const s1 = Math.sqrt(pts.reduce((s, p) => s + (p.x1 - mu1) ** 2, 0) / n);
-                const s2 = Math.sqrt(pts.reduce((s, p) => s + (p.x2 - mu2) ** 2, 0) / n);
-                stats[c] = { mu1, mu2, s1, s2, prior: n / data.length };
-
-                let calcStr = `Class ${c} (${n} points):\n\n`;
-                calcStr += `μ₁ = (${pts.map(p => p.x1.toFixed(2)).join('+')})/${n} = ${mu1.toFixed(4)}\n`;
-                calcStr += `μ₂ = (${pts.map(p => p.x2.toFixed(2)).join('+')})/${n} = ${mu2.toFixed(4)}\n\n`;
-                calcStr += `σ₁ = √[Σ(x₁-μ₁)²/${n}] = ${s1.toFixed(4)}\n`;
-                calcStr += `σ₂ = √[Σ(x₂-μ₂)²/${n}] = ${s2.toFixed(4)}\n\n`;
-                calcStr += `Prior P(C=${c}) = ${n}/${data.length} = ${(n / data.length).toFixed(4)}`;
-
-                steps.push({ title: `Class ${c} Stats`, content: `<div class="calc-box">${calcStr}</div>`, prediction: null });
-            });
-
-            // Calculate likelihoods for query with FULL detail
-            [0, 1].forEach(c => {
-                const s = stats[c];
-                const p1 = gaussian(query.x1, s.mu1, s.s1);
-                const p2 = gaussian(query.x2, s.mu2, s.s2);
-                const likelihood = p1 * p2;
-
-                let calcStr = `Query: (${query.x1.toFixed(4)}, ${query.x2.toFixed(4)})\n\n`;
-                calcStr += `P(x₁=${query.x1.toFixed(2)}|C=${c}):\n`;
-                calcStr += `  = exp(-(${query.x1.toFixed(2)}-${s.mu1.toFixed(2)})² / (2×${s.s1.toFixed(2)}²)) / √(2π×${s.s1.toFixed(2)}²)\n`;
-                calcStr += `  = ${p1.toFixed(8)}\n\n`;
-                calcStr += `P(x₂=${query.x2.toFixed(2)}|C=${c}):\n`;
-                calcStr += `  = exp(-(${query.x2.toFixed(2)}-${s.mu2.toFixed(2)})² / (2×${s.s2.toFixed(2)}²)) / √(2π×${s.s2.toFixed(2)}²)\n`;
-                calcStr += `  = ${p2.toFixed(8)}\n\n`;
-                calcStr += `P(X|C=${c}) = ${p1.toFixed(6)} × ${p2.toFixed(6)} = ${likelihood.toFixed(10)}`;
-
-                steps.push({ title: `Likelihood C=${c}`, content: `<div class="calc-box">${calcStr}</div>`, prediction: null });
-            });
-
-            // Calculate posteriors
-            const l0 = gaussian(query.x1, stats[0].mu1, stats[0].s1) * gaussian(query.x2, stats[0].mu2, stats[0].s2) * stats[0].prior;
-            const l1 = gaussian(query.x1, stats[1].mu1, stats[1].s1) * gaussian(query.x2, stats[1].mu2, stats[1].s2) * stats[1].prior;
-            const total = l0 + l1;
-            posteriors = { 0: l0 / total, 1: l1 / total };
-            prediction = posteriors[1] > posteriors[0] ? 1 : 0;
-
-            let postStr = `Unnormalized:\nP(C=0|X) ∝ P(X|C=0)×P(C=0) = ${l0.toFixed(10)}\nP(C=1|X) ∝ P(X|C=1)×P(C=1) = ${l1.toFixed(10)}\n\n`;
-            postStr += `Normalized (sum = ${total.toFixed(10)}):\nP(C=0|X) = ${posteriors[0].toFixed(6)}\nP(C=1|X) = ${posteriors[1].toFixed(6)}`;
-
-            steps.push({ title: 'Posteriors', content: `<div class="calc-box">${postStr}</div><div style="margin-top: 6px; padding: 6px; prediction ? 'rgba(16,185,129,0.2)': 'color-mix(in srgb, var(--ink) 20%, transparent)'; border-radius: var(--radius-1); font-weight: 600;">Prediction: Class ${prediction}</div>`, prediction });
-
-            document.getElementById('total-steps').textContent = steps.length;
-        }
-
-        const canvas = document.getElementById('viz-canvas');
-        const ctx = canvas.getContext('2d');
-        const overlay = document.getElementById('graph-overlay');
-
-        function resizeCanvas() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; render(); }
-
-        function toScreen(x, y) {
-            const ww = canvas.width, hh = canvas.height, pad = 40;
-            return { x: pad + ((x - view.x) / 10 * view.scale) * (ww - 2 * pad), y: hh - pad - ((y - view.y) / 10 * view.scale) * (hh - 2 * pad) };
-        }
-        function toWorld(sx, sy) {
-            const ww = canvas.width, hh = canvas.height, pad = 40;
-            return { x: view.x + ((sx - pad) / (ww - 2 * pad)) * 10 / view.scale, y: view.y + ((hh - pad - sy) / (hh - 2 * pad)) * 10 / view.scale };
-        }
-
-        function render(step = null) {
-            const ww = canvas.width, hh = canvas.height;
-            ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0, 0, ww, hh);
-            const currPred = step?.prediction ?? prediction;
-            pointPositions = [];
-
-            // Probability contours
-            for (let px = 0; px < ww; px += 4) {
-                for (let py = 0; py < hh; py += 4) {
-                    const world = toWorld(px, py);
-                    const p0 = gaussian(world.x, stats[0].mu1, stats[0].s1) * gaussian(world.y, stats[0].mu2, stats[0].s2);
-                    const p1 = gaussian(world.x, stats[1].mu1, stats[1].s1) * gaussian(world.y, stats[1].mu2, stats[1].s2);
-                    const alpha = Math.min(0.3, Math.max(p0, p1) * 50);
-                    ctx.fillStyle = p1 > p0 ? `rgba(16,185,129,${alpha})` : `rgba(239,68,68,${alpha})`;
-                    ctx.fillRect(px, py, 4, 4);
-                }
-            }
-
-            // Grid
-            ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
-            for (let i = 0; i <= 10; i += 2) { const p = toScreen(i, 0); ctx.beginPath(); ctx.moveTo(p.x, 40); ctx.lineTo(p.x, hh - 40); ctx.stroke(); }
-
-            // Data points
-            data.forEach((d, i) => {
-                const p = toScreen(d.x1, d.x2);
-                pointPositions.push({ x: p.x, y: p.y, idx: i, x1: d.x1, x2: d.x2, label: d.y });
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, hoveredPoint === i ? 11 : 8, 0, Math.PI * 2);
-                ctx.fillStyle = d.y ? '#10b981' : '#ef4444';
-                ctx.fill();
-                ctx.strokeStyle = hoveredPoint === i ? '#fff' : 'rgba(255,255,255,0.3)';
-                ctx.lineWidth = 2; ctx.stroke();
-                ctx.fillStyle = '#fff'; ctx.font = 'bold 6px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(i + 1, p.x, p.y);
-            });
-
-            // Query point
-            const pq = toScreen(query.x1, query.x2);
-            ctx.beginPath();
-            ctx.arc(pq.x, pq.y, 14, 0, Math.PI * 2);
-            ctx.fillStyle = currPred !== null ? (currPred ? '#10b981' : '#ef4444') : '#6366f1';
-            ctx.fill();
-            ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-            ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Inter';
-            ctx.fillText('?', pq.x, pq.y);
-        }
-
-        canvas.addEventListener('mousemove', e => {
-            const rect = canvas.getBoundingClientRect();
-            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-            if (isDragging) { const dx = (mx - dragStart.x) / canvas.width * 10 / view.scale; const dy = -(my - dragStart.y) / canvas.height * 10 / view.scale; view.x -= dx; view.y -= dy; dragStart = { x: mx, y: my }; render(); return; }
-            const world = toWorld(mx, my);
-            const p0 = gaussian(world.x, stats[0].mu1, stats[0].s1) * gaussian(world.y, stats[0].mu2, stats[0].s2);
-            const p1 = gaussian(world.x, stats[1].mu1, stats[1].s1) * gaussian(world.y, stats[1].mu2, stats[1].s2);
-            overlay.style.display = 'block';
-            overlay.innerHTML = `(${world.x.toFixed(2)}, ${world.y.toFixed(2)})<br>P(X|C=0)=${p0.toFixed(4)}<br>P(X|C=1)=${p1.toFixed(4)}`;
-            let found = -1;
-            pointPositions.forEach(p => { if (Math.hypot(p.x - mx, p.y - my) < 10) found = p.idx; });
-            if (found !== hoveredPoint) { hoveredPoint = found; renderTable(); render(); }
-        });
-        canvas.addEventListener('mouseleave', () => { overlay.style.display = 'none'; if (hoveredPoint !== -1) { hoveredPoint = -1; renderTable(); render(); } });
-        canvas.addEventListener('mousedown', e => { isDragging = true; dragStart = { x: e.offsetX, y: e.offsetY }; canvas.style.cursor = 'grabbing'; });
-        canvas.addEventListener('mouseup', () => { isDragging = false; canvas.style.cursor = 'crosshair'; });
-        canvas.addEventListener('wheel', e => { e.preventDefault(); view.scale *= e.deltaY > 0 ? 0.9 : 1.1; render(); });
-        function zoomIn() { view.scale *= 1.2; render(); }
-        function zoomOut() { view.scale *= 0.8; render(); }
-        function resetView() { view = { x: 0, y: 0, scale: 1 }; render(); }
-
-        function openFullscreen(type) {
-            const o = document.getElementById('fullscreen-overlay'), t = document.getElementById('fullscreen-title'), c = document.getElementById('fullscreen-content');
-            o.classList.add('active');
-            if (type === 'data') {
-                t.textContent = '📊 Training Data';
-                c.innerHTML = `<table class="data-table" style="font-size: 0.9rem;"><thead><tr><th>#</th><th>X₁</th><th>X₂</th><th>Class</th></tr></thead><tbody>${data.map((d, i) => `<tr><td>${i + 1}</td><td>${d.x1.toFixed(6)}</td><td>${d.x2.toFixed(6)}</td><td>${d.y}</td></tr>`).join('')}</tbody></table>`;
-            } else if (type === 'stats') {
-                t.textContent = '📈 Class Statistics';
-                c.innerHTML = `<table class="data-table" style="font-size: 0.9rem;"><thead><tr><th>Class</th><th>μ₁</th><th>σ₁</th><th>μ₂</th><th>σ₂</th><th>Prior</th></tr></thead><tbody>${[0, 1].map(cl => `<tr><td>${cl}</td><td>${stats[cl].mu1.toFixed(8)}</td><td>${stats[cl].s1.toFixed(8)}</td><td>${stats[cl].mu2.toFixed(8)}</td><td>${stats[cl].s2.toFixed(8)}</td><td>${stats[cl].prior.toFixed(8)}</td></tr>`).join('')}</tbody></table>`;
-            } else if (type === 'calc') { t.textContent = '📐 All Steps'; c.innerHTML = document.getElementById('calc-steps').innerHTML; }
-        }
-        function closeFullscreen() { document.getElementById('fullscreen-overlay').classList.remove('active'); }
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFullscreen(); });
-
-        function displayStep(step) {
-            const container = document.getElementById('calc-steps');
-            container.querySelectorAll('.calc-step').forEach(s => { s.classList.remove('active'); s.classList.add('completed'); });
-            container.querySelector('.calc-placeholder')?.remove();
-            const div = document.createElement('div'); div.className = 'calc-step active';
-            div.innerHTML = `<div class="calc-step-header"><span class="calc-step-number">${currentStep + 1}</span><span class="calc-step-title">${step.title}</span></div><div class="calc-step-content">${step.content}</div>`;
-            container.appendChild(div); div.scrollIntoView({ behavior: 'smooth', block: 'end' });
-            prediction = step.prediction;
-            renderTable(); renderStatsTable(); render(step);
-            document.getElementById('viz-query').textContent = `(${query.x1.toFixed(2)}, ${query.x2.toFixed(2)})`;
-            document.getElementById('viz-pred').textContent = prediction !== null ? prediction : '?';
-        }
-
-        function step() { if (currentStep >= steps.length) { stopAuto(); return; } displayStep(steps[currentStep]); currentStep++; document.getElementById('current-step').textContent = currentStep; }
-        function startAuto() { isAutoRunning = true; document.getElementById('auto-btn').textContent = '⏸ Pause'; autoInterval = setInterval(() => { if (currentStep >= steps.length) { stopAuto(); return; } step(); }, 600); }
-        function stopAuto() { isAutoRunning = false; document.getElementById('auto-btn').textContent = '▶ Auto Run'; if (autoInterval) clearInterval(autoInterval); }
-        function reset() { stopAuto(); currentStep = 0; prediction = null; hoveredPoint = -1; view = { x: 0, y: 0, scale: 1 }; document.getElementById('current-step').textContent = 0; document.getElementById('calc-steps').innerHTML = '<div class="calc-placeholder"><p>Click <strong>Step</strong></p></div>'; generateSteps(); renderTable(); renderStatsTable(); render(); }
-
-        document.getElementById('step-btn').addEventListener('click', step);
-        document.getElementById('auto-btn').addEventListener('click', () => isAutoRunning ? stopAuto() : startAuto());
-        document.getElementById('reset-btn').addEventListener('click', reset);
-        document.getElementById('random-btn').addEventListener('click', () => { data = generateData(); query = { x1: 3 + Math.random() * 4, x2: 3 + Math.random() * 4 }; reset(); });
-        document.getElementById('query-btn').addEventListener('click', () => { query = { x1: 2 + Math.random() * 6, x2: 2 + Math.random() * 6 }; reset(); });
-
-        window.addEventListener('resize', resizeCanvas);
-        renderTable(); renderStatsTable(); resizeCanvas(); generateSteps();
-    </script>
+<script type="module" src="js/naive-bayes.js"></script>
 </body>
-
 </html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformer &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A real, small transformer that trains in your browser. Follow one character through every part of it: embedding, attention, MLP, the residual stream, and the odds of the next character.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="transformer.css">
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Transformer" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">A transformer does one thing: it reads some text and gives odds for the next character. This one is small enough to train here while you watch. Pick a character, then follow it through each part of the model. Every number shown is the model's own arithmetic.</p>
+
+<section class="tf-top" aria-label="The line the model is reading">
+  <div class="tf-task"><div id="task"></div><p id="task-what"></p></div>
+  <div class="tf-seq" id="seq" role="group" aria-label="The characters, in order. Choose one to follow."></div>
+  <div class="tf-tools">
+    <div class="lab-btns" id="seq-btns"></div>
+    <label class="tf-type">or type <input id="type" class="lab-input is-mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="tf-key">Under each character is the model's guess for the one after it: <b>✓</b> right, <b>✗</b> wrong, <b>~</b> nothing fixes that character, it is chance. The gold bar is the odds it gave the true one.</p>
+  </div>
+  <p class="tf-written" id="written" hidden></p>
+</section>
+
+<nav class="tf-map lab-seg" id="map" aria-label="The parts of the model, in order"></nav>
+
+<main class="lab-main">
+  <section class="lab-stage tf-stage">
+    <div class="tf-view" id="view"></div>
+    <div class="tf-story" id="story"></div>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+  <section class="tf-under" id="under" aria-label="The model's shape, and experiments"></section>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>What is real here</h2>
+    <p>All of it. The model is a decoder-only transformer, the same design as the GPT family: token and position embeddings, layers of masked self-attention and an MLP with layer norm before each, a residual stream, and an unembedding at the end. It starts from random weights and learns by backpropagation and the Adam optimiser, in this page.</p>
+    <p>The pictures are not illustrations of a model. They are drawn from the values the model produced for the line at the top, on the pass it just ran.</p>
+  </div>
+  <div>
+    <h2>What the loss means, and its floor</h2>
+    <p>At every place in the line the model gives odds to each character it knows. The <b>loss</b> at that place is the surprise at the true one: minus the log of the odds it got. Certain and right costs 0; a coin flip costs 0.69.</p>
+    <p>In the puzzles, part of each line is random letters. Nothing can predict those, so the average loss can never reach zero. The <b>lowest possible</b> figure is exactly that unavoidable part. A model below it has not become clever: it is seeing something it should not.</p>
+  </div>
+  <div>
+    <h2>How this differs from a large model</h2>
+    <p>Only in size. Here the vocabulary is a few dozen characters and the model has one to three layers and a few tens of thousands of weights. A large language model reads word pieces from a vocabulary of about a hundred thousand, through dozens of layers and billions of weights.</p>
+    <p>The parts and the order they run in are the same. What you can mute, watch and break here is what is inside the big ones.</p>
+  </div>
+</section>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classification network &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Train a small neural network to separate two colours of points, and see the boundary pieced together from the straight line each neuron draws.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="pages/ff.css">
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Classification network" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">One <b>neuron</b> can only cut the plane with a straight line. A <b>network</b> adds several such cuts together, and training moves every cut until blue and orange end up on opposite sides. This one is real and trains here.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="ff-bar" id="bar"></div>
+    <div class="ff-grid">
+      <div class="lab-plot" id="plane"></div>
+      <div class="ff-col">
+        <div class="lab-plot" id="net"></div>
+        <div class="lab-plot" id="hidden"></div>
+      </div>
+    </div>
+    <p class="lab-hint">Click the plane to add a point, drag one to move it, shift-click to remove it. Point at any spot to probe it. Click a neuron to colour the plane by it.</p>
+    <div id="story"></div>
+  </section>
+
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>What one neuron does</h2>
+    <p>A neuron multiplies each of its inputs by a <b>weight</b>, adds them up with a <b>bias</b>, and passes the sum through a bend called the <b>activation</b>. For a point (x, y) the sum is w&#8321;x + w&#8322;y + b. It is zero along one straight line, positive on one side and negative on the other.</p>
+    <p>So a first-layer neuron knows one thing about a point: which side of its line it is on, and how far. The dashed lines in the left picture are those lines, drawn from the weights the network holds right now.</p>
+  </div>
+  <div>
+    <h2>Why the hidden layer matters</h2>
+    <p>The output is a neuron too, so on its own it can only make one straight cut. What saves it is that it does not look at x and y: it looks at the answers of the layer before it. The bottom right picture shows the points in that space.</p>
+    <p>Training succeeds exactly when the hidden layer has moved the points so that one straight cut separates the colours there, even though no straight cut could in the plane you see on the left.</p>
+  </div>
+  <div>
+    <h2>What a step of training is</h2>
+    <p>The <b>loss</b> is the network's average surprise at the true colours: minus the log of the probability it gave them. Certain and right costs nothing; a coin flip costs 0.69.</p>
+    <p><b>Backpropagation</b> works out, for every weight at once, how the loss would change if that weight grew a little. That number is the weight's <b>gradient</b>. Each step moves every weight a small way against its gradient; the <b>learning rate</b> says how far. Adam is the same idea with a separate, self-adjusting step size for every weight.</p>
+  </div>
+</section>
+
+<script type="module" src="pages/ff-classification.js"></script>
+</body>
+</html>

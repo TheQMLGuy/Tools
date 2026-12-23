@@ -1,0 +1,44 @@
+/* Quantum circuits: the three drawings of this page (circuit, spheres, state) and its gate palette.
+   Everything else comes from the playground kit (../../lab/lab.css). */
+
+/* a drawing host: it owns the size, the script puts the canvas inside it */
+.qc-circuit, .qc-panel { position: relative; background: var(--plot-ground); border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-2); box-shadow: var(--extrude-2); overflow: hidden; }
+.qc-circuit canvas, .qc-panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.qc-circuit { height: 156px; touch-action: none; }                       /* the script sets the height from the number of wires */
+/* 656px is everything else on a 900px screen with the longest story (Grover's), so that story still ends on screen */
+.qc-panel { height: clamp(210px, calc(100vh - 656px - max(0px, (var(--qc-n, 2) - 2) * 56px)), 360px); }
+.qc-panel.is-bloch { touch-action: pan-y; }
+.qc-panel.is-bloch canvas { cursor: grab; }
+.qc-panel.is-bloch canvas:active { cursor: grabbing; }
+.qc-row { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, var(--qc-bloch, 1fr)) minmax(0, 2fr); }
+
+/* the palette: gate names keep their capitals and sit in the mono face */
+.qc-tools { gap: 5px; }
+.qc-tools button, .qc-presets .lab-seg button { text-transform: none; }
+.qc-tools button { font-family: var(--font-mono); padding: 4px 8px; min-width: 28px; }
+.qc-tools .is-erase { margin-left: auto; font-family: var(--font-sans); }
+.qc-qubits.lab-btns { gap: var(--space-3) 6px; }
+.qc-qubits.lab-btns .q-btn { padding: 6px 10px; font-size: 13.5px; }
+.qc-toolrows { display: flex; flex-direction: column; gap: 6px; }
+.qc-say { font-size: 13px; line-height: 18px; color: var(--ink-muted); min-height: 36px; }
+.qc-result { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; line-height: 19px; color: var(--ink); overflow-wrap: anywhere; }
+.qc-numbers .lab-table th, .qc-numbers .lab-table td { padding-left: 6px; padding-right: 6px; }
+.qc-numbers .lab-table-wrap { max-height: 280px; }
+
+/* on a wide screen the story puts its arithmetic beside its words, so the whole stage fits one screen */
+@media (min-width: 1021px) {
+  #story:has(> .lab-math) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-5); align-items: start; }
+  #story:has(> .lab-math) > * { grid-column: 1; }
+  #story:has(> .lab-math) > .lab-story-step { justify-self: start; }
+  #story:has(> .lab-math) > .lab-math { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
+}
+
+@media (max-width: 1020px) {
+  .qc-panel { height: 320px; }
+}
+@media (max-width: 760px) {
+  .qc-row { grid-template-columns: minmax(0, 1fr); }
+  .qc-panel { height: 300px; }
+  .qc-panel.is-bloch { height: calc(60px + var(--qc-rows, 1) * 220px); }
+  .qc-panel.is-amps { height: 280px; }
+}

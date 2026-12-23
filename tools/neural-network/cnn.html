@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Convolutional network &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Train a small convolutional network in the page, watch its 3×3 filters turn into line detectors, and draw on the image to see the feature maps and the answer change.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<style>
+  .cnn-plot { height: clamp(380px, calc(100vh - 500px), 560px); }
+  .lab-story-body { max-width: 104ch; }
+  #image { touch-action: none; }
+  @media (max-width: 640px) { #image { height: 400px; } #net { height: 460px; } }
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Convolutional network" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">A <b>convolutional network</b> looks at an image through small grids of weights, <b>filters</b>, that slide over every position. This one learns from 240 tiny images to tell four kinds of line apart. Train it, then draw your own.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row is-1-2">
+      <div class="lab-plot cnn-plot" id="image"></div>
+      <div class="lab-plot cnn-plot" id="net"></div>
+    </div>
+    <p class="lab-hint">Draw on the image (shift-drag erases). Point at a feature map to see the window it looks at; click a cell to see the sum worked out, or a filter to read its weights.</p>
+    <div id="story"></div>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>A filter is a small pattern</h2>
+    <p>Each filter is nine weights in a 3&times;3 grid. Laid over a 3&times;3 window of the image, each weight is multiplied by the pixel under it and the nine products are added, with a bias. Slide the window one pixel at a time over all 10&times;10 places it fits and you get a <b>feature map</b>: how much that window looks like the pattern, everywhere. This sliding sum is the <b>convolution</b>.</p>
+    <p>The same nine weights are used at every position. A detector for a short horizontal stroke works wherever the stroke is.</p>
+  </div>
+  <div>
+    <h2>ReLU and pooling</h2>
+    <p><b>ReLU</b> keeps positive responses and sets the rest to 0: the map only says where the pattern is, not where it is not. <b>Max-pooling</b> then keeps the strongest value in each 2&times;2 block, halving the map to 5&times;5. A line moved by a pixel often leaves the winners where they were, so the answer moves less than the image did.</p>
+  </div>
+  <div>
+    <h2>How it learns</h2>
+    <p>A dense layer turns the pooled maps into four scores and softmax turns them into probabilities. The error is sent back through the dense layer, through the pooling (only each block's winner hears about it) and through the convolution to every filter weight; then Adam moves the weights. Nobody tells the filters to become line detectors. They become them because that is what lowers the error.</p>
+  </div>
+</section>
+
+<script type="module" src="pages/cnn.js"></script>
+</body>
+</html>

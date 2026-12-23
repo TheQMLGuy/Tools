@@ -1,164 +1,73 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ten algorithms, step by step &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Walk ten machine learning algorithms one real step at a time on small tables you can edit: every split, every update, with the arithmetic on screen.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ML Step-by-Step Visualizer</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-    <link rel="stylesheet" href="../../styles/shared.css">
-    <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../lab/lab.css">
+<script src="/codex/codex.js"></script>
+<style>
+  /* this page only: the plot and the table side by side, the table editable */
+  .step-row { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: var(--space-3); align-items: stretch; }
+  .step-plot-box { position: relative; min-width: 0; }
+  .step-plot-box .lab-plot { height: clamp(300px, calc(100vh - 500px), 560px); }
+  .step-table { display: flex; flex-direction: column; min-width: 0; background: var(--ground-raised); border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-2); overflow: hidden; }
+  .step-table-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); padding: 7px 10px 6px; font-size: 11px; line-height: 14px; font-weight: 720; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-muted); border-bottom: 1px solid var(--line); }
+  .step-table-head span:last-child { text-transform: none; letter-spacing: 0; font-weight: 560; font-size: 12px; text-align: right; }
+  .step-table .lab-table-wrap { flex: 1 1 0; min-height: 0; max-height: none; border: 0; border-radius: 0; }
+  .step-table .lab-table td, .step-table .lab-table th { padding: 2px 6px; white-space: nowrap; }
+  .step-table .lab-table th { white-space: normal; vertical-align: bottom; line-height: 13px; min-width: 3.2em; }
+  .step-table .lab-table td.is-cell { cursor: pointer; }
+  .step-table .lab-table td.is-cell:hover { outline: 1px dashed var(--ink-faint); outline-offset: -2px; }
+  .step-table .lab-table th.is-col, .step-table .lab-table td.is-col { background: var(--gilt-wash); }
+  .step-table .lab-table th.is-col { color: var(--ink); }
+  .step-table .lab-table th.is-extra { color: var(--gilt-ink); }
+  .step-table .lab-table td.is-extra { color: var(--ink); }
+  .step-table .lab-table th.is-dimcol, .step-table .lab-table td.is-dimcol { color: var(--ink-faint); }
+  .step-table .lab-table td.is-num-cell { text-align: left; color: var(--ink-muted); }
+  .step-table .lab-table .sw { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; vertical-align: 0; }
+  .step-table .lab-table input, .step-table .lab-table select { width: 5.5em; font: inherit; color: var(--ink); background: var(--ground); border: 1.5px solid var(--gilt); border-radius: 3px; padding: 0 3px; }
+  .step-table .rm { margin-left: 4px; padding: 0 4px; font: inherit; font-size: 12px; line-height: 16px; color: var(--ink-faint); background: none; border: 0; cursor: pointer; border-radius: 3px; }
+  .step-table .rm:hover, .step-table .rm:focus-visible { color: var(--ink); background: var(--ground-sunk); }
+  .step-under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px var(--space-4); }
+  .step-legend { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+  .step-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .step-legend svg { width: 12px; height: 12px; flex: none; }
+  .lab-seg button.is-off { border-style: dashed; color: var(--ink-faint); background: transparent; }
+  .step-note { font-size: 12.5px; line-height: 17px; color: var(--ink-muted); }
+  #story { min-height: 150px; }
+  #story .lab-math { max-height: 260px; overflow: auto; }
+  @media (max-width: 1020px) {
+    .step-row { grid-template-columns: minmax(0, 1fr); }
+    .step-table .lab-table-wrap { flex: none; max-height: 300px; }
+  }
+</style>
 </head>
+<body class="lab" data-lab-title="Ten algorithms, step by step" data-lab-section="Start here" data-lab-section-id="start" data-lab-home="../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <div class="app-container four-column">
-        <!-- Header with Algorithm Selector -->
-        <header class="app-header">
-            <div class="header-left">
-                <a href="../../index.html" class="back-btn">← Back</a>
-                <h1 class="app-title">🧠 ML Step-by-Step Visualizer</h1>
-            </div>
-            <div class="header-center">
-                <select id="algorithm-select" class="select algorithm-select">
-                    <option value="decision-tree">Decision Tree</option>
-                    <option value="linear-regression">Linear Regression</option>
-                    <option value="logistic-regression">Logistic Regression</option>
-                    <option value="knn">k-Nearest Neighbors</option>
-                    <option value="kmeans">K-Means Clustering</option>
-                    <option value="naive-bayes">Naive Bayes</option>
-                    <option value="svm">Support Vector Machine</option>
-                    <option value="pca">PCA</option>
-                    <option value="random-forest">Random Forest</option>
-                    <option value="dbscan">DBSCAN</option>
-                </select>
-            </div>
-            <div class="header-right">
-                <button id="step-btn" class="btn btn-secondary">⏭ Step</button>
-                <button id="auto-btn" class="btn btn-primary">▶ Auto Run</button>
-                <button id="reset-btn" class="btn btn-ghost">↻ Reset</button>
-            </div>
-        </header>
+<p class="lab-lede">Pick an algorithm and a small table. Each press of <b>step</b> does one real step of the algorithm on the rows you see, shows the arithmetic with their numbers, and draws where things stand. Click any cell of the table to change it.</p>
 
-        <!-- Main 4-Column Layout -->
-        <main class="main-content">
-            <!-- Column 1: Data Table -->
-            <section class="panel data-panel">
-                <div class="panel-header compact">
-                    <h2>📊 Dataset</h2>
-                    <select id="dataset-select" class="select select-sm">
-                        <option value="tennis">Tennis (Play?)</option>
-                        <option value="iris">Iris Flowers</option>
-                        <option value="housing">Housing Prices</option>
-                        <option value="custom">Custom Data</option>
-                    </select>
-                </div>
-                <div class="panel-body">
-                    <div class="data-table-container">
-                        <table id="data-table" class="data-table">
-                            <thead></thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                    <div class="data-stats">
-                        <span class="stat-item">Samples: <strong id="sample-count">0</strong></span>
-                        <span class="stat-item">Features: <strong id="feature-count">0</strong></span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Column 2: Calculation Steps -->
-            <section class="panel calc-panel">
-                <div class="panel-header compact">
-                    <h2>📐 Calculations</h2>
-                    <span class="step-indicator">Step <span id="current-step">0</span>/<span
-                            id="total-steps">0</span></span>
-                </div>
-                <div class="panel-body">
-                    <div id="calc-steps" class="calc-steps">
-                        <div class="calc-placeholder">
-                            <p>Select an algorithm and click <strong>Step</strong> to begin</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Column 3: Visualization -->
-            <section class="panel viz-panel">
-                <div class="panel-header compact">
-                    <h2>🎨 Visualization</h2>
-                    <div class="viz-controls">
-                        <button id="zoom-in-btn" class="btn-icon" title="Zoom In">+</button>
-                        <button id="zoom-out-btn" class="btn-icon" title="Zoom Out">−</button>
-                        <button id="fullscreen-btn" class="btn-icon" title="Fullscreen">⛶</button>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <canvas id="viz-canvas"></canvas>
-                    <div id="viz-overlay" class="viz-overlay hidden"></div>
-                </div>
-                <div class="panel-footer">
-                    <div class="viz-stats">
-                        <span class="stat-item" id="viz-stat-1"></span>
-                        <span class="stat-item" id="viz-stat-2"></span>
-                        <span class="stat-item" id="viz-stat-3"></span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Column 4: Hyperparameters -->
-            <section class="panel params-panel">
-                <div class="panel-header compact">
-                    <h2>⚙️ Hyperparameters</h2>
-                    <button id="params-help-btn" class="btn-icon" title="Help">?</button>
-                </div>
-                <div class="panel-body">
-                    <div id="params-container" class="params-container">
-                        <!-- Dynamic hyperparameter controls -->
-                    </div>
-                </div>
-                <div class="panel-footer">
-                    <button id="apply-params-btn" class="btn btn-primary btn-block">Apply Changes</button>
-                </div>
-            </section>
-        </main>
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="step-row">
+      <div class="step-plot-box" id="plot-box"></div>
+      <div class="step-table" id="table-box">
+        <div class="step-table-head"><span id="table-title">the table</span><span id="table-sub"></span></div>
+        <div class="lab-table-wrap" id="table-wrap"><table class="lab-table" id="table"></table></div>
+      </div>
     </div>
+    <div class="step-under"><p class="lab-hint" id="hint"></p><div class="step-legend" id="legend"></div></div>
+    <div id="story"></div>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
 
-    <!-- KaTeX for math rendering -->
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<section class="lab-notes" id="notes"></section>
 
-    <!-- Core modules -->
-    <script src="js/data-table.js"></script>
-    <script src="js/hyperparams/hyperparameter-db.js"></script>
-    <script src="js/hyperparams/hyperparam-panel.js"></script>
-
-    <!-- Datasets -->
-    <script src="js/datasets/tennis.js"></script>
-    <script src="js/datasets/iris.js"></script>
-    <script src="js/datasets/housing.js"></script>
-
-    <!-- Algorithms -->
-    <script src="js/algorithms/decision-tree.js"></script>
-    <script src="js/algorithms/linear-regression.js"></script>
-    <script src="js/algorithms/knn.js"></script>
-    <script src="js/algorithms/kmeans.js"></script>
-    <script src="js/algorithms/naive-bayes.js"></script>
-    <script src="js/algorithms/logistic-regression.js"></script>
-    <script src="js/algorithms/svm.js"></script>
-    <script src="js/algorithms/pca.js"></script>
-    <script src="js/algorithms/random-forest.js"></script>
-    <script src="js/algorithms/dbscan.js"></script>
-
-    <!-- Main app -->
-    <script src="js/app.js"></script>
+<script type="module" src="js/step.js"></script>
 </body>
-
 </html>

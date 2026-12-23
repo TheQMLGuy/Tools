@@ -1,222 +1,71 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum circuits &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Build a quantum circuit gate by gate, step through it, and watch every amplitude and every qubit's Bloch vector change.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quantum Circuit Playground</title>
-    <meta name="description"
-        content="Interactive Quantum Circuit Playground - Design, simulate, and analyze quantum circuits">
-    <link rel="stylesheet" href="../../styles/shared.css">
-    <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="quantum.css">
+<script src="/codex/codex.js"></script>
 </head>
+<body class="lab" data-lab-title="Quantum circuits" data-lab-section="Quantum computing" data-lab-section-id="quantum" data-lab-home="../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <div class="app-container three-column">
-        <!-- LEFT: Gate Palette -->
-        <aside class="left-panel">
-            <section class="panel gate-palette-panel">
-                <div class="panel-header compact">
-                    <h2>Gate Palette</h2>
-                </div>
-                <div class="panel-body">
-                    <div class="gate-category">
-                        <h3>Single-Qubit Gates</h3>
-                        <div class="gate-grid">
-                            <div class="gate-item" data-gate="H" title="Hadamard - Creates superposition">
-                                <span class="gate-symbol">H</span>
-                                <span class="gate-name">Hadamard</span>
-                            </div>
-                            <div class="gate-item" data-gate="X" title="Pauli-X (NOT) - Bit flip">
-                                <span class="gate-symbol">X</span>
-                                <span class="gate-name">Pauli-X</span>
-                            </div>
-                            <div class="gate-item" data-gate="Y" title="Pauli-Y - Rotation around Y">
-                                <span class="gate-symbol">Y</span>
-                                <span class="gate-name">Pauli-Y</span>
-                            </div>
-                            <div class="gate-item" data-gate="Z" title="Pauli-Z - Phase flip">
-                                <span class="gate-symbol">Z</span>
-                                <span class="gate-name">Pauli-Z</span>
-                            </div>
-                            <div class="gate-item" data-gate="S" title="S Gate - π/2 phase">
-                                <span class="gate-symbol">S</span>
-                                <span class="gate-name">S Gate</span>
-                            </div>
-                            <div class="gate-item" data-gate="T" title="T Gate - π/4 phase">
-                                <span class="gate-symbol">T</span>
-                                <span class="gate-name">T Gate</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="gate-category">
-                        <h3>Multi-Qubit Gates</h3>
-                        <div class="gate-grid">
-                            <div class="gate-item gate-multi" data-gate="CNOT" title="Controlled-NOT">
-                                <span class="gate-symbol">⊕</span>
-                                <span class="gate-name">CNOT</span>
-                            </div>
-                            <div class="gate-item gate-multi" data-gate="SWAP" title="Swap qubits">
-                                <span class="gate-symbol">⨉</span>
-                                <span class="gate-name">SWAP</span>
-                            </div>
-                            <div class="gate-item gate-multi" data-gate="CZ" title="Controlled-Z">
-                                <span class="gate-symbol">CZ</span>
-                                <span class="gate-name">CZ</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="gate-category">
-                        <h3>Measurement</h3>
-                        <div class="gate-grid">
-                            <div class="gate-item gate-measure" data-gate="M" title="Measure qubit">
-                                <span class="gate-symbol">📏</span>
-                                <span class="gate-name">Measure</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+<p class="lab-lede">A <b>qubit</b> holds two complex numbers, one for 0 and one for 1. A gate changes those numbers, and a circuit is gates in a row. Build one and step through it.</p>
 
-            <section class="panel info-panel">
-                <div class="panel-header compact">
-                    <h2>Gate Info</h2>
-                </div>
-                <div class="panel-body">
-                    <div id="gate-info" class="gate-info-content">
-                        <p class="muted">Hover over a gate to see details</p>
-                    </div>
-                </div>
-            </section>
-        </aside>
-
-        <!-- MIDDLE: Circuit & State -->
-        <main class="middle-panel">
-            <section class="panel circuit-panel">
-                <div class="panel-header compact">
-                    <h2>Quantum Circuit</h2>
-                    <!-- Internal buttons hidden, controlled via toolbar -->
-                    <div class="header-right internal-controls" style="display: none;">
-                        <button id="add-qubit-btn" class="btn btn-xs btn-secondary">+ Qubit</button>
-                        <button id="remove-qubit-btn" class="btn btn-xs btn-secondary">- Qubit</button>
-                        <button id="clear-circuit-btn" class="btn btn-xs btn-danger">Clear</button>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <div class="initial-states-bar" id="initial-states-bar">
-                        <!-- Initial state selectors rendered here -->
-                    </div>
-                    <div id="circuit-container" class="circuit-container">
-                        <!-- Circuit will be rendered here -->
-                    </div>
-                </div>
-            </section>
-
-            <section class="panel state-panel">
-                <div class="panel-header compact">
-                    <h2>Quantum State</h2>
-                    <!-- Hidden, controlled via toolbar -->
-                    <div class="header-right" style="display: none;">
-                        <button id="run-circuit-btn" class="btn btn-primary btn-sm">▶ Simulate</button>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <div class="state-display">
-                        <div class="state-vector" id="state-vector">
-                            <h3>State Vector</h3>
-                            <div id="state-amplitudes" class="amplitudes"></div>
-                        </div>
-                        <div class="probabilities" id="probabilities">
-                            <h3>Measurement Probabilities</h3>
-                            <div id="prob-bars" class="prob-bars"></div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="panel bloch-panel">
-                <div class="panel-header compact">
-                    <h2>Bloch Spheres</h2>
-                </div>
-                <div class="panel-body">
-                    <div id="bloch-container" class="bloch-container">
-                        <!-- Multiple Bloch spheres will be rendered here -->
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <!-- RIGHT: Controls -->
-        <aside class="right-panel">
-            <div class="params-header">
-                <span>Parameters</span>
-            </div>
-
-            <div class="param-group">
-                <label>Number of Qubits</label>
-                <div class="qubit-counter">
-                    <span id="qubit-count">2</span> qubits
-                </div>
-            </div>
-
-            <div class="param-group">
-                <label>Circuit Depth</label>
-                <div class="depth-counter">
-                    <span id="circuit-depth">0</span> gates
-                </div>
-            </div>
-
-            <div class="params-divider"></div>
-
-            <div class="param-group">
-                <label>Presets</label>
-                <select id="preset-select" class="select">
-                    <option value="">-- Select Preset --</option>
-                    <option value="bell">Bell State</option>
-                    <option value="ghz">GHZ State (3 qubits)</option>
-                    <option value="superposition">Superposition</option>
-                    <option value="teleportation">Quantum Teleportation</option>
-                </select>
-            </div>
-
-            <div class="params-divider"></div>
-
-            <div class="param-group">
-                <label>Display</label>
-                <label class="checkbox-label">
-                    <input type="checkbox" id="show-amplitudes" checked>
-                    Show Amplitudes
-                </label>
-                <label class="checkbox-label">
-                    <input type="checkbox" id="show-phases" checked>
-                    Show Phases
-                </label>
-            </div>
-
-            <div class="params-divider"></div>
-
-            <div class="result-section">
-                <div class="result-header">Simulation Result</div>
-                <div id="measurement-result" class="measurement-result">
-                    <span class="result-placeholder">Click Simulate to run</span>
-                </div>
-            </div>
-        </aside>
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="qc-circuit" id="circuit"></div>
+    <p class="lab-hint" id="hint"></p>
+    <div class="qc-row" id="row">
+      <div class="qc-panel is-bloch" id="bloch"></div>
+      <div class="qc-panel is-amps" id="amps"></div>
     </div>
+    <div id="story"></div>
+  </section>
 
-    <script src="quantum-simulator.js"></script>
-    <script src="circuit-renderer.js"></script>
-    <script src="bloch-sphere.js"></script>
-    <script src="panel-view-manager.js"></script>
-    <script src="app.js"></script>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Which bit is which</h2>
+    <p>Every wire starts in |0⟩. <b>q0 is the top wire and the leftmost bit of every label</b>: |10⟩ means q0 is 1 and q1 is 0. That makes q0 the most significant bit, as in most textbooks and in PennyLane. Qiskit prints its bits the other way round, so its |01⟩ is this page's |10⟩.</p>
+  </div>
+  <div>
+    <h2>Reading a sphere</h2>
+    <p>The top of the sphere is |0⟩ and the bottom is |1⟩. A point on the equator is an even mix of the two, and where it sits around the equator is the phase between them: |+⟩ on the x axis, |i⟩ on the y axis.</p>
+    <p>The arrow is the qubit's <b>Bloch vector</b>. Its three numbers are the averages you would get by measuring the qubit along x, along y and along z.</p>
+  </div>
+  <div>
+    <h2>Why an arrow can shrink</h2>
+    <p>One qubit of an entangled pair has no state of its own. The honest description of that qubit alone is its <b>reduced density matrix</b> ρ: the full state with the other qubits averaged out. The arrow is read off ρ: x = 2·Re ρ₁₀, y = 2·Im ρ₁₀, z = ρ₀₀ − ρ₁₁.</p>
+    <p>For a qubit on its own the arrow has length 1. As the qubit entangles with others the arrow gets shorter. For one half of a Bell pair it is a dot at the centre: looked at alone, that qubit is a fair coin.</p>
+  </div>
+  <div>
+    <h2>Discs and bars</h2>
+    <p>Each outcome has an <b>amplitude</b>, a complex number. The disc's radius is its size. The hand is its phase, read like a clock hand: right is +1, up is +i, left is −1, down is −i, and the colour turns with the hand.</p>
+    <p>The bar is the probability, which is the size squared. Gates work on the amplitudes. A measurement only ever shows you the bars.</p>
+  </div>
+  <div>
+    <h2>What measuring does</h2>
+    <p>A measurement gives one outcome, picked with those probabilities, and the superposition is gone. So you prepare the state again and repeat; each repeat is a <b>shot</b>. The counts here are drawn from the real probabilities with a seeded generator: the same seed gives the same counts.</p>
+  </div>
+  <div>
+    <h2>The gates</h2>
+    <ul>
+      <li><b>H</b> swaps the z axis with the x axis: |0⟩ becomes |+⟩ and back.</li>
+      <li><b>X, Y, Z</b> are half turns about the x, y and z axes. X flips 0 and 1. Z flips the sign of |1⟩.</li>
+      <li><b>S, T</b> are a quarter turn and an eighth of a turn about z. S† and T† turn the other way.</li>
+      <li><b>Rx, Ry, Rz</b> turn the arrow by any angle about one axis.</li>
+      <li><b>CNOT</b> flips the target where the control is 1. <b>CZ</b> flips the sign where both are 1. <b>SWAP</b> exchanges two qubits.</li>
+    </ul>
+  </div>
+</section>
+
+<script type="module" src="js/quantum.js"></script>
 </body>
-
 </html>

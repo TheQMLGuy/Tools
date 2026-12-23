@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recurrent network &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A network with a memory: step through a sequence, train it with backpropagation through time, and watch the gradient fade on its way back.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<style>
+  .seq-plot { height: clamp(380px, calc(100vh - 500px), 520px); }
+  .lab-story-body { max-width: 104ch; }
+  @media (max-width: 640px) { .seq-plot { height: 430px; } }
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Recurrent network" data-lab-section="Deep learning" data-lab-section-id="dl" data-lab-home="../../">
+
+<p class="lab-lede">A <b>recurrent network</b> reads a sequence one item at a time and keeps a few numbers, its <b>state</b>, from each step to the next. That state is its only memory. The same small cell is used at every step; here it is drawn once per step, with the real numbers inside.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row">
+      <div class="lab-plot seq-plot" id="timeline"></div>
+      <div class="lab-plot seq-plot" id="cell"></div>
+    </div>
+    <p class="lab-hint">Click a symbol to change it, a column to look inside that step, a cell to follow that unit. Blue is positive, orange negative. The bars: how much of the last step's gradient gets back to each step.</p>
+    <div id="story"></div>
+  </section>
+
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>One cell, used again and again</h2>
+    <p>The network on the left is not many cells. It is one cell with one set of weights, applied at step 1, then at step 2 with the state step 1 left behind, and so on. Drawing it once per step is called <b>unrolling</b> it through time.</p>
+    <p>The state is a handful of numbers between &minus;1 and 1. Everything the network knows about what it has read so far has to fit in them.</p>
+  </div>
+  <div>
+    <h2>Backpropagation through time</h2>
+    <p>Training asks: how should each weight change so the answer at the end is less wrong? Because the same weights were used at every step, the error is sent backwards through the unrolled picture, from the last step to the first, and the blame each step earns is added up.</p>
+    <p>The bars show how strong that backward signal still is at each step, compared with where it started.</p>
+  </div>
+  <div>
+    <h2>Why the plain cell forgets</h2>
+    <p>Each step back multiplies the signal by the slope of tanh at every unit, which is at most 1, and by the recurrent weights. Twelve steps means twelve such multiplications. Unless the weights happen to be just right, the product collapses, and the first step is never told what it should have kept.</p>
+    <p>Sometimes a plain cell gets lucky with its random start and learns a long gap anyway. Press <b>new weights</b> a few times at a gap of 12: most starts fail, some succeed. The <a href="lstm.html">LSTM</a> and the <a href="gru.html">GRU</a> do not depend on luck.</p>
+  </div>
+</section>
+
+<script type="module" src="pages/rnn.js"></script>
+</body>
+</html>

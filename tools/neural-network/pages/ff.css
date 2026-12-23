@@ -1,0 +1,41 @@
+/* Layout shared by the feed-forward pages (classification, regression, autoencoder, GAN).
+   Loaded after lab.css; only sizes and arrangement, every colour comes from the design tokens. */
+
+/* a strip above the pictures: which data, and what a click does */
+.ff-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--space-4); }
+.ff-bar .lab-field, .lab-field.ff-inline { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ff-bar .lab-field-head, .ff-inline .lab-field-head { color: var(--ink-muted); white-space: nowrap; }
+.ff-bar .lab-btns { margin-left: auto; }
+/* a slider in the strip: label, value and track on one line */
+.ff-bar .lab-field.ff-slide { flex: 1 1 190px; min-width: 170px; max-width: 300px; }
+.ff-slide .lab-field-head { gap: 6px; }
+.ff-slide .lab-field-val { min-width: 4.5ch; text-align: right; }
+.ff-slide .lab-range { flex: 1 1 60px; min-width: 60px; width: auto; }
+.ff-bar .lab-btns .q-btn { padding: 4px 10px; font-size: 13px; box-shadow: var(--extrude-1); }
+
+/* one large picture, with one or two smaller ones stacked beside it */
+.ff-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: var(--space-3); }
+.ff-grid.is-2-1 { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+.ff-grid > .lab-plot { height: clamp(360px, calc(100vh - 540px), 620px); }
+.ff-col { display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--space-3); min-height: 0; }
+.ff-col > .lab-plot, .ff-col > .lab-chart { height: auto; min-height: 0; }
+.ff-col.is-top-heavy { grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); }
+.ff-col > .lab-chart { border: var(--stroke-edge) solid var(--edge); box-shadow: var(--extrude-2); }
+
+.lab-chart.ff-chart { height: 150px; }
+.lab-read.ff-read3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ff-side-btns .q-btn { padding: 4px 10px; font-size: 13px; box-shadow: var(--extrude-1); }
+.lab-story .lab-math { max-height: 190px; }
+
+@media (max-width: 1020px) {
+  .ff-grid > .lab-plot { height: clamp(340px, 52vh, 520px); }
+}
+@media (max-width: 640px) {
+  .ff-grid, .ff-grid.is-2-1 { grid-template-columns: minmax(0, 1fr); }
+  .ff-grid > .lab-plot { height: 350px; }
+  .ff-col, .ff-col.is-top-heavy { grid-auto-rows: auto; grid-template-rows: none; }
+  .ff-bar .lab-field.ff-slide { max-width: none; }
+  .ff-col > .lab-plot { height: 250px; }
+  .ff-col > .lab-chart { height: 170px; }
+  .ff-bar .lab-btns { margin-left: 0; }
+}
