@@ -1,176 +1,63 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matrix to graph &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Read any square matrix as a directed graph, and back. Edit an entry and an arrow appears; draw an arrow and the entry changes. See what A squared, powers, the transpose, symmetry, permutations and blocks mean on the graph, and walk it breadth-first, depth-first or at random.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Matrix to Graph Visualizer</title>
-    <meta name="description" content="Visualize square matrices as directed graphs.">
-    <link rel="stylesheet" href="../../styles/shared.css">
-    <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="style.css">
+<script src="/codex/codex.js"></script>
 </head>
+<body class="lab" data-lab-title="Matrix to graph" data-lab-section="The math underneath" data-lab-section-id="math" data-lab-home="../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <div class="app-container">
-        <!-- Header -->
-        <header class="tool-header">
-            <div class="header-left">
-                <span class="header-icon">🕸️</span>
-                <h1>Matrix to Graph Visualizer</h1>
-            </div>
-            <div class="header-right">
-                <!-- Controls like Reset, Randomize could go here or in sidebar -->
-            </div>
-        </header>
+<p class="lab-lede">A square matrix and a directed graph are the same thing written two ways: entry <b>A[i][j]</b> is the weight of the arrow from node <b>i</b> to node <b>j</b>, and 0 means no arrow. Change either side and the other follows.</p>
 
-        <main class="main-content">
-            <!-- Left Sidebar: Matrix Input -->
-            <aside class="sidebar-left">
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Adjacency Matrix</h2>
-                        <div class="matrix-controls">
-                            <label>Size: <input type="number" id="matrixSize" min="2" max="10" value="4"></label>
-                            <button id="randomizeBtn" class="btn btn-sm btn-secondary">🎲 Random</button>
-                        </div>
-                    </div>
-                    <div class="panel-body">
-                        <div id="matrixInputContainer" class="matrix-grid">
-                            <!-- Inputs generated by JS -->
-                        </div>
-                    </div>
-                    <div class="panel-footer">
-                        <button id="clearBtn" class="btn btn-sm btn-ghost">Clear</button>
-                        <button id="identityBtn" class="btn btn-sm btn-ghost">Identity</button>
-                    </div>
-                </div>
-
-                <div class="panel info-panel">
-                    <div class="panel-header">
-                        <h2>Graph Info</h2>
-                    </div>
-                    <div class="panel-body" id="graphInfo">
-                        <!-- Stats about the graph -->
-                    </div>
-                    <div class="panel-footer">
-                        <div id="connectivityStatus" class="status-badge">Unknown Connectivity</div>
-                    </div>
-                </div>
-            </aside>
-
-            <!-- Center: Visualization -->
-            <section class="visualization-area">
-                <div class="canvas-container">
-                    <canvas id="graphCanvas"></canvas>
-                </div>
-            </section>
-
-            <!-- Right Sidebar: Settings -->
-            <aside class="sidebar-right">
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Settings</h2>
-                    </div>
-                    <div class="panel-body">
-                        <div class="control-group">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="directedCheck" checked>
-                                Directed Graph
-                            </label>
-                        </div>
-                        <div class="control-group">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="weightedCheck" checked>
-                                Show Weights
-                            </label>
-                        </div>
-                        <div class="control-group">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="selfLoopsCheck" checked>
-                                Show Self Loops
-                            </label>
-                        </div>
-                        <div class="control-group">
-                            <label>Node Radius</label>
-                            <input type="range" id="nodeRadiusRange" min="10" max="40" value="25">
-                        </div>
-                        <div class="control-group">
-                            <label>Repulsion (Force)</label>
-                            <input type="range" id="repulsionRange" min="0" max="1000" value="0">
-                            <small class="hint">Use 0 for circular layout</small>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Algorithms Panel -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Algorithms</h2>
-                    </div>
-                    <div class="panel-body">
-                        <div class="control-group">
-                            <label>Start Node</label>
-                            <input type="number" id="startNodeInput" min="0" value="0">
-                        </div>
-                        <div class="btn-group">
-                            <button id="bfsBtn" class="btn btn-primary btn-sm" style="flex: 1;">BFS</button>
-                            <button id="dfsBtn" class="btn btn-primary btn-sm" style="flex: 1;">DFS</button>
-                        </div>
-                        <div class="control-group" style="margin-top: 8px;">
-                            <button id="resetAlgoBtn" class="btn btn-secondary btn-sm" style="width: 100%;">Reset
-                                Algo</button>
-                        </div>
-                        <div id="algoStatus" class="status-badge" style="margin-top: 8px; display: none;"></div>
-                    </div>
-                </div>
-
-                <!-- Partition Panel -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Matrix Partition</h2>
-                    </div>
-                    <div class="panel-body">
-                        <div class="control-group">
-                            <label>Block Size</label>
-                            <input type="number" id="partitionSizeInput" min="1" max="5" value="1">
-                            <small class="hint">Divides matrix into KxK blocks</small>
-                        </div>
-                        <div class="control-group">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="showPartitionColors">
-                                Color Nodes by Partition
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="panel help-panel">
-                    <div class="panel-header">
-                        <h2>Guide</h2>
-                    </div>
-                    <div class="panel-body">
-                        <p>Row <strong>i</strong>, Column <strong>j</strong> represents the edge from Node
-                            <strong>i</strong> to Node <strong>j</strong>.
-                        </p>
-                        <ul class="help-list">
-                            <li><strong>0:</strong> No edge</li>
-                            <li><strong>Non-zero:</strong> Edge with weight</li>
-                        </ul>
-                    </div>
-                </div>
-            </aside>
-        </main>
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row is-1-1 mg-row">
+      <div class="mg-left">
+        <div class="lab-plot" id="plot"></div>
+      </div>
+      <div class="mg-col" id="col">
+        <div class="lab-card mg-card">
+          <div class="lab-label"><span id="matTitle">the matrix A</span><span class="mg-note" id="matNote">type a weight</span></div>
+          <div class="mg-wrap"><table class="mg-mat" id="matA"></table></div>
+        </div>
+        <div class="lab-card mg-card" id="viewCard">
+          <div class="lab-label"><span id="viewTitle">A squared</span><span class="mg-note" id="viewNote"></span></div>
+          <div class="mg-wrap"><table class="mg-mat is-out" id="matV"></table></div>
+        </div>
+      </div>
     </div>
+    <div class="mg-key" id="key"></div>
+    <p class="lab-hint" id="hint">Tap a node, then another, to draw an arrow (tap the same node twice for a loop). Tap a weight to add 1, shift-tap to take 1 off. Drag a node to move it. Hover a matrix cell or a row number to see it on the graph.</p>
+    <div id="story"></div>
+  </section>
 
-    <script src="script.js"></script>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Rows go out, columns come in</h2>
+    <p>Row <b>i</b> of the matrix lists every arrow leaving node i, and column <b>j</b> lists every arrow arriving at node j. The row sum is how much weight leaves a node, the column sum how much arrives. A matrix with the same numbers on both sides of the diagonal, <b>symmetric</b>, has every arrow paired with one going back: an undirected graph. The <b>transpose</b> swaps rows and columns, which turns every arrow round.</p>
+  </div>
+  <div>
+    <h2>Multiplying is walking</h2>
+    <p>Entry (i, j) of <b>A&sup2;</b> is the sum over every middle node k of A[i][k]&middot;A[k][j]: each term is one walk i &rarr; k &rarr; j, so with weights of 1 it counts the two-step walks. A<sup>k</sup> counts walks of k steps. Node j can be reached from i exactly when some power has a non-zero (i, j) entry, and powers up to n&minus;1 are enough, because a shortest walk never repeats a node.</p>
+    <p>Renaming the nodes reorders rows and columns together (P A P<sup>T</sup> for a permutation P) and leaves the graph untouched. Ordering the nodes part by part turns a graph in separate pieces into a <b>block diagonal</b> matrix.</p>
+  </div>
+  <div>
+    <h2>Where AI keeps graphs</h2>
+    <p>An <b>attention pattern</b> is a matrix whose row i says how much token i reads from each other token: a weighted directed graph whose rows sum to 1, and with a causal mask no arrow points forward in time. A <b>layer</b> of a neural network, y = Wx, is a graph from inputs to outputs; its weight W[o][i] is the arrow from input i to output o, so as an adjacency matrix in this page's convention it is W<sup>T</sup>.</p>
+    <p>A <b>Markov chain</b> is a matrix with non-negative rows that sum to 1. One step of a random walk multiplies the row vector of probabilities by it. If the chain is connected and not periodic the probabilities settle on one distribution; PageRank is this walk on the web graph.</p>
+  </div>
+</section>
+
+<script type="module" src="script.js"></script>
 </body>
-
 </html>
