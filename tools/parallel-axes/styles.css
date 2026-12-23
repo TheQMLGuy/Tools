@@ -234,3 +234,6 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent-p
 .controls-panel::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: var(--radius-1); }
 
 .controls-panel::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+/* a document-length page: let it scroll instead of cutting off its bottom at the window edge */
+html, body { height: auto; overflow-y: auto; }
+.app-container { height: auto; max-height: none; overflow: visible; }
