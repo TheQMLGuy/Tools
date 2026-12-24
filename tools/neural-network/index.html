@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Deep learning &middot; Tools &middot; TheQMLGuy</title>
-<meta name="description" content="Nine small neural networks, each trained from random weights in your browser: one page per architecture.">
+<meta name="description" content="Nine small neural networks, each trained from random weights in your browser, each on its own page.">
 <meta name="theme-color" content="#19050f">
 <link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="preload" href="/codex/fonts/FrauncesCodex-Variable.woff2" as="font" type="font/woff2" crossorigin>
@@ -12,6 +12,7 @@
 <!-- The TheQMLGuy design system, shared with the main site (same origin): tokens, fonts and components, the site layer, then the theme state. -->
 <link rel="stylesheet" href="/codex/codex.css">
 <link rel="stylesheet" href="/codex/site.css">
+<style>/* site.css cuts a tile after three lines; here the text is the promise the page keeps, so show all of it */ .tiles a.q-tile .q-tile-body { -webkit-line-clamp: 6; }</style>
 <script src="/codex/codex.js"></script>
 <script>
 // The old lab was one page with a tab per network (index.html#rnn). Each network now has its own page.
@@ -30,11 +31,11 @@
   <section class="hero">
     <p class="label"><svg class="q-glyph" viewBox="0 0 256 256" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="62" cy="194" r="22" fill="currentColor"/><path d="M94 162 L200 56 M124 56 H200 V132" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></svg> Deep learning</p>
     <h1 class="display-l">Networks you can watch learn.</h1>
-    <p class="lede">Nine small networks. Each starts from random weights and trains in your browser, with every weight, activation and gradient it computes on show. <a href="../../index.html#dl">All the tools</a> are one step back.</p>
+    <p class="lede">Nine small networks. Each starts from random weights and trains in your browser, and every number and picture is one the network really computed. <a href="../../index.html#dl">All the tools</a> are one step back.</p>
   </section>
 
   <section class="section" id="dl">
-    <div class="section-head"><h2 class="heading-1">Pick a network</h2><span class="ui-s">nine architectures, each trained in the page</span></div>
+    <div class="section-head"><h2 class="heading-1">Pick a network</h2><span class="ui-s">nine networks, each trained in the page</span></div>
     <ul class="tiles">
       <li><a class="q-tile q-tile-raised is-link" href="../transformer/index.html"><div class="q-tile-kicker"><svg class="q-glyph" viewBox="0 0 256 256" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="66" cy="190" r="30" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="190" cy="66" r="30" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path d="M88 168 L168 88" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Attention</span></div><div class="q-tile-figure figure is-num">01</div><h3 class="q-tile-title">Transformer</h3><div class="q-tile-body">A real GPT-style model, small enough to train while you watch. Follow one character through embedding, attention, the MLP and out to the odds of the next one.</div><div class="q-tile-meta"><span class="go">train it <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></a></li>
       <li><a class="q-tile q-tile-raised is-link" href="regression.html"><div class="q-tile-kicker"><svg class="q-glyph" viewBox="0 0 256 256" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="66" cy="190" r="30" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="190" cy="66" r="30" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><path d="M88 168 L168 88" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Network</span></div><div class="q-tile-figure figure is-num">02</div><h3 class="q-tile-title">A network fits a curve</h3><div class="q-tile-body">A multi-layer perceptron bends itself to the data, and you see the simple pieces it adds up.</div><div class="q-tile-meta"><span class="go">train it <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></a></li>

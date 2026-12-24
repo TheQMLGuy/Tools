@@ -64,7 +64,7 @@ class Line {
         if (!this.isVertical) out.slopeIntercept = this.equation;
         const g = Line.tidy(this.A, this.B, this.C);
         out.general = CGcore.generalText(g);
-        if (this.xInt !== null && this.yInt !== null && Math.abs(this.xInt) > 1e-9 && Math.abs(this.yInt) > 1e-9) out.intercept = `x/${f(this.xInt)} + y/${f(this.yInt)} = 1`;
+        if (this.xInt !== null && this.yInt !== null && Math.abs(this.xInt) > 1e-9 && Math.abs(this.yInt) > 1e-9) { const under = v => (v < 0 ? `(${f(v)})` : f(v)); out.intercept = `x/${under(this.xInt)} + y/${under(this.yInt)} = 1`; }
         // normal form x cos α + y sin α = p: p is the distance from the origin, α the direction of the perpendicular from the origin
         const n = Math.hypot(this.A, this.B), sign = this.C > 0 ? -1 : 1, p = Math.abs(this.C) / n;
         const alpha = ((Math.atan2(sign * this.B, sign * this.A) * 180 / Math.PI) + 360) % 360;

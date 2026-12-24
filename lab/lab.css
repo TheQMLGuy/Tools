@@ -43,6 +43,7 @@ body.lab h1, body.lab h2, body.lab h3, body.lab p { margin: 0; }
 
 /* ---------- lede: one sentence saying what this is, above the stage ---------- */
 .lab-lede { max-width: 1600px; margin: 0 auto; padding: var(--space-4) var(--space-5) 0; font-family: var(--font-serif); font-size: 18px; line-height: 1.45; color: var(--ink-muted); font-variation-settings: 'opsz' 18; }
+body.lab > .lab-lede { margin: 0 auto; }   /* over "body.lab p" above, which left it at the window's edge on screens wider than 1600px */
 .lab-lede b, .lab-lede strong { color: var(--ink); font-weight: 600; }
 
 /* ---------- main grid: a stage you watch, a side you press ---------- */

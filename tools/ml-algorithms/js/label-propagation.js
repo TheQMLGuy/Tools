@@ -91,6 +91,7 @@ function makeData(kind, seed) {
 const NAME = ['circle', 'square'], ONE = ['a circle', 'a square'];
 const S = { kind: 'moons', seed: 2, pts: [], mode: 'knn', k: 6, radius: 0.9, place: '0', g: null, lab: [], run: null, star: null, seen: null, hover: -1, auto: -1, ver: 0, quiet: false, truthN: 0 };
 const f3 = (x, d = 3) => { if (!Number.isFinite(x)) return x > 0 ? '∞' : x < 0 ? '−∞' : '—'; const s = x.toFixed(d); return (Number(s) === 0 ? (0).toFixed(d) : s).replace('-', '−'); };
+const gapText = v => (v === 0 || v >= 1e-3 ? f3(v) : v.toExponential(1).replace('-', '−'));   // plain while it can be read, powers of ten once it is tiny
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const pair = (a, b) => `(${f3(a)}, ${f3(b)})`;
 
@@ -279,8 +280,8 @@ function tell() {
     math: nm ? nm.text : `${plural(unlN, 'unlabelled point')}, none with a colour yet` });
   const gap = maxGap(), settled = r.done;
   if (settled) return story.set({ step: `settled after ${r.step} sweeps`, title: 'No point is changing any more',
-    body: `The last sweep moved no point by more than ${TOL}. <b>${s.right}</b> of ${s.truthN} unlabelled points are right. One solve of a linear system gives the same answer; the stepping is within <b>${gap.toExponential(1)}</b> of it.${isl}`,
-    math: (nm ? nm.text + '\n' : '') + `exact answer, (I − P_UU)⁻¹ P_UL Y_L over ${S.seen.reduce((a, v) => a + v, 0)} reached points: largest gap to the stepping <em>${gap.toExponential(2)}</em>` });
+    body: `The last sweep moved no point by more than ${TOL}. <b>${s.right}</b> of ${s.truthN} unlabelled points are right. One solve of a linear system gives the same answer; the stepping is within <b>${gapText(gap)}</b> of it.${isl}`,
+    math: (nm ? nm.text + '\n' : '') + `exact answer, (I − P_UU)⁻¹ P_UL Y_L over ${S.seen.reduce((a, v) => a + v, 0)} reached points: largest gap to the stepping <em>${gapText(gap)}</em>` });
   story.set({ step: `sweep ${r.step}`, title: 'Every unlabelled point averages its neighbours',
     body: `The largest change in any point is <b>${f3(r.change, 4)}</b>${foc >= 0 && S.hover < 0 ? ', at the ringed point' : ''}. Colour strength is the label that has reached a point so far. <b>${s.have}</b> of ${unlN} unlabelled points have a colour.${hov}`,
     math: nm ? nm.text + `\nit held ${pair(r.prev[2 * foc], r.prev[2 * foc + 1])} before this sweep and now holds <em>${pair(r.F[2 * foc], r.F[2 * foc + 1])}</em>` : `largest change ${f3(r.change, 6)}` });
@@ -296,7 +297,7 @@ function show() {
   S.settledPick = r.done && S.seen ? pickSettled() : (r.step === 0 ? firstFocus() : -1);
   read.set('step', String(r.step)); read.set('edges', String(S.g.edges.length)); read.set('lab', `${s.labelled} of ${n}`);
   read.set('dec', `${s.have} of ${s.unl}`); read.set('isl', String(s.island), s.island > 0);
-  read.set('right', s.truthN ? `${s.right} of ${s.truthN}` : '—'); read.set('dist', S.star ? maxGap().toExponential(1) : '—');
+  read.set('right', s.truthN ? `${s.right} of ${s.truthN}` : '—'); read.set('dist', S.star ? gapText(maxGap()) : '—');
   kSlider.el.style.display = S.mode === 'knn' ? '' : 'none'; rSlider.el.style.display = S.mode === 'radius' ? '' : 'none';
   tell(); plot.request();
 }

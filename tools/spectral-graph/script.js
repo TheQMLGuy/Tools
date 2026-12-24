@@ -182,7 +182,7 @@ function tellVec(note) {
   const k = S.k, v = S.sp.vectors[k], l = S.sp.values[k], n = S.n;
   const terms = S.E.map(([i, j]) => (v[i] - v[j]) ** 2), sum = terms.reduce((a, t) => a + t, 0);
   const top = S.E.map(([i, j], t) => [i, j, terms[t]]).sort((a, b) => b[2] - a[2]).slice(0, 3);
-  const quadLine = `vᵀLv = Σ over edges (vᵢ − vⱼ)² = ${top.map(([i, j]) => `(${f2(v[i])} − ${f2(v[j])})²`).join(' + ') || '0'}${S.E.length > 3 ? ' + …' : ''} = ${f3(sum)} = λ${sub(k + 1)}`;
+  const quadLine = `vᵀLv = Σ over edges (vᵢ − vⱼ)² = ${top.map(([i, j]) => `(${f2(v[i])} − ${v[j] < 0 && f2(v[j]) !== '0.00' ? `(${f2(v[j])})` : f2(v[j])})²`).join(' + ') || '0'}${S.E.length > 3 ? ' + …' : ''} = ${f3(sum)} = λ${sub(k + 1)}`;
   if (k === 0) return story.set({ step: 'eigenvector 1', title: 'λ₁ = 0: the same number on every node', body: 'A vector that is equal on every node changes by nothing across any edge, so vᵀLv = 0 and its eigenvalue is 0. Every graph has it. With more than one piece the zero eigenvalue repeats, once per piece.', math: `v = (${v.map(f2).join(', ')})\n${quadLine}` });
   if (k === 1) {
     const f = S.fied, b = S.best;

@@ -642,7 +642,9 @@ export class Transport {
       if (!this.running) return;
       // several steps per frame when the speed asks for more than the screen can show
       let due = Math.floor((now - this._last) * this.speed / 1000);
-      if (due > 0) { this._last = now; due = Math.min(due, 200); while (due-- > 0 && this.running) this.step(); }
+      // but never more than 50 ms of work at once: a step slower than its turn would otherwise owe more steps every
+      // frame, and the page would freeze with its pause button dead
+      if (due > 0) { this._last = now; due = Math.min(due, 200); const stop = performance.now() + 50; do this.step(); while (--due > 0 && this.running && performance.now() < stop); }
       this._t = requestAnimationFrame(tick);
     };
     this._t = requestAnimationFrame(tick);

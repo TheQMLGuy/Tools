@@ -138,7 +138,7 @@ Anything a visitor typed goes through `esc()` before it is put into a story, a t
 const transport = new Transport(parent, { speed: 6, onStep() { …; return done; }, onReset() { … } });
 ```
 
-`onStep` does one step and returns `true` when there is nothing left to do. `transport.rearm()` when settings or data change. Space runs or pauses, the right arrow steps, R resets.
+`onStep` does one step and returns `true` when there is nothing left to do. `transport.rearm()` when settings or data change. Space runs or pauses, the right arrow steps, R resets. A frame never does more than about 50 ms of steps, so when a step is slow the run is slower than `speed` asks, but the page stays alive and pause works.
 
 ### la
 

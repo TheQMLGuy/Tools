@@ -202,7 +202,7 @@ function formsOf(L) {
   out.push(['general  Ax + By + C = 0', e.general]);
   if (!L.isVertical) out.push(['point-slope  y − y₁ = m(x − x₁)', `y − ${par(S.A.y)} = ${num(L.m)}(x − ${par(S.A.x)})`]);
   out.push(['two-point', `(y − ${par(S.A.y)})(${num(S.B.x)} − ${par(S.A.x)}) = (x − ${par(S.A.x)})(${num(S.B.y)} − ${par(S.A.y)})`]);
-  if (e.intercept) out.push(['intercept  x/a + y/b = 1', e.intercept]);
+  if (e.intercept) out.push(['intercept  x/a + y/b = 1', e.intercept.replace(/-/g, '−')]);
   out.push(['normal  x cos α + y sin α = p', e.normal]);
   return out;
 }

@@ -31,7 +31,7 @@
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <span class="kicker">Interactive lab · 8 experiments</span>
+  <span class="kicker">Interactive lab · 9 experiments</span>
   <h1>My Experiments with <span class="grad">Logic Gates</span></h1>
   <p class="lead">It began with a tree drawn by hand — classical logic at the top (propositional AND / OR / NOT, then FOL with quantifiers), non-classical logic below it (multivalued base-3, fuzzy between 0 and 1), and beneath those, modal logic (“what could be”) and quantum logic. One question ran through all of it: <em>if truth is not a clean yes / no, which rulebook still holds?</em></p>
   <p class="lead">This lab is that question in tool form. Toggle a gate. Type a sentence and watch it run under five logics side by side. Break distributivity with a quantum projection. Everything here is checked against real computation, not asserted.</p>
@@ -109,7 +109,7 @@
     <div class="row">
       <button class="chip" data-sent="A & !A">A AND NOT A</button>
       <button class="chip" data-sent="A | !A">A OR NOT A</button>
-      <button class="chip" data-sent="!A | B">A → B</button>
+      <button class="chip" data-sent="A -&gt; B">A → B</button>
       <button class="chip" data-sent="!(A & B)">NOT(A AND B)</button>
     </div>
     <label class="field mt" style="max-width:520px">
@@ -227,7 +227,7 @@
       </div>
       <div><svg id="qSvg" viewBox="0 0 340 340" width="340"></svg></div>
     </div>
-    <p class="tiny">With p, q, r at 0°, 45°, 90°: the left side is the line p (distance 0), the right side is the zero subspace (norm 0) — they disagree, so distributivity fails. Spin-x and spin-z projections do not even commute (‖PₓP_z − P_zPₓ‖ = 0.707), which is the reason the order of asking matters.</p>
+    <p class="tiny">With p, q, r at 0°, 45°, 90°: the left side is the line p (distance 0), the right side is the zero subspace (norm 0) — they disagree, so distributivity fails. Spin-x and spin-z projections do not even commute (‖P<sub>x</sub>P<sub>z</sub> − P<sub>z</sub>P<sub>x</sub>‖ = 0.707), which is the reason the order of asking matters.</p>
   </div>
 </div></section>
 
