@@ -131,7 +131,10 @@ export function vstrip(s, cx, cy, sh, vals, { gate = false, scale = 1, unit = -1
   s.rect(x - 0.5, y - 0.5, w + 1, sh + 1, { stroke: theme.c('--ink-muted'), width: 1 });
   if (unit >= 0 && unit < n) s.rect(x - 2, y + unit * ch - 1, w + 4, ch + 2, { stroke: theme.c('--gilt'), width: 2 });
   if (above) s.text(above, cx, y - 8, { size, align: 'center', color: theme.c('--ink-muted'), weight: 640 });
-  if (below) s.text(below === true ? fmt(vals[Math.max(0, unit)], 2) : below, cx, y + sh + 10, { size, mono: true, align: 'center', weight: 640 });
+  if (below) {   // a long number (−1.93e−3) under the last column would run into the frame: move it in just enough
+    const t = below === true ? fmt(vals[Math.max(0, unit)], 2) : below, half = s.measure(t, { size, mono: true, weight: 640 }) / 2 + 4;
+    s.text(t, clamp(cx, half, s.w - half), y + sh + 10, { size, mono: true, align: 'center', weight: 640 });
+  }
   return { x, y, w, h: sh, cx, cy, top: y, bottom: y + sh, left: x, right: x + w };
 }
 export { theme, alpha, mix, ramp, diverge, clamp, fmt };

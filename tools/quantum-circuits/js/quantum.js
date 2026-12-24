@@ -421,8 +421,10 @@ function drawSphere(g, cx0, cy0, R, v, was, q, cw) {
     g.fillStyle = gilt; g.beginPath(); g.arc(tip.X, tip.Y, 4, 0, 7); g.fill(); g.strokeStyle = theme.c('--plot-ring'); g.lineWidth = 1.5; g.stroke();
   }
   // the numbers under it
-  const wide = cw >= 170, state = v.r > 0.9995 ? '' : v.r < 0.0005 ? (wide ? ' · fully entangled' : '') : (wide ? ' · entangled' : '');
-  g.fillStyle = ink; g.font = `700 12.5px ${mono}`; g.fillText(`q${q} · length ${fmt(tidy(v.r))}${state}`, cx0, cy0 + R + 30);
+  const wide = cw >= 170, base = `q${q} · length ${fmt(tidy(v.r))}`;
+  // the longest caption that fits under this ball, so two neighbours never run into each other
+  const says = v.r > 0.9995 ? [] : v.r < 0.0005 ? [`${base} · fully entangled`, `q${q} · length 0 · fully entangled`, `q${q} · fully entangled`] : [`${base} · entangled`];
+  g.fillStyle = ink; g.font = `700 12.5px ${mono}`; g.fillText((wide && says.find(t => g.measureText(t).width <= cw - 12)) || base, cx0, cy0 + R + 30);
   g.fillStyle = muted; g.font = `500 11px ${mono}`;
   const f2 = x => fmt(tidy(Math.abs(x) < 0.005 ? 0 : x), 2);
   g.fillText(wide ? `x ${f2(v.x)}  y ${f2(v.y)}  z ${f2(v.z)}` : `${f2(v.x)} ${f2(v.y)} ${f2(v.z)}`, cx0, cy0 + R + 46);

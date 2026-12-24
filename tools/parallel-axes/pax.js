@@ -240,10 +240,11 @@ graph.on('leave', () => { graph.tip(null); if (S.hover !== null) { S.hover = nul
 graph.on('click', at => { if (S.read === 'fwd') { S.probe = clamp(+at.x.toFixed(2), -S.half, S.half); probeStory(); draw(); } else { S.y0 = +at.y.toFixed(2); inverseStory(); draw(); } });
 
 /* ---------- stories ---------- */
+const plus = (v, d) => (v < 0 ? `− ${fmt(-v, d)}` : `+ ${fmt(v, d)}`);   // a term in a sum: "− 1.50", not "+ −1.50"
 function pointMath() {
   const lin = affine(S.f); if (!lin) return '';
   const { m, b } = lin, mp = meetPoint(m, b), q = v => (v < 0 ? `(${fmt(v, 2)})` : fmt(v, 2));
-  if (!mp) return `f(x) = ${fmt(m, 2)}x + ${fmt(b, 2)}: slope 1, so 1 − m = 0 and the lines are parallel`;
+  if (!mp) return `f(x) = ${fmt(m, 2)}x ${plus(b, 2)}: slope 1, so 1 − m = 0 and the lines are parallel`;
   return `a fraction u of the way across, the line from x is at height x + u·((m − 1)x + b)\nthe x drops out when 1 + u(m − 1) = 0, so u = 1/(1 − m) = 1/(1 − ${q(m)}) = <em>${fmt(mp.u, 3)}</em>\nheight there: u·b = b/(1 − m) = ${fmt(b, 2)}/${fmt(1 - m, 2)} = <em>${fmt(mp.v, 3)}</em>`;
 }
 function hoverRead(x) {
@@ -273,7 +274,7 @@ function inverseStory() {
     : sol.length === 1 ? 'Read backwards, exactly one line arrives here, so going from y back to x has a single answer. If that is true at every height, f has an <b>inverse</b>: the same lines, read right to left.'
       : 'Several lines arrive at the same height, so reading backwards has more than one answer and f has no inverse on this range. Restrict x to a part where the lines never land on top of each other and it does.';
   const lin = affine(S.f); let math = `x with f(x) = ${fmt(S.y0, 2)}: ${list || 'none'}`;
-  if (lin && lin.m !== 0) { const mi = 1 / lin.m, bi = -lin.b / lin.m, mp = meetPoint(mi, bi); math += `\ninverse: x = (y − b)/m = ${fmt(mi, 3)}·y + ${fmt(bi, 3)}${mp ? `\nits lines meet at u = ${fmt(mp.u, 3)} (= 1 − ${fmt(meetPoint(lin.m, lin.b)?.u ?? NaN, 3)}), height ${fmt(mp.v, 3)}: the same point, mirrored` : ''}`; }
+  if (lin && lin.m !== 0) { const mi = 1 / lin.m, bi = -lin.b / lin.m, mp = meetPoint(mi, bi); math += `\ninverse: x = (y − b)/m = ${fmt(mi, 3)}·y ${plus(bi, 3)}${mp ? `\nits lines meet at u = ${fmt(mp.u, 3)} (= 1 − ${fmt(meetPoint(lin.m, lin.b)?.u ?? NaN, 3)}), height ${fmt(mp.v, 3)}: the same point, mirrored` : ''}`; }
   story.set({ step: 'reading backwards', title, body, math });
   const d = sol.length === 1 && !sol.runs.length ? S.df(sol[0]) : NaN;      // one x: its slope; several, or a stretch: no single slope to show
   read.set('x', sol.runs.length ? 'many' : list || 'none'); read.set('fx', fmt(S.y0, 2)); read.set('d', Number.isFinite(d) ? fmt(d) : '—');

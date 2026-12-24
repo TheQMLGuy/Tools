@@ -12,6 +12,7 @@ const lab = new ClassifyLab(rng), S = lab.S;
 const V = { sel: null, probe: null, addAs: 0, lines: true, last: null, note: '', pc: null, hid: null };
 const CLASS = ['blue', 'orange'], inName = i => 'xy'[i], outName = () => 'the output';
 const sigmoid = z => 1 / (1 + Math.exp(-z));
+const pct = p => (p > 0.995 && p < 1 ? '>99%' : p < 0.005 && p > 0 ? '<1%' : Math.round(p * 100) + '%');
 const outLayer = () => lab.net.W.length;                      // the output's layer number (inputs are layer 0)
 const sel = () => (V.sel && V.sel.l <= outLayer() && V.sel.j < lab.net.sizes[V.sel.l] ? V.sel : { l: outLayer(), j: 0 });
 const isOut = n => n.l === outLayer();
@@ -59,7 +60,7 @@ plane.on('click', at => { const q = { x: at.x, y: at.y, label: V.addAs }; lab.pt
 plane.on('move', at => {
   V.probe = nearest(at) || { x: at.x, y: at.y };
   const pr = lab.net.probe([V.probe.x, V.probe.y]), z = pr.acts[outLayer()][0];
-  plane.tip(`(${fmt(V.probe.x, 2)}, ${fmt(V.probe.y, 2)})\nscore ${fmt(z, 2)}\nblue ${fmt(sigmoid(z) * 100, 0)}%`, at.x, at.y);
+  plane.tip(`(${fmt(V.probe.x, 2)}, ${fmt(V.probe.y, 2)})\nscore ${fmt(z, 2)}\nblue ${pct(sigmoid(z))}`, at.x, at.y);
   render();
 });
 plane.on('leave', () => plane.tip(null));
@@ -76,7 +77,7 @@ function showNet() {
     tip(l, j) {
       if (l === 0) return `input ${'xy'[j]} = ${fmt(pr.acts[0][j], 2)}\nclick: colour the plane by it`;
       const W = net.W[l - 1], ws = Array.from({ length: W.r }, (_, i) => fmt(W.d[i * W.c + j], 2)).join(', ');
-      return `${l === L ? 'the output' : neuronName(net, l, j)}\nweights in: ${ws}\nbias: ${fmt(net.b[l - 1].d[j], 2)}\nsum z = ${fmt(pr.zs[l][j], 2)}\n` + (l === L ? `blue = ${fmt(sigmoid(pr.acts[l][j]) * 100, 0)}%` : `${S.act}(z) = ${fmt(pr.acts[l][j], 2)}`);
+      return `${l === L ? 'the output' : neuronName(net, l, j)}\nweights in: ${ws}\nbias: ${fmt(net.b[l - 1].d[j], 2)}\nsum z = ${fmt(pr.zs[l][j], 2)}\n` + (l === L ? `blue = ${pct(sigmoid(pr.acts[l][j]))}` : `${S.act}(z) = ${fmt(pr.acts[l][j], 2)}`);
     },
   });
   return pr;
@@ -167,7 +168,7 @@ function stepOnce() {
 /* ---------- keeping the page in step with the lab ---------- */
 const render = onFrame(() => {
   const ev = V.ev = lab.evaluate(), n = lab.pts.length;
-  read.set('step', String(lab.steps)); read.set('loss', n ? fmt(ev.loss) : '—', true); read.set('acc', n ? fmt(ev.acc * 100, 0) + '%' : '—');
+  read.set('step', String(lab.steps)); read.set('loss', n ? fmt(ev.loss) : '—', true); read.set('acc', n ? Math.round(ev.acc * 100) + '%' : '—');
   const s = sel(); retitle(plane, isOut(s) ? 'the network\'s answer: blue or orange' : s.l === 0 ? `the input ${'xy'[s.j]} alone` : `what ${neuronName(lab.net, s.l, s.j)} says`);
   const pr = showNet(); fitHidden(); plane.request(); hid.request(); tell(ev, pr);
 });

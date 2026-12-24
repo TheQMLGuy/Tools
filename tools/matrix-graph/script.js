@@ -152,6 +152,8 @@ const PRESET_NAMES = [['small', 'a small directed graph'], ['islands', 'two isla
 const S = { preset: 'small', n: 0, A: [], names: [], pos: [], view: 'A', k: 3, colourBy: 'none', clickMode: 'add', pick: -1, hoverCell: null, hoverHead: null, proc: 'bfs', start: 0, run: null, blocks: null, say: { kind: 'view' }, hits: [] };
 const W = v => { if (!Number.isFinite(v)) return '—'; if (Number.isInteger(v)) return String(v).replace('-', '−'); const s = (Math.round(v * 1000) / 1000).toString(); return s.replace('-', '−'); };
 const P3 = v => (Math.abs(v) < 5e-4 ? '0' : v.toFixed(3));
+// a distance: plain while it can be read (0.941), powers of ten once it is tiny (3.2e−5)
+const dist = v => (v === 0 || v >= 1e-3 ? P3(v) : v.toExponential(1).replace('-', '−'));
 const nm = i => esc(S.names[i]);
 const list = a => (a.length ? a.map(nm).join(', ') : 'none');
 const setOf = a => '{' + a.map(nm).join(', ') + '}';
@@ -610,10 +612,10 @@ function tellProc() {
   if (r.done) {
     const per = r.period > 0;
     return story.set({ step: `${per ? 'stopped' : 'settled'} after ${r.step} steps`, title: per ? `It repeats every ${r.period} steps and never settles` : 'The probabilities stopped changing',
-      body: per ? `The chain is <b>periodic</b>: the walker returns to where it was every ${r.period} steps, so π keeps cycling. ${stat ? `π P = π still has a solution, the uniform-looking [${stat.map(P3).join(' ')}], and the average of π over a period equals it, but the walk itself never arrives there.` : ''} Add a loop to any node (a diagonal entry) to break the rhythm.` : `π no longer moves (change below ${WALK_TOL}). ${stat ? `It is the distribution the chain keeps, the solution of π P = π: off by <b>${gap.toExponential(1)}</b>. Start the walk anywhere else and it ends here too.` : 'The chain has more than one closed part, so another start can end somewhere else.'}${deadNote} PageRank is this walk on the web graph, with a small jump to a random page added so that it always settles.`,
+      body: per ? `The chain is <b>periodic</b>: the walker returns to where it was every ${r.period} steps, so π keeps cycling. ${stat ? `π P = π still has a solution, the uniform-looking [${stat.map(P3).join(' ')}], and the average of π over a period equals it, but the walk itself never arrives there.` : ''} Add a loop to any node (a diagonal entry) to break the rhythm.` : `π no longer moves (change below ${WALK_TOL}). ${stat ? `It is the distribution the chain keeps, the solution of π P = π: off by <b>${dist(gap)}</b>. Start the walk anywhere else and it ends here too.` : 'The chain has more than one closed part, so another start can end somewhere else.'}${deadNote} PageRank is this walk on the web graph, with a small jump to a random page added so that it always settles.`,
       math: `π = [${r.pi.map(P3).join(' ')}]\n${statLine}` });
   }
-  story.set({ step: `random walk, step ${r.step}`, title: 'π ← π P', body: `Each node's new probability collects what flows in along its arrows: the probability of each node before, times its chance of stepping here. ${stat ? `Distance to the settled distribution: <b>${gap.toExponential(2)}</b>.` : ''}${r.period ? ` π equals what it was ${r.period} steps ago: the walk is going round.` : ''}${deadNote}`, math: `${work}\nπ = [${r.pi.map(P3).join(' ')}]\nchange this step ${r.change.toExponential(2)}` });
+  story.set({ step: `random walk, step ${r.step}`, title: 'π ← π P', body: `Each node's new probability collects what flows in along its arrows: the probability of each node before, times its chance of stepping here. ${stat ? `Distance to the settled distribution: <b>${dist(gap)}</b>.` : ''}${r.period ? ` π equals what it was ${r.period} steps ago: the walk is going round.` : ''}${deadNote}`, math: `${work}\nπ = [${r.pi.map(P3).join(' ')}]\nchange this step ${dist(r.change)}` });
 }
 
 /* ---------- keeping the page in step ---------- */

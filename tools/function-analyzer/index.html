@@ -11,9 +11,10 @@
 <link rel="stylesheet" href="../../lab/lab.css">
 <link rel="stylesheet" href="style.css">
 <script src="/codex/codex.js"></script>
-<!-- Two libraries from CDNs: math.js reads the formula you type, Plotly draws the graph. The page says so plainly if either fails to load. -->
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.js"></script>
-<script defer src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script>
+<!-- Two libraries from CDNs: math.js reads the formula you type, Plotly draws the graph. The page says so plainly if either fails to load.
+     Each is pinned to its exact version by a hash of the file: if a CDN ever served anything else, the browser would refuse to run it. -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.js" integrity="sha384-rJ0o4Jh2sI7WyPbrd9HXOTAom0yTO8ooLbxtP7Eis7sOXj11XASie9Uju2ztO5Kk" crossorigin="anonymous"></script>
+<script defer src="https://cdn.plot.ly/plotly-2.29.1.min.js" integrity="sha384-2Awn9xf60yat/9WEC0yqxTXZqM0JxXnaCOtaiZe7Ni/pRgbf6LqjX77nxupwylby" crossorigin="anonymous"></script>
 <script defer src="calc.js"></script>
 <script defer src="main.js"></script>
 </head>

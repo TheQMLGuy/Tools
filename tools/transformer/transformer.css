@@ -7,7 +7,7 @@
 
 /* the line of characters */
 .tf-seq { display: flex; gap: 6px; overflow-x: auto; padding: 4px 4px 8px 2px; scrollbar-width: thin; }
-.tf-tok { flex: 1 1 0; min-width: 46px; max-width: 84px; display: grid; justify-items: center; gap: 1px; padding: 4px 4px 7px; font: inherit; color: var(--ink); cursor: pointer;
+.tf-tok { flex: 1 1 0; min-width: 63px; max-width: 84px; display: grid; justify-items: center; gap: 1px; padding: 4px 4px 7px; font: inherit; color: var(--ink); cursor: pointer;
   background: var(--ground-raised); border: var(--stroke-edge) solid var(--line); border-radius: var(--radius-1); transition: transform var(--dur-1, 120ms) ease; }
 .tf-tok:hover:not(:disabled) { border-color: var(--edge); }
 .tf-tok[aria-pressed="true"] { border-color: var(--gilt); background: var(--gilt-wash); box-shadow: var(--extrude-1); transform: translate(-1px, -1px); }
@@ -92,5 +92,5 @@
 @media (max-width: 860px) {
   .tf-top, .tf-map { padding-left: var(--space-4); padding-right: var(--space-4); }
   .tf-under { grid-template-columns: minmax(0, 1fr); }
-  .tf-tok { flex: 0 0 48px; }
+  .tf-tok { flex: 0 0 63px; }
 }

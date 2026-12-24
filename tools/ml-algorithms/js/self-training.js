@@ -71,6 +71,7 @@ const NAME = ['circle', 'square'];
 const S = { kind: 'groups', seed: 12, tau: 0.9, place: '0', pts: [], lab: [], run: null, a0: NaN, hover: -1, ver: 0, quiet: false };
 const f3 = (x, d = 3) => { if (!Number.isFinite(x)) return '—'; const s = x.toFixed(d); return (Number(s) === 0 ? (0).toFixed(d) : s).replace('-', '−'); };
 const pc = x => (Number.isFinite(x) ? Math.round(100 * x) + '%' : '—');
+const pm = v => { const s = f3(v); return s.startsWith('−') ? '− ' + s.slice(1) : '+ ' + s; };   // a term in a sum: "− 1.511", not "+ −1.511"
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 const story = ui.story('#story');
@@ -204,9 +205,9 @@ function solveFor(kind, seed, tau) {
 // Arithmetic for one unlabelled point: its score under the current line, the probability, and whether it clears the bar.
 function pointMath(i) {
   const m = S.run.model, p = S.pts[i], zz = score(m, p), q = sig(zz), conf = Math.max(q, 1 - q);
-  return `#${i + 1} at (${f3(p.x, 2)}, ${f3(p.y, 2)}): z = ${f3(m.w[0])}·x + ${f3(m.w[1])}·y + ${f3(m.w[2])} = ${f3(zz)}\np(square) = σ(z) = ${f3(q)}, confidence ${f3(conf)} ${conf >= S.tau ? '≥' : '<'} ${f3(S.tau, 2)}: ${conf >= S.tau ? 'adopted as a ' + NAME[q >= 0.5 ? 1 : 0] : 'not yet'}`;
+  return `#${i + 1} at (${f3(p.x, 2)}, ${f3(p.y, 2)}): z = ${f3(m.w[0])}·x ${pm(m.w[1])}·y ${pm(m.w[2])} = ${f3(zz)}\np(square) = σ(z) = ${f3(q)}, confidence ${f3(conf)} ${conf >= S.tau ? '≥' : '<'} ${f3(S.tau, 2)}: ${conf >= S.tau ? 'adopted as a ' + NAME[q >= 0.5 ? 1 : 0] : 'not yet'}`;
 }
-function model(m) { return `line: z = ${f3(m.w[0])}·x + ${f3(m.w[1])}·y + ${f3(m.w[2])}   (Newton: ${m.iters} iterations, gradient ${m.grad.toExponential(1)})`; }
+function model(m) { return `line: z = ${f3(m.w[0])}·x ${pm(m.w[1])}·y ${pm(m.w[2])}   (Newton: ${m.iters} iterations, gradient ${m.grad.toExponential(1)})`; }
 function tell() {
   const n = S.pts.length, r = S.run, s = n ? stats() : null;
   if (!n) return story.set({ step: 'no points', title: 'Nothing to train on', body: 'There are no points. Under <b>a click on empty ground adds</b> choose a kind, then click the picture to add points.' });

@@ -55,7 +55,7 @@ input[type=range]{ accent-color: var(--teal); width: 100%; }
 button{ cursor: pointer; background: var(--panel); border: 1px solid var(--s-line); color: var(--s-ink); border-radius: var(--radius-2); padding: 9px 14px; font-family: var(--sans); font-size: .9rem; transition: .15s; }
 button:hover{ border-color: var(--violet); background: var(--ground-raised); }
 button.on{ background: none; border-color: var(--teal); color: var(--ink); }
-button.primary{ background: none; color: var(--ink-faint); font-weight: 700; border: 0; }
+button.primary{ background: none; color: var(--ink); font-weight: 700; border: 1px solid var(--gilt-ink); }
 .chips{ display: flex; gap: 8px; flex-wrap: wrap; }
 .chip{ border: 1px solid var(--s-line); background: var(--panel2); border-radius: 999px; padding: 6px 13px; font-family: var(--mono); font-size: .86rem; cursor: pointer; transition: .15s; }
 .chip:hover{ border-color: var(--teal); }
@@ -73,10 +73,10 @@ table.tt td.outu{ color: var(--unk); font-weight: 700; }
 
 /* toggle switches for inputs */
 .switch{ display: inline-flex; align-items: center; gap: 9px; font-family: var(--mono); }
-.sw{ width: 46px; height: 26px; border-radius: 999px; background: var(--gilt-wash); position: relative; cursor: pointer; transition: .2s; border: 1px solid var(--s-line); }
-.sw .knob{ position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); transition: .2s; }
-.sw.on{ background: none; }
-.sw.on .knob{ left: 22px; background: var(--ground); }
+.sw{ width: 46px; height: 26px; border-radius: 999px; background: none; position: relative; cursor: pointer; transition: .2s; border: 1px solid var(--ink-faint); }
+.sw .knob{ position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink-muted); transition: .2s; }
+.sw.on{ background: var(--gilt); border-color: var(--edge); }
+.sw.on .knob{ left: 22px; background: var(--on-gilt); }
 
 /* values */
 .v1{ color: var(--true); } .v0{ color: var(--false); } .vu{ color: var(--unk); }

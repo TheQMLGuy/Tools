@@ -31,11 +31,9 @@ function tokenize(s){
 function binOpAt(tokens,i){
   var t=tokens[i]; if(!t) return null;
   if(t.t==='op') return t.v;
-  if(t.t==='word' && OPWORDS.has(t.v)){
-    var nx=tokens[i+1];
-    if(nx && nx.t==='(') return null;   // it's a function call, not an operator
-    return t.v;
-  }
+  // Only asked for after a complete operand, where a call such as NAND(A,B) cannot start,
+  // so a word here is always an operator, also before a bracket: A AND (B OR C).
+  if(t.t==='word' && OPWORDS.has(t.v)) return t.v;
   return null;
 }
 
@@ -230,16 +228,17 @@ function renderGates(){
   swA.classList.toggle('on',state.a===1); swB.classList.toggle('on',state.b===1);
   document.getElementById('valA').textContent=state.a;
   document.getElementById('valB').textContent=state.b;
-  document.getElementById('exprEcho').textContent=state.expr;
   var ast,L=LOGICS.classical,out;
   try{ ast=parse(state.expr); out=ev(ast,{A:state.a,B:state.b,C:0},L); }
   catch(e){ out=null; }
+  // there is no switch for C, so a sentence that uses it is read with C = 0; the table shows both
+  document.getElementById('exprEcho').textContent=state.expr+(ast&&usedVars(ast).C?'  (with C = 0)':'');
   var ob=document.getElementById('gateOut');
   if(out===null){ ob.textContent='—'; ob.className='badge u'; }
   else { ob.textContent=out; ob.className='badge '+(out?'t':'f'); }
 
-  document.getElementById('gateSvg').innerHTML=drawGate(state.gate,state.a,state.b,out);
-  renderTT('ttClassic',ast,L,{A:state.a,B:state.b},false);
+  document.getElementById('gateSvg').innerHTML=drawGate(state.gate.toLowerCase(),state.a,state.b,out);
+  renderTT('ttClassic',ast,L,{A:state.a,B:state.b,C:0},false);
 }
 
 function renderTT(id,ast,L,hot,forceAB){
@@ -261,43 +260,41 @@ function renderTT(id,ast,L,hot,forceAB){
 
 /* --- gate symbol drawing --- */
 function drawGate(type,a,b,out){
-  var two=(type!=='not'&&type!=='NOT');
+  var two=type!=='not';
   var col=function(v){return colorOf(v);};
-  var svg='<svg viewBox="0 0 330 170" width="100%">';
+  var mid=96, yA=two?64:mid, yB=128;          // the height of the output, and of each input wire
+  var svg='<svg viewBox="0 0 330 180" width="100%" role="img" aria-label="'+(type==='custom'?'your sentence':type.toUpperCase()+' gate')+'">';
   svg+='<defs><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--gilt-wash)"/><stop offset="1" stop-color="var(--ground-raised)"/></linearGradient></defs>';
-  var yA=two?58:85, yB=112, yO=85;
+  // the outline of each gate, where its input side is at the wires, and where its tip is
+  var curved=(type==='or'||type==='nor'||type==='xor'||type==='xnor');
+  var bubble=(type==='nand'||type==='nor'||type==='xnor'||type==='not');
+  var body, tip, inX=150;
+  if(type==='and'||type==='nand'){ body='<path d="M150,40 H190 A56,56 0 0 1 190,152 H150 Z"/>'; tip=246; }
+  else if(curved){
+    body='<path d="M150,40 Q176,96 150,152 Q212,150 246,96 Q212,42 150,40 Z"/>'; tip=246; inX=160;
+    if(type==='xor'||type==='xnor'){ body+='<path d="M138,40 Q164,96 138,152" fill="none"/>'; inX=148; }
+  }
+  else if(type==='not'){ body='<path d="M160,61 V131 L226,96 Z"/>'; tip=226; inX=160; }
+  else { body='<rect x="150" y="46" width="86" height="100" rx="16"/>'; tip=236; }   // your own sentence: a plain box
   // input wires
-  svg+='<line x1="45" y1="'+yA+'" x2="150" y2="'+yA+'" stroke="'+col(a)+'" stroke-width="3"/>';
+  svg+='<line x1="45" y1="'+yA+'" x2="'+inX+'" y2="'+yA+'" stroke="'+col(a)+'" stroke-width="3"/>';
   svg+='<text x="20" y="'+(yA+5)+'" fill="var(--ink-muted)" font-family="monospace" font-size="15">A</text>';
-  svg+='<text x="120" y="'+(yA-10)+'" fill="'+col(a)+'" font-family="monospace" font-size="14">'+a+'</text>';
+  svg+='<text x="110" y="'+(yA-10)+'" fill="'+col(a)+'" font-family="monospace" font-size="14">'+a+'</text>';
   if(two){
-    svg+='<line x1="45" y1="'+yB+'" x2="150" y2="'+yB+'" stroke="'+col(b)+'" stroke-width="3"/>';
+    svg+='<line x1="45" y1="'+yB+'" x2="'+inX+'" y2="'+yB+'" stroke="'+col(b)+'" stroke-width="3"/>';
     svg+='<text x="20" y="'+(yB+5)+'" fill="var(--ink-muted)" font-family="monospace" font-size="15">B</text>';
-    svg+='<text x="120" y="'+(yB-10)+'" fill="'+col(b)+'" font-family="monospace" font-size="14">'+b+'</text>';
-  }
-  // body
-  var body='';
-  var bubble=false;
-  if(type==='and'||type==='nand'){ body='<path d="M150,'+(two?40:68)+' H190 A42,42 0 0 1 190,152 H150 Z"/>'; bubble=(type==='nand'); }
-  else if(type==='or'||type==='nor'||type==='xor'||type==='xnor'){
-    body='<path d="M150,'+(two?40:68)+' Q172,95 150,152 Q195,152 232,95 Q195,'+(two?40:68)+' 150,'+(two?40:68)+' Z"/>';
-    if(type==='xor'||type==='xnor'){ body+='<path d="M140,'+(two?40:68)+' Q162,95 140,152" fill="none" stroke="var(--edge)" stroke-width="3"/>'; }
-    bubble=(type==='nor'||type==='xnor');
-  }
-  else if(type==='not'){ body='<path d="M160,60 L160,130 L226,95 Z"/>'; bubble=true; }
-  else { // custom — draw a rounded box
-    body='<rect x="150" y="45" width="86" height="100" rx="16"/>';
+    svg+='<text x="110" y="'+(yB-10)+'" fill="'+col(b)+'" font-family="monospace" font-size="14">'+b+'</text>';
   }
   svg+='<g fill="url(#gb)" stroke="var(--gilt-ink)" stroke-width="2.5">'+body+'</g>';
-  if(bubble) svg+='<circle cx="'+(type==='not'?234:242)+'" cy="95" r="7" fill="var(--ground-raised)" stroke="var(--gilt-ink)" stroke-width="2.5"/>';
+  if(bubble) svg+='<circle cx="'+(tip+8)+'" cy="'+mid+'" r="7" fill="var(--ground-raised)" stroke="var(--gilt-ink)" stroke-width="2.5"/>';
   // output wire
-  var xout=(bubble?(type==='not'?241:249):234);
-  svg+='<line x1="'+xout+'" y1="'+yO+'" x2="305" y2="'+yO+'" stroke="'+col(out)+'" stroke-width="3"/>';
+  var xout=tip+(bubble?16:1);
+  svg+='<line x1="'+xout+'" y1="'+mid+'" x2="305" y2="'+mid+'" stroke="'+col(out)+'" stroke-width="3"/>';
   if(out!==null){
-    svg+='<circle cx="305" cy="'+yO+'" r="8" fill="'+col(out)+'"/>';
-    svg+='<text x="292" y="'+(yO-14)+'" fill="'+col(out)+'" font-family="monospace" font-size="14">'+out+'</text>';
+    svg+='<circle cx="305" cy="'+mid+'" r="8" fill="'+col(out)+'"/>';
+    svg+='<text x="292" y="'+(mid-14)+'" fill="'+col(out)+'" font-family="monospace" font-size="14">'+out+'</text>';
   }
-  svg+='</g></svg>';
+  svg+='</svg>';
   return svg;
 }
 
@@ -332,7 +329,7 @@ function initUniversal(){
   function render(){
     var prim=base==='nand'?primNand:primNor;
     var sym=base==='nand'?'↑':'↓';
-    var notE=base==='nand'?'x ↑ x':'(x ↓ x)';
+    var notE='x '+sym+' x';
     var andE=base==='nand'?'(x ↑ y) ↑ (x ↑ y)':'(x ↓ x) ↓ (y ↓ y)';
     var orE =base==='nand'?'(x ↑ x) ↑ (y ↑ y)':'(x ↓ y) ↓ (x ↓ y)';
     box.innerHTML=
@@ -345,8 +342,10 @@ function initUniversal(){
     var prim=b==='nand'?primNand:primNor;
     var f;
     if(t==='not') f=function(x,y){return prim(x,x);};
-    if(t==='and') f=function(x,y){return prim(prim(x,y),prim(x,y));};
-    if(t==='or')  f=function(x,y){return prim(prim(x,x),prim(y,y));};
+    // the two constructions swap: one gives AND from NAND and OR from NOR, the other OR from NAND and AND from NOR
+    var twice=function(x,y){return prim(prim(x,y),prim(x,y));}, each=function(x,y){return prim(prim(x,x),prim(y,y));};
+    if(t==='and') f=(b==='nand')?twice:each;
+    if(t==='or')  f=(b==='nand')?each:twice;
     var rows='';
     [[0,0],[0,1],[1,0],[1,1]].forEach(function(p){
       var o=f(p[0],p[1]);
@@ -624,8 +623,9 @@ function initQuantum(){
     document.getElementById('qLhs').textContent=lhsDist.toFixed(4);
     document.getElementById('qRhs').textContent=rhsNorm.toFixed(4);
     var v=document.getElementById('qVerdict');
-    if(lhsDist<1e-6 && rhsNorm<1e-6){ v.textContent='distributivity HOLDS here (a degenerate case)'; v.className='badge t'; }
-    else { v.textContent='distributivity FAILS — left ≠ right'; v.className='badge f'; }
+    // the law says left = right, so compare the two projections with each other
+    if(matNorm(matSub(lhs,rhs))<1e-6){ v.textContent='distributivity HOLDS here: left = right (two of the lines coincide)'; v.className='badge t'; }
+    else { v.textContent='distributivity FAILS here: left ≠ right'; v.className='badge f'; }
     drawQ(ap,aq,ar);
   }
   function drawQ(ap,aq,ar){
@@ -697,8 +697,8 @@ function initBoolean(){
   var cache={};
   function build(n){
     if(cache[n]) return cache[n];
-    var size=1<<n, list=[];
-    for(var id=0;id<size;id++){
+    var size=1<<n, count=1<<size, list=[];   // n inputs: 2^n rows, so 2^(2^n) functions
+    for(var id=0;id<count;id++){
       var f=[]; for(var x=0;x<size;x++) f.push((id>>x)&1);
       var pr=propsOf(f,n);
       list.push({id:id,f:f,p:pr});
