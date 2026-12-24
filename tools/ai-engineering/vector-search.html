@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vector search &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Drag a question over a map of vectors and watch a search skip most of them: count its comparisons, see when it misses the nearest one, and trade one against the other.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* the work, as two bars on one scale: looking at everything, and this search */
+.vs-work { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px 14px; align-items: center; background: var(--ground-raised); border: 1px solid var(--line); border-radius: var(--radius-2); padding: 11px var(--space-4); font-size: 13.5px; line-height: 18px; }
+.vs-work > b { font-weight: 640; }
+.vs-work u { display: flex; gap: 2px; height: 16px; text-decoration: none; background: var(--ground-sunk); border-radius: 3px; }
+.vs-work u i { display: block; height: 100%; border-radius: 2px; background: var(--c); transition: width 0.3s ease; min-width: 0; }
+.vs-work span { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 640; text-align: right; }
+body.lab .vs-work p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.vs-work p i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin: 0 5px 0 0; }
+.vs-work p em { font-style: normal; margin-right: 16px; }
+/* two columns: the picture, and beside it what was found over the story */
+.lab-row.vs-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.vs-cols > div { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.vs-cols #pic { flex: 1 1 auto; }
+.vs-cols #story { flex: 1 1 auto; }
+#pic .lab-plot { min-height: 512px; }
+#pic [hidden] { display: none; }
+.vs-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
+.vs-bar .q-btn { padding: 2px 10px; font-size: 13px; box-shadow: var(--extrude-1); }
+/* the nearest dots, and which of them were found */
+.vs-list { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto minmax(76px, auto); gap: 0 14px; font-size: 13.5px; line-height: 23px; min-height: 131px; align-content: start; }
+.vs-list > * { white-space: nowrap; }
+.vs-list b { font-weight: 640; }
+.vs-list .is-n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.vs-list .is-muted { color: var(--ink-muted); }
+.vs-list .is-head { font-size: 12px; line-height: 16px; font-weight: 640; color: var(--ink-muted); }
+.vs-list .is-miss { font-weight: 720; color: var(--ink); }
+.vs-list .is-miss i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+body.lab .vs-foot { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); min-height: 18px; }
+@media (max-width: 640px) {
+  .lab-row.vs-cols { grid-template-columns: minmax(0, 1fr); }
+  #pic .lab-plot { min-height: 360px; }
+  .vs-work { padding: 10px var(--space-3); gap: 5px 10px; font-size: 12.5px; }
+  .vs-list { gap: 0 9px; font-size: 13px; }
+  .vs-bar { flex-wrap: wrap; justify-content: flex-start; }
+  .vs-bar .lab-field { flex: 1 0 100%; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Vector search" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">Once texts or pictures are lists of numbers, finding what fits a question means finding the nearest dots. To be sure of the nearest, you must compare with every one. An <b>approximate search</b> looks into a few neighbourhoods only: far less work, and now and then a miss.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="vs-work" id="work"></div>
+    <div class="lab-row vs-cols">
+      <div><div class="aie-plot" id="pic"><div class="vs-bar" id="view"></div><div class="lab-plot" id="plot"></div><div class="lab-plot" id="curve" hidden></div></div></div>
+      <div><div id="list"></div><div id="story"></div></div>
+    </div>
+    <p class="lab-hint">Drag the star, or press anywhere on the map to ask from there. Gold dots were compared, grey dots were skipped.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>How the cells are made</h2>
+    <p>Before any question is asked, <a href="../ml-algorithms/kmeans.html">k-means</a> puts a number of <b>centres</b> among the dots, and each dot joins the centre nearest to it. The dots of one centre are its <b>cell</b>. This is done once, however many questions follow.</p>
+    <p>A question is compared with the centres first, then with the dots of the nearest cells. This index is called <b>IVF</b>, for inverted file. The number of cells to open is chosen for every question, so one index can serve quick searches and careful ones.</p>
+  </div>
+  <div>
+    <h2>Why it can miss</h2>
+    <p>A border runs halfway between two centres, and dots that are close to each other can end up on either side of it. When the question lies near a border, its nearest dot can be on the other side. The search does not notice: it returns the best it has seen and cannot say that there was a better one.</p>
+    <p>The share of the true nearest that a search finds is called its <b>recall</b>. To measure it somebody has to look at everything, so it is measured beforehand, on questions kept for testing.</p>
+  </div>
+  <div>
+    <h2>In real systems</h2>
+    <p>The dots here have two numbers so that they can be drawn. Real <a href="word-embeddings.html">embeddings</a> have hundreds, and a library can hold millions of them. If every arrow is first brought to length 1, the nearest dot is also the one at the smallest angle.</p>
+    <p>For a few thousand vectors, looking at everything is often quick enough, and it is exact. For more there are indexes like this one, and others: <b>HNSW</b> links every dot to some near ones and walks from link to link towards the question. It too is approximate, and it too has a dial for how far to look around.</p>
+  </div>
+</section>
+
+<script type="module" src="js/vector-search.js"></script>
+</body>
+</html>
