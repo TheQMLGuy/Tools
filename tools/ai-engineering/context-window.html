@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The context window &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Fill a window with instructions, a talk, looked-up passages and a question, counted token by token. Choose what to give up when it runs over, and see which facts are gone.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+.lab-stage [hidden], .lab-side [hidden] { display: none; }
+.cw-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--space-3); min-height: 34px; }
+.cw-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; line-height: 18px; font-weight: 640; }
+/* everything there is, and under it what is sent, on one scale; the line is the window's edge */
+.cw-fit { position: relative; background: var(--ground-raised); border: 1px solid var(--line); border-radius: var(--radius-2); padding: 10px var(--space-4); }
+.cw-tracks { display: grid; grid-template-columns: 88px minmax(0, 1fr) 62px; gap: 7px 12px; align-items: center; font-size: 13.5px; line-height: 18px; }
+.cw-tracks b { font-weight: 640; }
+.cw-tracks span { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 640; text-align: right; }
+.cw-tracks u { display: block; height: 18px; border-radius: 3px; background-color: var(--ground-sunk); text-decoration: none; }
+.cw-edge { position: absolute; top: 5px; height: 53px; border-left: 2.5px solid var(--ink); pointer-events: none; }
+.cw-key { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 7px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.cw-key span { white-space: nowrap; }
+.cw-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+.cw-key i.is-room { background: repeating-linear-gradient(135deg, var(--ink-muted) 0 2px, transparent 2px 5px); }
+.cw-key i.is-edge { width: 2.5px; height: 13px; margin-bottom: -2px; border-radius: 0; background: var(--ink); }
+.lab-row.cw-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.cw-left, .cw-right { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.cw-right > .lab-story { flex: 1; }
+.lab-story .lab-math { font-size: 12.75px; line-height: 20px; }
+/* the parts, one line each, in the order they are written into the window */
+.cw-list { flex: 1; min-height: 520px; max-height: 590px; overflow-y: auto; background: var(--ground-raised); border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-2); box-shadow: var(--extrude-2); padding: 7px 6px; }
+.cw-row { display: grid; grid-template-columns: 5px 72px minmax(0, 1fr) 14px 30px 38px; gap: 0 8px; align-items: center; width: 100%; height: 20.5px; padding: 0 6px 0 4px; border: 0; border-radius: 3px; background: none; font: inherit; font-size: 13px; line-height: 19px; text-align: left; color: var(--ink); cursor: pointer; }
+.cw-row:hover { background: var(--gilt-wash); }
+.cw-row[aria-pressed="true"] { background: var(--gilt-wash); box-shadow: inset 0 0 0 1.5px var(--gilt); }
+.cw-row i { width: 5px; height: 15px; border-radius: 2px; background: var(--c); }
+.cw-row b { font-weight: 640; font-size: 12px; color: var(--ink-muted); }
+.cw-row em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw-row u { text-decoration: none; color: var(--gilt-ink); font-size: 12px; }
+.cw-row s, .cw-row q { text-decoration: none; quotes: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; color: var(--ink-muted); }
+.cw-row q { font-family: var(--font-sans); font-weight: 640; }
+.cw-row.is-gone em, .cw-row.is-gone b { color: var(--ink-faint); text-decoration: line-through; }
+.cw-row.is-gone i { opacity: 0.35; }
+.cw-row.is-gone q { color: var(--ink); }
+.cw-row.is-room { cursor: default; background: none; }
+.cw-row.is-room i { background: repeating-linear-gradient(135deg, var(--ink-muted) 0 2px, transparent 2px 5px); }
+.cw-row.is-room em { color: var(--ink-muted); }
+/* what is still inside, for each of the three ways */
+.cw-facts { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; line-height: 17px; }
+.cw-facts th, .cw-facts td { padding: 1.5px 6px; text-align: center; border-top: 1px solid var(--line); }
+.cw-facts thead th { border-top: 0; padding: 0 6px 3px; font-size: 12px; line-height: 14px; font-weight: 640; color: var(--ink-muted); vertical-align: bottom; }
+.cw-facts thead th:first-child { font-size: 13px; line-height: 17px; font-weight: 720; color: var(--ink); }
+.cw-facts th:nth-child(2) { width: 82px; text-align: left; } .cw-facts th:nth-child(n + 3) { width: 69px; padding-left: 0; padding-right: 0; }
+.cw-facts th:first-child, .cw-facts td:first-child { text-align: left; padding-left: 0; }
+.cw-facts tbody td:nth-child(2):not([data-v]) { font-size: 12px; color: var(--ink-muted); white-space: nowrap; text-align: left; }
+.cw-facts td:nth-child(n + 3) { padding-left: 0; padding-right: 0; }
+.cw-facts .is-on { background: var(--gilt-wash); }
+.cw-facts td[data-v="in"] { font-weight: 800; color: var(--gilt-ink); }
+.cw-facts td[data-v="gone"], .cw-facts td[data-v="old"] { font-weight: 720; color: var(--ink); }
+.cw-facts td[data-v="gone"]::before, .cw-facts td[data-v="old"]::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--s2); margin-right: 4px; }
+.cw-facts tfoot td { font-family: var(--font-mono); font-weight: 640; } .cw-facts tfoot td:first-child { font-family: var(--font-sans); }
+.cw-find { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; font-weight: 400; }
+.cw-find input { font: inherit; font-size: 13px; line-height: 17px; min-width: 0; width: 100%; color: var(--ink); background: var(--ground-sunk); border: 1px solid var(--edge); border-radius: 3px; padding: 0 6px; }
+body.lab .cw-foot { margin: 6px 0 0; font-size: 12.5px; line-height: 16px; color: var(--ink-muted); }
+/* one part, cut into its tokens */
+body.lab .cw-tokens { margin: 0; font-family: var(--font-mono); font-size: 13.5px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow-y: auto; }
+.cw-tokens span { border-radius: 2px; background: color-mix(in srgb, var(--s1) 22%, transparent); }
+.cw-tokens span:nth-child(even) { background: color-mix(in srgb, var(--s4) 26%, transparent); }
+.cw-chart { flex: 1; height: auto; min-height: 520px; }
+.cw-bill { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 17px; }
+.cw-billbox { max-height: 262px; overflow-y: auto; }
+.cw-bill th { font-size: 12px; line-height: 16px; font-weight: 640; color: var(--ink-muted); text-align: right; padding: 0 8px 3px; }
+.cw-bill td { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; padding: 1px 8px; border-top: 1px solid var(--line); }
+.cw-bill tr.is-hl td { background: var(--gilt-wash); }
+.cw-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.cw-say .q-btn { padding: 5px 11px; font-size: 13px; }
+.lab-side textarea.lab-input { resize: vertical; min-height: 58px; }
+@media (max-width: 640px) {
+  .lab-row.cw-cols { display: flex; flex-direction: column; }          /* what is still inside first, then the parts, then the story */
+  .cw-left, .cw-right { display: contents; }
+  #card { order: -1; }
+  .cw-fit { padding: 10px var(--space-3); }
+  .cw-tracks { grid-template-columns: 74px minmax(0, 1fr) 46px; gap: 7px 8px; font-size: 12.5px; }
+  .cw-list { flex: none; min-height: 0; max-height: none; }
+  .cw-row { grid-template-columns: 5px 73px minmax(0, 1fr) 12px 26px 34px; gap: 0 6px; font-size: 12.5px; }
+  .cw-chart { flex: none; min-height: 340px; }
+  .cw-facts th, .cw-facts td { padding-left: 3px; padding-right: 3px; }
+  .cw-facts th:nth-child(2) { width: 0; padding: 0; font-size: 0; } .cw-facts tbody td:nth-child(2):not([data-v]) { padding: 0; font-size: 0; } .cw-facts th:nth-child(n + 3) { width: 62px; font-size: 10.5px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="The context window" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">A language model keeps nothing between two answers. Each time it is sent everything again: its instructions, the whole talk so far, what was looked up, the question. And there is an upper limit, the <b>context window</b>. When the talk outgrows it, somebody has to decide what to leave out.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="cw-bar"><div id="view"></div><div class="cw-ways" id="ways"></div></div>
+    <div class="cw-fit" id="fit"><div class="cw-tracks" id="tracks"></div><div class="cw-edge" id="edge"></div><div class="cw-key" id="key"></div></div>
+    <div class="lab-row cw-cols">
+      <div class="cw-left"><div class="cw-list" id="list" role="group" aria-label="the parts, in the order they are written"></div><div class="lab-plot cw-chart" id="chart" hidden></div></div>
+      <div class="cw-right"><div id="card"></div><div id="story"></div></div>
+    </div>
+    <p class="lab-hint" id="hint"></p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>What is counted here</h2>
+    <p>No language model runs on this page. It asks one thing only: are the words that hold the answer still in the text that would be sent? What is not in it, the model never sees, so it cannot take the answer from there. That much is certain.</p>
+    <p>The other half is not measured here: whether a model finds and uses what is in the window. Models can overlook things in a long text, and how often depends on the model. So “still there” means possible, not answered.</p>
+  </div>
+  <div>
+    <h2>Tokens</h2>
+    <p>Windows are measured in <b>tokens</b>, the pieces of words a model reads. The ones here come from the <a href="tokenizer.html">tokenizer</a> of this section. It learned from the <span data-fill="notes">54</span> notes and the handbook, <span data-fill="merges">1,008</span> merges in all. One that has read more usually needs fewer tokens for the same text.</p>
+    <p>Real windows are far larger than the ones on this page: from about a thousand tokens in GPT-2 to hundreds of thousands today. Real talks, files and search results grow with them, and the same choices come back.</p>
+  </div>
+  <div>
+    <h2>What real programs do</h2>
+    <p>The passages come from a <a href="bm25.html">search</a> through the handbook, once for each question, as in a <a href="rag.html">RAG pipeline</a>. They are not kept for the next question. The short form of a turn is a plain rule here, its first sentence. Many programs let a model write the summary. That is usually better, and it can leave out the wrong thing too.</p>
+    <p>Other programs save facts such as a name in a list of their own, and write them into every window. And since each request repeats the beginning of the last one, a server can keep what it worked out for it: the <a href="kv-cache.html">key-value cache</a>.</p>
+  </div>
+</section>
+
+<script type="module" src="js/context-window.js"></script>
+</body>
+</html>
