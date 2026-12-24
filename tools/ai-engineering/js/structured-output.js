@@ -4,7 +4,7 @@
 import { Transport, ui, rng, esc } from '../../../lab/lab.js';
 import { ORDERS, manyOrders, learner, wordsOf } from './orders.js';
 import { LONG, dictionary, noBook, jsonBook, formBook, writer, spellOut, receive, asOrdered, breaksAt } from './form.js';
-import { askBox, stageCard, storyCard, experiments, make, f3, plural, names, fillIn } from './aie.js';
+import { askBox, stageCard, storyCard, experiments, wordKeys, make, f3, plural, names, fillIn } from './aie.js';
 
 const RUNS = 200, ROWS = 8, PUSHED = 0.1, MAXFIELDS = 7;
 // what the customers want was written down by hand; null: the customer did not say
@@ -144,10 +144,11 @@ function drawList(at, picked) {
 /* ---------- the text, the verdict, the place in the rule book ---------- */
 paper.body.innerHTML = '<div class="so-text"></div><div class="so-says"></div><div class="so-book"></div>'; const [textBox, says, bookBox] = paper.body.children;
 textBox.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; story.hush(); transport.pause(); S.look = S.look === i ? null : i; show(); });
+wordKeys(textBox, 'the pieces of the text', 'button');                              // one tab stop, not one for every piece
 const wrongAt = () => (S.breaks.json ? S.breaks.json.i : S.breaks.form ? S.breaks.form.i : -1);
 function drawText(at) {
   const n = S.walk ?? S.out.ids.length, bad = wrongAt(); paper.title(S.walk === null ? `text ${S.run + 1} of ${RUNS}` : `text ${S.run + 1}, piece by piece`);
-  const html = S.out.ids.slice(0, n).map((id, i) => { const t = S.texts[i], end = id === D.end, lead = t.startsWith(' ') ? ' ' : '', st = S.out.steps[i]; return `${lead}<button type="button" data-i="${i}" title="${end ? 'the end of the text' : 'see the guesses it was picked from'}" class="${i === bad ? 'is-wrong ' : ''}${S.rules !== 'none' && st.kept < PUSHED ? 'is-pushed ' : ''}${i === at ? 'is-at' : ''}">${end ? '<small>&thinsp;end&thinsp;</small>' : esc(t.slice(lead.length))}</button>`; }).join('');
+  const html = S.out.ids.slice(0, n).map((id, i) => { const t = S.texts[i], end = id === D.end, lead = t.startsWith(' ') ? ' ' : '', st = S.out.steps[i]; return `${lead}<button type="button" tabindex="-1" data-i="${i}" title="${end ? 'the end of the text' : 'see the guesses it was picked from'}" class="${i === bad ? 'is-wrong ' : ''}${S.rules !== 'none' && st.kept < PUSHED ? 'is-pushed ' : ''}${i === at ? 'is-at' : ''}">${end ? '<small>&thinsp;end&thinsp;</small>' : esc(t.slice(lead.length))}</button>`; }).join('');
   put(textBox, html || '<small>Nothing is written yet.</small>');
   const done = S.walk === null, c = customer(), r = S.got, line = (state, words) => `<span class="${state === null ? 'is-open' : state ? 'is-yes' : 'is-no'}">${state === null ? '' : `<i>${state ? '✓' : '✗'}</i>`}${words}</span>`;
   put(says, !done ? line(null, 'The till waits for the end of the text.') : [line(r.read, r.read ? 'can be read' : 'cannot be read'), line(r.fits, r.fits ? 'has the form' : r.read ? esc(r.wrong) : 'no record'), !c ? line(null, 'right? only you can tell') : line(r.fits && asOrdered(S.form, r.value, c.want), r.fits && !asOrdered(S.form, r.value, c.want) ? 'not what was ordered' : r.fits ? 'what was ordered' : 'nothing to sell')].join(''));
