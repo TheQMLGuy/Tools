@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speculative decoding &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A small, quick language model guesses a few words ahead and a large, slow one checks them all in one run. Watch guesses stay or go by the real rule, see that the text keeps exactly the same chances, and find out when guessing stops paying.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* two columns that fill the first screen: the list over the curve, the text over the story */
+.lab-row.dc-cols { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; }
+.dc-cols > div { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.dc-cols #story { flex: 1 1 auto; }
+.dc-cols #curve { flex: 1 1 auto; height: auto; min-height: 204px; }
+button.aie-chip { font: inherit; font-weight: 640; cursor: pointer; background: none; }
+button.aie-chip:hover { border-color: var(--gilt); }
+/* the list: what each model gives the next word */
+.sp-heads, .sp-row { display: grid; grid-template-columns: minmax(74px, 27%) minmax(0, 1fr) 50px 50px; gap: 8px; align-items: center; width: 100%; padding: 0 6px; }
+.sp-heads { font-size: 11.5px; line-height: 15px; color: var(--ink-muted); font-weight: 600; text-align: right; margin-bottom: 2px; }
+.sp-row { height: 26px; border-radius: var(--radius-1); }
+.sp-row em { font-style: normal; font-size: 13.5px; line-height: 17px; font-weight: 640; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-row u { position: relative; height: 16px; text-decoration: none; }
+.sp-row u i { position: absolute; left: 0; border-radius: 2px; height: 7px; }
+.sp-row u .is-small { top: 0; background: var(--s2); }
+.sp-row u .is-large { bottom: 0; background: var(--s1); }
+.sp-row s { text-decoration: none; font: 600 12.5px/16px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sp-row.is-guess { background: color-mix(in srgb, var(--s1) 18%, transparent); box-shadow: inset 0 0 0 1.5px var(--s1); }
+.sp-row.is-no { box-shadow: inset 0 0 0 1.5px var(--s8); }
+.sp-row.is-no em { text-decoration: line-through; }
+.sp-row.is-add { background: var(--gilt-wash); box-shadow: inset 0 0 0 1.5px var(--gilt); }
+body.lab .sp-foot { margin-top: 5px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+/* the text with its history */
+.sp-panel { display: flex; flex-direction: column; height: 262px; }
+#panel .lab-seg button { padding: 2px 9px; font-size: 12.5px; }
+#panel .aie-card-head { flex-wrap: wrap; }
+.sp-key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; line-height: 18px; color: var(--ink-muted); margin-bottom: 5px; }
+.sp-text { flex: 1; overflow-y: auto; font-family: var(--font-serif); font-size: 16px; line-height: 27px; color: var(--ink); }
+.sp-text u, .sp-key u { text-decoration: none; border-radius: 3px; padding: 1px 3px; margin: 0 -1px; }
+.sp-text [data-e] { cursor: pointer; }
+.sp-text .is-given { color: var(--ink-muted); }
+.is-kept { background: color-mix(in srgb, var(--s1) 34%, transparent); }
+.is-own { background: color-mix(in srgb, var(--gilt) 42%, transparent); }
+.sp-text .is-gone, .sp-key .is-gone { text-decoration: line-through; color: var(--ink-muted); background: color-mix(in srgb, var(--s8) 22%, transparent); }
+.sp-text .is-wait { color: var(--ink-muted); box-shadow: inset 0 0 0 1px var(--ink-faint); }
+.sp-text .is-on { outline: 2px solid var(--gilt); }
+.sp-race { flex: none; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 5px 0; align-items: center; font-size: 12.5px; line-height: 17px; }
+.sp-race b { font-weight: 640; }
+.sp-race div { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.sp-race i { flex: 0 0 auto; height: 17px; background-repeat: repeat-x; }
+.sp-race span { font: 640 12.5px/17px var(--font-mono); font-variant-numeric: tabular-nums; }
+body.lab .sp-race p { grid-column: 2; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+/* the same chances? the next two words, alone and together */
+.sp-heads.is-texts, .sp-row.is-text { grid-template-columns: minmax(96px, 27%) minmax(0, 1fr) 76px 62px; }
+.sp-heads.is-texts span:first-child { text-align: left; }
+.sp-row.is-text { height: 24px; }
+.sp-row .is-exact { height: 14px; top: 1px; border: 1.5px solid var(--ink-muted); }
+.sp-row .is-seen { height: 6px; top: 5px; background: var(--s1); }
+.sp-row .is-tick { height: 16px; top: 0; width: 3px; margin-left: -1.5px; background: var(--s2); }
+.sp-tick { display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: var(--s2); vertical-align: -1px; margin: 0 2px; }
+/* a draw: the parts end to end, and where the number fell */
+.dc-strip { position: relative; display: flex; height: 22px; margin: 6px 0 9px; }
+.dc-strip i { display: block; height: 100%; min-width: 0; overflow: hidden; border-radius: 2px; background: var(--ground-sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 600 12px/22px var(--font-sans); text-align: center; white-space: nowrap; }
+.dc-strip i.is-hit { background: var(--gilt); color: var(--on-gilt); }
+.dc-strip b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; box-shadow: 0 0 0 1px var(--ground-raised); }
+@media (max-width: 640px) {
+  .lab-row.dc-cols { grid-template-columns: minmax(0, 1fr); }
+  .dc-cols > div:not(.lab-card) { display: contents; }
+  .dc-cols #panel { order: 1; }
+  .dc-cols > .lab-card { order: 2; }
+  .dc-cols #story { order: 3; }
+  .dc-cols #list { order: 4; }
+  .dc-cols #curve { order: 5; height: 270px; flex: none; }
+  .sp-panel { height: auto; }
+  .sp-text { min-height: 150px; }
+  #story .lab-math { font-size: 11px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Speculative decoding" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">A large language model is slow because it must run once for every word. But many words are easy. So a <b>small, quick model</b> guesses a few words ahead, and the large one checks them all in a single run. What it agrees with comes for free, and the text is as good as if the large model had written alone.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="lab-row dc-cols">
+      <div>
+        <div class="aie-cell" id="list"></div>
+        <div class="lab-plot" id="curve"></div>
+      </div>
+      <div>
+        <div class="aie-cell" id="panel"></div>
+        <div id="story"></div>
+      </div>
+    </div>
+    <p class="lab-hint">Press a coloured word in the text to see how it was decided. Press the curve to guess more or fewer words ahead.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Why one run can check many words</h2>
+    <p>To write a word, a large model has to wait for the word before it. To <b>check</b> words that are already there it need not wait: it reads them all side by side, and gives its chances for the next word at every place at once. On a graphics card, reading a few words more takes hardly longer than reading one. The waiting is what costs the time.</p>
+    <p>Here both models are the <a href="language-model.html">counting model</a>, trained on the same story of <span data-fill="read">835</span> words. The large one looks back three words, the small one fewer. So they really agree and disagree. How much time a guess takes is not measured here: you set it.</p>
+  </div>
+  <div>
+    <h2>The rule, and why nothing is lost</h2>
+    <p>A guess that the large model likes at least as much as the small one always stays. If it likes the guess only half as much, it stays half of the time. So a word comes in as a guess with the <b>lower</b> of its two chances. What is missing up to the large model&rsquo;s own chance is put in after a refusal, drawn from what is left over.</p>
+    <p>Added up, every word has exactly the chance the large model alone would give it, with any small model, good or bad. A bad one costs time and never quality. If a program always takes the likeliest word instead of <a href="decoding.html">drawing</a>, the rule is simpler still: a guess stays if it is the large model&rsquo;s first choice.</p>
+  </div>
+  <div>
+    <h2>When it pays</h2>
+    <p>Two things decide: how often the models agree, and how cheap a guess is. With the small model that looks back one word and four guesses, a run brings <span data-fill="some">2.4</span> words here on average instead of one. More guesses bring less and less, for the first refusal throws away all that stand behind it.</p>
+    <p>Real programs use a smaller model of the same family, or let the large one learn to make its own quick guesses. The gain is large for text that is easy to foresee, such as code or a table, and small for a poem. When many people use the machine at once, the runs are busy anyway, and guesses that are thrown away take time from others.</p>
+  </div>
+</section>
+
+<script type="module" src="js/speculative-decoding.js"></script>
+</body>
+</html>
