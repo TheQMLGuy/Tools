@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid search &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Ask one question of two searches, one by words and one by meaning. See each miss what the other finds, join their rankings by place, and let a second look put the best few in order.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* the question, with the prepared ones in a list beside it; its words are buttons */
+.hy-ask.aie-ask { grid-template-columns: auto minmax(0, 1fr) 210px; }
+button.aie-chip { font: 640 13px/18px var(--font-sans); cursor: pointer; }
+button.aie-chip:hover, button.aie-chip[aria-pressed="true"] { border-color: var(--gilt); background: var(--gilt-wash); }
+/* the two searches at the sides, the joined list between them, and a line from every place to where it went */
+.aie-card.hy-three { display: grid; grid-template-columns: minmax(0, 10fr) 46px minmax(0, 13fr) 46px minmax(0, 10fr); grid-template-areas: 'w l j r m'; }
+.hy-j { position: relative; }
+.hy-j > .q-btn { position: absolute; top: 0; right: 0; padding: 2px 10px; font-size: 12.5px; box-shadow: var(--extrude-1); }
+.hy-w { grid-area: w; } .hy-l { grid-area: l; } .hy-j { grid-area: j; } .hy-r { grid-area: r; } .hy-m { grid-area: m; }
+.hy-three > div { min-width: 0; }
+.hy-head { height: 40px; font-size: 14px; line-height: 18px; font-weight: 700; }
+.hy-head i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 2px; background: var(--c); }
+.hy-head span { font-family: var(--font-mono); font-size: 12px; font-weight: 560; color: var(--ink-muted); }
+.hy-head small { display: block; font-size: 12.5px; line-height: 17px; font-weight: 560; color: var(--ink-muted); }
+.hy-head small b, .hy-three .is-right em::before { color: var(--state-ok); font-weight: 800; }
+.hy-three .is-right em::before { content: '✓ '; }
+.hy-three svg { display: block; width: 100%; margin-top: 40px; overflow: visible; }
+.hy-three path { fill: none; vector-effect: non-scaling-stroke; }
+.hy-three .aie-row { height: 25px; grid-template-columns: 14px minmax(0, 1fr) auto; grid-template-rows: 17px 4px; gap: 1px 7px; align-content: center; }
+.hy-three .aie-row u { grid-column: 2 / -1; grid-row: 2; height: 4px; gap: 1px; }
+.hy-three .aie-row s { grid-column: 3; grid-row: 1; }
+.hy-three .aie-row.is-cut { opacity: 0.42; }
+/* the open note, and what each search sees in it; or one word, and what the search by meaning has read about it */
+.hy-sees { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 3px 18px; margin-top: 10px; font-size: 13px; line-height: 18px; }
+.hy-sees > * { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.hy-sees > .is-head { font-family: var(--font-sans); font-size: 12px; color: var(--ink-muted); }
+.hy-sees > .is-name { font-family: var(--font-sans); font-weight: 640; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hy-sees > .is-sum { font-weight: 720; border-top: 1px solid var(--line); padding-top: 3px; }
+#note { grid-template-columns: minmax(0, 1fr); }
+#note [hidden] { display: none; }
+.hy-near { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.hy-read { font-family: var(--font-serif); font-size: 15px; line-height: 23px; white-space: pre-line; }
+.hy-read b { color: var(--gilt-ink); font-weight: 700; }
+body.lab .hy-say { font-size: 13px; line-height: 18px; color: var(--ink-muted); margin-bottom: 8px; }
+.lab-side .lab-table td, .lab-side .lab-table th { padding-left: 8px; padding-right: 8px; }
+@media (max-width: 640px) {
+  .hy-ask.aie-ask { grid-template-columns: minmax(0, 1fr); }
+  .aie-card.hy-three { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'w m' 'j j'; gap: 14px 12px; }
+  .hy-l, .hy-r { display: none; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Hybrid search" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">A search <b>by words</b> finds notes that use your words. A search <b>by meaning</b> finds notes that say the same thing in others. Each misses what the other finds, so many systems run both and join the two lists. That is <b>hybrid search</b>.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div id="three"></div>
+    <div class="lab-row aie-pair">
+      <div class="aie-cell" id="note"></div>
+      <div id="story"></div>
+    </div>
+    <p class="lab-hint">Press a word of the question to see what the search by meaning has read about it. Press a note to see why it stands where it stands.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>What each one cannot see</h2>
+    <p>The search by words is <a href="bm25.html">BM25</a>. To it, "plane" and "aeroplane" have nothing in common. The search by meaning gives every word a direction, as in <a href="word-embeddings.html">word embeddings</a>: words used in the same company point the same way. It learned them here, in your browser, from <span data-fill="lines">some</span> everyday sentences written for this page, and never saw the notes. A word it has not read twice has no direction at all, so to it the name Cristofori is a blank.</p>
+    <p>"In the same company" is not "the same". <span data-fill="company">Words that stand together end up near each other too.</span> Real systems learn from vastly more text, but rare names, part numbers and error codes stay a weak spot.</p>
+  </div>
+  <div>
+    <h2>Why places and not scores</h2>
+    <p>The two scores are in different units, so adding them lets the larger one decide. Places can be compared. <b>Reciprocal rank fusion</b> gives a note 1 ÷ (k + place) from each list it is on and adds the two up. The usual k is 60, from the paper that proposed it in 2009. The larger k is, the less a first place is worth beside a fifth, and the more it counts to be on both lists.</p>
+    <p>Joining does not find the best order. It finds a list that rarely misses. Of the thirty questions here, the right note is among the first five for <span data-fill="w5">fewer</span> by words, <span data-fill="m5">fewer</span> by meaning and <b data-fill="j5">more</b> joined. But it comes <i>first</i> for <span data-fill="j1">some</span> joined, and <span data-fill="m1">some</span> by meaning alone. That both searches are wrong and the joined list right, as in the question this page opens with, happened once in <span data-fill="tried">many</span> questions tried.</p>
+  </div>
+  <div>
+    <h2>The second look</h2>
+    <p>Both searches score a note without reading it beside the question. A second look does, and is too slow for every note, so it gets only the few that were found. It is called <b>reranking</b>. Real systems use a trained language model for it, often a <b>cross-encoder</b>.</p>
+    <p>There is no such model in this page. The rule here takes each sentence of a note, with the title in front, and asks how much of the question that one sentence covers: 1 for the same word, the likeness for a word whose likeness is <span data-fill="near">high</span> or more, 0 otherwise. The best sentence counts. The order of the words does not, so "dog bites man" and "man bites dog" are the same to it.</p>
+    <p>Its settings were chosen by trying them on these thirty questions, which flatters its result. Judge a search on questions you did not tune it with.</p>
+  </div>
+</section>
+
+<script type="module" src="js/hybrid-search.js"></script>
+</body>
+</html>
