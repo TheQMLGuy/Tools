@@ -1,0 +1,25 @@
+/* The coordinate-geometry pages: a few things the kit does not have. Loaded after lab.css. */
+
+/* read-outs hold points like (−3.317, 2), so they get a smaller face and wider cells */
+.cg .lab-read { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+.cg .lab-read dd { font-size: 14.5px; line-height: 19px; }
+.cg .lab-read dd.is-gilt { color: var(--gilt-ink); }
+.cg .lab-read div[hidden], .cg .lab-field[hidden] { display: none; }
+
+/* the message under the equation box */
+.cg-msg { font-size: 13px; line-height: 18px; color: var(--ink); background: var(--ground-sunk); border-left: 3px solid var(--s8); border-radius: var(--radius-1); padding: 6px 10px; }
+.cg-msg[hidden] { display: none; }
+
+/* the equation, written in each form */
+.cg-forms { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.cg-forms div { min-width: 0; }
+.cg-forms dt { font-size: 12px; line-height: 14px; font-weight: 700; letter-spacing: 0.02em; color: var(--ink-muted); }
+.cg-forms dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 13.5px; line-height: 19px; color: var(--ink); overflow-wrap: anywhere; }
+
+/* the story's arithmetic can be wide: wrap it rather than push the page sideways */
+.cg .lab-math { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cg .lab-lede { font-size: 17px; }
+.cg .lab-hint { font-size: 13.5px; }
+
+/* labels here name points and formulas, so they keep their case */
+.cg .lab-read dt { text-transform: none; letter-spacing: 0.02em; font-size: 12px; }

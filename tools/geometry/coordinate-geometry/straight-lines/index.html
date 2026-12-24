@@ -1,286 +1,47 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Straight lines &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Line equations, pairs of lines, triangle centres and families of lines: drag the points and watch slopes, intercepts, meeting points, angles and the four centres of a triangle work out.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Straight Lines Analyzer - Coordinate Geometry</title>
-    <meta name="description"
-        content="Interactive straight line analysis: multiple forms, two-line operations, triangle centers.">
-    <link rel="stylesheet" href="../conic-shared.css">
-    <style>
-        .mode-selector { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-
-        .mode-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); font-size: 0.75rem; color: var(--text-secondary); cursor: pointer; }
-
-        .mode-btn:hover { border-color: var(--accent-primary); }
-
-        .mode-btn.active { background: var(--accent-gradient); color: var(--ink); border-color: transparent; }
-
-        .line-list { margin-top: 12px; }
-
-        .line-entry { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-secondary); border-radius: var(--radius-2); margin-bottom: 6px; }
-
-        .line-color { width: 12px; height: 12px; border-radius: 50%; }
-
-        .line-eq { flex: 1; font-family: var(--font-mono); font-size: 0.8rem; }
-
-        .line-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; }
-
-        .line-remove:hover { color: var(--ink); }
-
-        .two-line-result { background: var(--gilt-wash); border: 1px solid color-mix(in srgb, var(--gilt-ink) 30%, transparent); border-radius: var(--radius-2); padding: 12px; margin-top: 12px; }
-
-        .two-line-result h4 { font-size: 0.75rem; color: var(--accent-primary); margin-bottom: 8px; }
-
-        .triangle-mode .vertex-input { display: flex; gap: 8px; margin-bottom: 8px; }
-
-        .triangle-mode label { font-size: 0.75rem; color: var(--text-secondary); }
-
-        .triangle-mode input { width: 60px; }
-
-        .center-badge { display: inline-block; padding: 3px 8px; border-radius: var(--radius-1); font-size: 0.7rem; font-weight: 500; margin: 2px; }
-
-        .center-badge.centroid { background: var(--gilt-wash); color: var(--gilt-ink); }
-
-        .center-badge.incentre { background: var(--gilt-wash); color: var(--gilt-ink); }
-
-        .center-badge.circumcentre { background: var(--gilt-wash); color: var(--gilt-ink); }
-
-        .center-badge.orthocentre { background: var(--ink-wash); color: var(--ink); }
-
-        .family-slider { margin: 12px 0; }
-
-        .family-slider label { font-size: 0.75rem; color: var(--text-secondary); display: block; margin-bottom: 4px; }
-
-        .family-slider input[type="range"] { width: 100%; }
-
-        .family-slider .k-value { font-family: var(--font-mono); color: var(--accent-primary); }
-    </style>
-<link rel="stylesheet" href="../../../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../../../lab/lab.css">
+<link rel="stylesheet" href="../conic-page.css">
+<script src="/codex/codex.js"></script>
 </head>
+<body class="lab cg" data-lab-title="Straight lines" data-lab-section="The math underneath" data-lab-section-id="math" data-lab-home="../../../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <!-- Landing Page -->
-    <div id="landing" class="landing">
-        <header class="landing-header">
-            <div class="logo"><span class="logo-icon">📏</span><span class="logo-text">Coordinate Geometry</span></div>
-        </header>
-        <main class="landing-main">
-            <h1 class="landing-title"><span class="gradient-text">Straight Lines Analyzer</span></h1>
-            <p class="landing-subtitle">Explore line equations, two-line operations, triangle centers, and more</p>
+<p class="lab-lede">A <b>straight line</b> is the path whose slope never changes. Drag two points to make one, add a second and find where they meet, then build a triangle's four centres.</p>
 
-            <div class="custom-input-section">
-                <h3>📝 Enter Line Equation</h3>
-                <div class="input-row">
-                    <input type="text" id="customEquation" class="equation-input"
-                        placeholder="y = 2x + 3, x/4 + y/3 = 1, 2x + 3y - 6 = 0">
-                    <button id="analyzeBtn" class="btn btn-primary">Add Line →</button>
-                </div>
-            </div>
+<main class="lab-main is-wide-side">
+  <section class="lab-stage">
+    <div class="lab-plot" id="plot"></div>
+    <p class="lab-hint">Drag the coloured points. Pick what to look at on the right; press step to walk along the line, build the centres one by one, or add the next line of a family.</p>
+    <div id="story"></div>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
 
-            <h3 style="margin: 28px 0 14px; color: var(--text-secondary); font-size: 0.95rem;">Quick Presets:</h3>
-            <div class="preset-grid" id="presetGrid"></div>
+<section class="lab-notes">
+  <div>
+    <h2>One line, many equations</h2>
+    <p>The <b>slope</b> m is rise over run between any two of the line's points. y = mx + c reads off the slope and where it crosses the y-axis; Ax + By + C = 0, the <b>general form</b>, also covers vertical lines, which have no slope; x/a + y/b = 1 shows both intercepts; x cos α + y sin α = p gives the distance p from the origin.</p>
+  </div>
+  <div>
+    <h2>Two lines</h2>
+    <p>They meet where both equations hold, found by solving them together. If A₁B₂ − A₂B₁ = 0 they are parallel and never meet. The angle between them comes from tan θ = |(m₁ − m₂)/(1 + m₁m₂)|; when m₁m₂ = −1 they are at right angles. Adding λ times one equation to the other gives every line through their meeting point: a <b>family</b>.</p>
+  </div>
+  <div>
+    <h2>Four centres of a triangle</h2>
+    <p>Medians meet at the <b>centroid</b>, perpendicular bisectors at the <b>circumcentre</b>, angle bisectors at the <b>incentre</b>, altitudes at the <b>orthocentre</b>. Euler found that the centroid, circumcentre and orthocentre always lie on one line, with the centroid a third of the way along.</p>
+  </div>
+</section>
 
-            <div style="margin-top: 24px;">
-                <button id="startTriangle" class="btn btn-ghost">🔺 Triangle Mode</button>
-                <button id="startTwoLines" class="btn btn-ghost">⚔️ Two-Line Analysis</button>
-            </div>
-        </main>
-    </div>
-
-    <!-- Main Application -->
-    <div id="app" class="app-container hidden">
-        <aside class="left-panel">
-            <!-- Mode Selection -->
-            <div class="panel">
-                <div class="panel-header compact">
-                    <h2>Mode</h2>
-                    <button class="btn btn-ghost btn-xs" id="backToLanding">← Back</button>
-                </div>
-                <div class="panel-body">
-                    <div class="mode-selector">
-                        <button class="mode-btn active" data-mode="lines">Lines</button>
-                        <button class="mode-btn" data-mode="two-line">Two Lines</button>
-                        <button class="mode-btn" data-mode="triangle">Triangle</button>
-                        <button class="mode-btn" data-mode="family">Family</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Lines Mode -->
-            <div class="panel mode-panel" id="linesMode">
-                <div class="panel-header compact">
-                    <h2>Add Lines</h2>
-                </div>
-                <div class="panel-body">
-                    <div class="control-group">
-                        <label>Equation Form</label>
-                        <select id="lineForm">
-                            <option value="slope-intercept">y = mx + c</option>
-                            <option value="point-slope">Point-Slope</option>
-                            <option value="two-point">Two Points</option>
-                            <option value="intercept">x/a + y/b = 1</option>
-                            <option value="normal">Normal Form</option>
-                            <option value="general">Ax + By + C = 0</option>
-                        </select>
-                    </div>
-
-                    <div id="formInputs">
-                        <!-- Slope-intercept (default) -->
-                        <div class="form-slope-intercept">
-                            <div class="control-group">
-                                <label>Slope (m)</label>
-                                <input type="number" id="inputM" value="1" step="0.1">
-                            </div>
-                            <div class="control-group">
-                                <label>Y-Intercept (c)</label>
-                                <input type="number" id="inputC" value="0" step="0.5">
-                            </div>
-                        </div>
-                    </div>
-
-                    <button id="addLineBtn" class="btn btn-primary btn-sm" style="width: 100%;">Add Line</button>
-
-                    <div class="line-list" id="lineList"></div>
-                </div>
-            </div>
-
-            <!-- Two-Line Mode -->
-            <div class="panel mode-panel hidden" id="twoLineMode">
-                <div class="panel-header compact">
-                    <h2>Two-Line Analysis</h2>
-                </div>
-                <div class="panel-body">
-                    <div class="control-group">
-                        <label>Line 1</label>
-                        <input type="text" id="line1Input" value="y = 2x + 1" class="equation-input"
-                            style="font-size: 0.85rem;">
-                    </div>
-                    <div class="control-group">
-                        <label>Line 2</label>
-                        <input type="text" id="line2Input" value="y = -x + 4" class="equation-input"
-                            style="font-size: 0.85rem;">
-                    </div>
-                    <button id="analyzeTwo" class="btn btn-primary btn-sm" style="width: 100%;">Analyze</button>
-
-                    <div class="two-line-result" id="twoLineResult"></div>
-                </div>
-            </div>
-
-            <!-- Triangle Mode -->
-            <div class="panel mode-panel hidden" id="triangleMode">
-                <div class="panel-header compact">
-                    <h2>Triangle Centers</h2>
-                </div>
-                <div class="panel-body triangle-mode">
-                    <div class="vertex-input">
-                        <label>A:</label>
-                        <input type="number" id="ax" value="0" step="0.5">
-                        <input type="number" id="ay" value="0" step="0.5">
-                    </div>
-                    <div class="vertex-input">
-                        <label>B:</label>
-                        <input type="number" id="bx" value="4" step="0.5">
-                        <input type="number" id="by" value="0" step="0.5">
-                    </div>
-                    <div class="vertex-input">
-                        <label>C:</label>
-                        <input type="number" id="cx" value="2" step="0.5">
-                        <input type="number" id="cy" value="3" step="0.5">
-                    </div>
-                    <button id="calcTriangle" class="btn btn-primary btn-sm" style="width: 100%;">Calculate</button>
-
-                    <div class="control-group" style="margin-top: 12px;">
-                        <label>Show:</label>
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
-                            <label class="checkbox-label"><input type="checkbox" id="showMedians"> Medians</label>
-                            <label class="checkbox-label"><input type="checkbox" id="showAltitudes"> Altitudes</label>
-                            <label class="checkbox-label"><input type="checkbox" id="showBisectors"> Bisectors</label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Family Mode -->
-            <div class="panel mode-panel hidden" id="familyMode">
-                <div class="panel-header compact">
-                    <h2>Family of Lines</h2>
-                </div>
-                <div class="panel-body">
-                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 12px;">
-                        L₁ + λL₂ = 0 (all lines through intersection)
-                    </p>
-                    <div class="control-group">
-                        <label>Line L₁</label>
-                        <input type="text" id="familyL1" value="x + y - 2 = 0" class="equation-input"
-                            style="font-size: 0.85rem;">
-                    </div>
-                    <div class="control-group">
-                        <label>Line L₂</label>
-                        <input type="text" id="familyL2" value="2x - y - 1 = 0" class="equation-input"
-                            style="font-size: 0.85rem;">
-                    </div>
-                    <div class="family-slider">
-                        <label>λ = <span class="k-value" id="lambdaValue">0</span></label>
-                        <input type="range" id="lambdaSlider" min="-5" max="5" step="0.1" value="0">
-                    </div>
-                    <div id="familyLineEq"
-                        style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent-primary);"></div>
-                </div>
-            </div>
-        </aside>
-
-        <main class="main-panel">
-            <div class="panel visualization-panel">
-                <div class="panel-header compact">
-                    <h2>Straight Lines Visualization</h2>
-                    <div class="header-right">
-                        <label class="checkbox-label"><input type="checkbox" id="showGrid" checked> Grid</label>
-                        <label class="checkbox-label"><input type="checkbox" id="showLabels" checked> Labels</label>
-                        <button class="btn btn-xs" id="resetView">↺</button>
-                        <button class="btn btn-xs" id="clearAll">Clear</button>
-                    </div>
-                </div>
-                <div class="panel-body">
-                    <div class="canvas-container">
-                        <canvas id="linesCanvas"></canvas>
-                        <div class="coord-display"><span id="coordDisplay">(0, 0)</span></div>
-                    </div>
-                </div>
-            </div>
-        </main>
-
-        <aside class="right-panel">
-            <!-- Line Properties (hover details) -->
-            <div class="panel properties-panel">
-                <div class="panel-header compact">
-                    <h2>Line Properties</h2>
-                </div>
-                <div class="panel-body" id="lineProperties">
-                    <p class="muted" style="font-size: 0.8rem;">Add a line or hover to see details</p>
-                </div>
-            </div>
-
-            <!-- Triangle Centers (when in triangle mode) -->
-            <div class="panel hidden" id="triangleCentersPanel">
-                <div class="panel-header compact">
-                    <h2>Triangle Centers</h2>
-                </div>
-                <div class="panel-body" id="triangleCenters"></div>
-            </div>
-        </aside>
-    </div>
-
-    <script src="straight-lines-engine.js"></script>
-    <script src="app.js"></script>
+<script src="../conic-core.js"></script>
+<script src="straight-lines-engine.js"></script>
+<script type="module" src="page.js"></script>
 </body>
-
 </html>

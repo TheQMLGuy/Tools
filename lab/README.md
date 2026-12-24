@@ -106,6 +106,8 @@ plot.on('leave', () => plot.tip(null));
 
 Marks: `line`, `abc(a, b, c)` (the line ax + by + c = 0), `path`, `fn(f)`, `dot`, `dots`, `circle`, `rect2`, `arrow`, `text`, `heat(f)`, `regions(classOf)`, `contour(f, level)`. `p.px(x, y)` and `p.world(px, py)` convert. `plot.setView({x, y})` changes the range. `plot.request()` redraws on the next frame.
 
+Two options for crowded or bare plots: `avoid: true` makes every label that has a plate (`bg: true`) step aside from the labels drawn before it and stay inside the frame (for one label: `p.text(x, y, 'P', { avoid: true })`; draw the labels that matter most first). `yTicks: false` hides the numbers on the y axis.
+
 The host element owns the height (`.lab-plot`); the plot creates its canvas inside it. Never put a bare `<canvas>` in the HTML and hope a parent gives it a size.
 
 ### Chart
@@ -123,6 +125,8 @@ One y axis. Two quantities with different scales get two charts.
 `ui.card(parent, title)`, `ui.slider(parent, {label, min, max, step, value, format, onInput, hint, log})`, `ui.seg(parent, {label, options: [[value, text]], value, onChange})`, `ui.select(…)`, `ui.check(…)`, `ui.button(parent, {label, kind: 'act' | 'plain' | 'ghost', onClick})`, `ui.row(parent)`, `ui.readout(parent, [[key, label]])` then `.set(key, text)`, `ui.story(host)` then `.set({step, title, body, math})`, `ui.legend(parent, [[label, colour, 'dot' | 'line' | 'square']])`, `ui.tries(parent, [{title, text, run}])`, `ui.table(parent, columns, rows, {hl})`.
 
 Controls return `{ value, set(v, silent) }`.
+
+Case: button labels in `ui.seg` are shown in lowercase; pass `exact: true` when a label is a symbol or a name (`A²`, `SMO`). Read-out labels are shown in capitals, except those holding a symbol or a single letter (`πr²`, `slope m`), which keep their case by themselves.
 
 Button labels are lowercase verbs: `step`, `run`, `reset`, `new points`. Gold (`act`) is for the one main action.
 
