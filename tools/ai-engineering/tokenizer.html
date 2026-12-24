@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tokenizer &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Train a tokenizer on a text you can edit, one merge at a time, then see how it cuts any sentence into the pieces a language model reads.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* a piece: bare when it is a single letter, tinted in its own colour once it was glued. The pieces of one word stay together */
+.tk-word { display: inline-flex; flex-wrap: wrap; row-gap: 2px; max-width: 100%; margin: 0 7px 5px 0; vertical-align: top; }
+.tk-p { display: inline-block; min-width: 9px; padding: 1px 3px; margin-right: 2px; text-align: center; border-radius: 3px; border: 1px solid var(--line); color: var(--ink); font-family: var(--font-mono); font-size: 14px; line-height: 19px; font-weight: 560; white-space: pre; }
+.tk-p.is-glued { border-color: var(--c); background: color-mix(in srgb, var(--c) 30%, transparent); font-weight: 680; }
+.tk-p.is-hex { font-size: 11px; color: var(--ink-muted); white-space: normal; }
+.tk-p.is-new { background: var(--gilt); border-color: var(--gilt); color: var(--on-gilt); }
+.tk-p.is-next { box-shadow: inset 0 -3px 0 var(--gilt); }
+.tk-p i { font-style: normal; opacity: 0.55; }
+/* the sentence to cut: the line, letters or numbers, and its pieces under it */
+.aie-ask.tk-ask { grid-template-columns: auto minmax(0, 1fr) auto; }
+.tk-ask .aie-chips { display: flex; flex-wrap: wrap; gap: 0; align-content: flex-start; align-items: flex-start; min-height: 29px; max-height: 58px; overflow-y: auto; }
+.tk-ask .tk-word { margin: 0 8px 4px 0; }
+.tk-sum { margin-left: auto; padding: 3px 0; font-weight: 640; color: var(--gilt-ink); }
+/* the text it learns from, and the pieces it has learned */
+.tk-text { height: 180px; overflow-y: auto; }
+.tk-text .tk-word { margin: 0 5px 5px 0; }
+.tk-text .tk-p { font-size: 13px; line-height: 18px; padding: 0 2px; margin-right: 1px; min-width: 8px; }
+.tk-text textarea { height: 172px; min-height: 0; resize: none; font-size: 15px; }
+.tk-list { display: flex; flex-wrap: wrap; gap: 5px 10px; align-content: flex-start; }
+.tk-list > span { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-muted); }
+.tk-list .tk-p { font-size: 13px; line-height: 18px; margin: 0; }
+body.lab .tk-foot { margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.tk-learned { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tk-learned .aie-card { flex: 1; min-height: 236px; max-height: 268px; overflow-y: auto; }
+.tk-learned .lab-plot { flex: 1; height: auto; min-height: 236px; }
+.tk-learned [hidden] { display: none; }
+@media (max-width: 640px) {
+  .aie-ask.tk-ask { grid-template-columns: minmax(0, 1fr); }
+  .tk-ask .aie-chips { max-height: 118px; }
+  .tk-sum { order: -1; margin-left: 0; flex-basis: 100%; }
+  .tk-learned .lab-plot { min-height: 260px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Tokenizer" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">Most language models are shown neither words nor letters. A <b>tokenizer</b> cuts the text into pieces, called <b>tokens</b>, and hands over their numbers. <b>Byte-pair encoding</b> learns which pieces to use from a text: glue the two neighbours that stand together most often, and repeat.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="lab-row aie-pair">
+      <div class="aie-cell" id="pairs"></div>
+      <div class="aie-cell" id="text"></div>
+    </div>
+    <div class="lab-row aie-pair">
+      <div class="tk-learned"><div id="view"></div><div id="learned"></div><div class="lab-plot" id="plot" hidden></div></div>
+      <div id="story"></div>
+    </div>
+    <p class="lab-hint">The dot · is a space; it belongs to the word after it. Type any sentence above, or press edit and give it your own text to learn from.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Why pieces and not words?</h2>
+    <p>A list of whole words is never finished: tomorrow somebody types a new name or a spelling mistake, and the model would have nothing for it. Single letters can write everything, but they make a text long, and the longer the text, the more work for the model.</p>
+    <p>Byte-pair encoding sits in between. It starts from the 256 values a <b>byte</b> can have, so that no text is impossible, and then gives the most common strings a piece of their own. GPT-2 made 50,000 such merges. Frequent words end up as one piece, and the rest are put together from parts.</p>
+  </div>
+  <div>
+    <h2>What it costs, and whom</h2>
+    <p>Hosted models are paid for by the token, and every model can hold only so many at once, so the cut decides the price. A word costs little when the tokenizer saw it often, however long it is, and much when it did not. A typo, capitals, or a language that was scarce in the training text all break into crumbs.</p>
+    <p>In the usual way of storing text, <b>UTF-8</b>, an English letter takes one byte, é takes two and a letter of Hindi three. Before any merge, a Hindi sentence is nearly three pieces for every letter.</p>
+  </div>
+  <div>
+    <h2>What is simplified here</h2>
+    <p>Real tokenizers learn from billions of words, not from one tongue twister, but by these same steps. The text is first cut into words, numbers and marks, and pieces are never glued across that border. When two pairs are seen equally often, the one with the lower numbers goes first; that is the rule of the <b>tokenizers</b> library, and this page makes the same merges in the same order.</p>
+    <p>There are other methods. WordPiece, used by BERT, picks the pair that is most surprising for how common its two halves are. Unigram starts with far too many pieces and throws out the least useful.</p>
+  </div>
+</section>
+
+<script type="module" src="js/tokenizer.js"></script>
+</body>
+</html>
