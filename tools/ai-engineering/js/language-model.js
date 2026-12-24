@@ -5,7 +5,7 @@ import { Plot, Transport, ui, theme, rng, esc } from '../../../lab/lab.js';
 import { LIBRARY } from './library.js';
 import { HARBOUR } from './harbour.js';
 import { OTHER, read, wordsOf, split, learn, lookUp, guesses, drawNext, write, test, copied, spell, isMark, ends } from './ngram.js';
-import { askBox, stageCard, rankList, storyCard, make, f3, plural, times, names, fillIn } from './aie.js';
+import { askBox, stageCard, rankList, storyCard, experiments, make, f3, plural, times, names, fillIn, plotKeys, wordKeys } from './aie.js';
 
 const NOTES = [...LIBRARY.filter((d, i) => i % 6 !== 5), ...LIBRARY.filter((d, i) => i % 6 === 5)].map(d => d.text).join('\n');       // the last note of each topic at the end
 const TEXTS = { harbour: { label: 'a harbour', text: HARBOUR, start: 'The dog' }, notes: { label: '54 notes', text: NOTES, start: 'The sea' } };
@@ -63,9 +63,9 @@ function preset({ text = 'harbour', start = TEXTS[text].start, memory = 1, how =
   Object.assign(S, { text, memory, how, view, exam, seed, editing: false }); textSeg.set(text, true); memSeg.set(memory, true); howSeg.set(how, true); viewSeg.set(view, true); begin(start); touched();
   if (words) S.out = write(K().M, soFar(), words, memory, how, dice); show();
 }
-const tell = (step, title, body, math) => { story.say({ step, title, body, math: math ?? workings() }); requestAnimationFrame(comeBack); };
+const tell = (step, title, body, math) => { story.say({ step, title, body, math: math ?? workings() }); };
 const seen = (...ws) => K().M.after.get(ws.join(' '))?.n ?? 0, blank = r => r.zero;
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Take its memory away', text: 'Let it write without looking at what stands before.', run: () => {
     preset({ memory: 0, words: 30 }); const k = K(), n = S.out.filter(g => g.w === 'the').length;
     tell('no memory', 'The right words in no order', `It knows only how common each word is, and draws ${plural(30, 'word')} as if from a bag. “the” is ${N(k.M.after.get('').next.get('the'))} of the ${N(k.M.words.length)} words in the story, so it wrote it ${times(n)}. Nothing fits, because no word depends on the one before. Press <b>one</b> under “Words it looks back”, then <b>run</b>.`);
@@ -95,9 +95,13 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ text: 'notes', how: 'shorter' }); const k = K(), once = [...k.M.after.get('').next.values()].filter(n => n === 1).length, r = scores()[1].fresh, h = known.harbour ? scores('shorter', known.harbour)[1].fresh : null;
     tell('the 54 notes', `${N(k.M.V)} different words, ${N(once)} of them read once`, `The story of the harbour says few things often. These notes say many things once, and from one meeting there is little to learn. On notes it has not read it hesitates between <b>${between(r.pp)}</b> words${h ? `, on the rest of the harbour story between ${between(h.pp)}` : ''}. That is why large models are given trillions of words.`);
   } },
-]);
+], { state: S, keep: ['text', 'own', 'start', 'out', 'memory', 'how', 'view', 'exam', 'seed', 'word', 'last'], redraw: was => {
+  textSeg.set(S.text, true); memSeg.set(S.memory, true); howSeg.set(S.how, true); viewSeg.set(S.view, true); examSeg.set(S.exam, true); ask.set(S.start, true);
+  dice = rng(S.seed); for (const g of S.out) if (!g.pressed) dice();                     // the next word is drawn with the number that was due
+  S.editing = false; touched(); S.word = was.word; S.last = was.last; show();
+} });
 /* on a phone the buttons that make it write stand under the guesses, not under everything */
-const phone = matchMedia('(max-width: 640px)'), settle = () => { if (phone.matches) document.querySelector('.lm-cols').appendChild(runCard.parentNode); else side.prepend(runCard.parentNode); }; phone.addEventListener('change', settle); settle();
+side.prepend(runCard.parentNode);
 const now = ui.readout(ui.card(side, 'Right now'), [['read', 'words it read'], ['kinds', 'different words'], ['copy', 'longest copy'], ['fresh', 'hesitates, new text']]);
 
 /* ---------- the curve: how unsure it is with each length of memory ---------- */
@@ -118,6 +122,7 @@ const column = at => Math.max(0, Math.min(3, Math.round(at.x)));
 curve.on('move', at => { const m = column(at), s = scores()[m], say = r => (r.pp === Infinity ? `no number: ${plural(blank(r), 'word')} had no chance` : between(r.pp)); curve.tip(`${memo(m)}\nits own text: ${say(s.own)}${K().fresh.length ? `\nnew text: ${say(s.fresh)}` : ''}`, m, at.y); });
 curve.on('leave', () => curve.tip(null)); curve.on('click', at => memSeg.set(column(at)));
 curve.draggable(() => [{ x: S.memory, y: 0.5 * (curve.view.y[0] + curve.view.y[1]) }], { radius: 34, onDrag(pt, i, at) { curve.tip(null); if (column(at) !== S.memory) memSeg.set(column(at)); }, onTap() {} });
+plotKeys(curve, { label: 'the curve: words it looks back', turn: (dx, dy) => { const m = Math.max(0, Math.min(3, S.memory + (dx || dy))); if (m !== S.memory) memSeg.set(m); }, spot: () => [curve.px(S.memory, 0)[0], curve.h / 2, 12], name: () => plural(S.memory, 'word') + ' back' });
 
 /* ---------- writing ---------- */
 function press(g) { S.word = null; story.hush(); transport.pause(); S.out.push({ ...g, pressed: true, L: S.L }); S.last = S.out[S.out.length - 1]; transport.rearm(); show(); }
@@ -138,7 +143,6 @@ function copiedShare() {
 
 /* ---------- drawing the page ---------- */
 /** The experiments stand far down the side: bring the stage, or on a phone the story, back into view. */
-function comeBack() { const r = story.el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollTo({ top: innerWidth > 1020 ? 0 : r.top + scrollY - 70, behavior: 'smooth' }); }
 const put = (el, html) => { if (el.was !== html) { el.was = html; el.innerHTML = html; } };                         // a panel is written only when it changed
 function show() {
   const k = K(), M = k.M, all = soFar(), L = S.L = lookUp(M, all, S.memory, S.how), list = S.list = guesses(M, L), MAX = 7;
@@ -189,6 +193,7 @@ function drawWriters() {
     return `<button type="button" class="lm-writer" data-m="${w.m}" aria-pressed="${w.m === S.memory}" style="--c:${COL(w.m)}"><small>${memo(w.m)} of memory · longest copy ${plural(w.longest, 'word')}</small><span>${html || '…'}${w.stuck ? ' … stuck' : ' …'}</span></button>`; }).join(''));
 }
 panel.addEventListener('click', e => { const w = e.target.closest('.lm-writer'), t = e.target.closest('.lm-exam span'); if (w) memSeg.set(+w.dataset.m); else if (t) lookAt(+t.dataset.i); });
+wordKeys(panel, 'the words of the text it is tested on', '.lm-exam span');
 
 /* ---------- a text read word by word ---------- */
 const GRADE = p => (p === 0 ? 'is-none' : p < 0.02 ? 'is-3' : p < 0.1 ? 'is-2' : p < 0.5 ? 'is-1' : '');

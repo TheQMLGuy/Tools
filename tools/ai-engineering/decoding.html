@@ -59,12 +59,6 @@ body.lab .dc-foot { margin-top: 5px; min-height: 18px; font-size: 13px; line-hei
 .dc-strip i.is-hit { background: var(--gilt); color: var(--on-gilt); }
 .dc-strip b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
 @media (max-width: 640px) {
-  .lab-row.dc-cols { grid-template-columns: minmax(0, 1fr); }
-  .dc-cols > div:not(.lab-card) { display: contents; }
-  .dc-cols > .lab-card { order: 1; }
-  .dc-cols #panel { order: 2; }
-  .dc-cols #story { order: 3; }
-  .dc-cols #curve { order: 4; }
   .dc-cols #curve { height: 260px; flex: none; }
   .dc-legend { top: 24px; right: auto; left: 12px; }
   .dc-panel { height: auto; min-height: 250px; }
@@ -81,14 +75,14 @@ body.lab .dc-foot { margin-top: 5px; min-height: 18px; font-size: 13px; line-hei
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row dc-cols">
-      <div>
-        <div class="aie-cell" id="list"></div>
-        <div class="lab-plot" id="curve"></div>
+    <div class="lab-row dc-cols" data-loose>
+      <div data-loose>
+        <div class="aie-cell" id="list" data-phone="1" data-answer></div>
+        <div class="lab-plot" id="curve" data-phone="4"></div>
       </div>
-      <div>
-        <div class="aie-cell" id="panel"></div>
-        <div id="story"></div>
+      <div data-loose>
+        <div class="aie-cell" id="panel" data-phone="2"></div>
+        <div id="story" data-phone="3"></div>
       </div>
     </div>
     <p class="lab-hint">Press a word in a text to see its list. Press a word in the list to cut off all below it. Drag along the curve to set the temperature.</p>
@@ -104,7 +98,7 @@ body.lab .dc-foot { margin-top: 5px; min-height: 18px; font-size: 13px; line-hei
   </div>
   <div>
     <h2>Why cut at all?</h2>
-    <p>The words at the end of the list are hopeless one by one, but there are many of them. After "<span data-fill="after">the old man</span>" the words outside the first <span data-fill="few">few</span> have <span data-fill="tail">a tenth</span> of the chance together. A text draws again at every word, and one bad draw spoils what comes after, because the model goes on from its own mistake.</p>
+    <p>Picking a word from the chances is called <b>decoding</b>. The words at the end of the list are hopeless one by one, but there are many of them. After "<span data-fill="after">the old man</span>" the words outside the first <span data-fill="few">few</span> have <span data-fill="tail">a tenth</span> of the chance together. A text draws again at every word, and one bad draw spoils what comes after, because the model goes on from its own mistake.</p>
     <p>The chances come from the <a href="language-model.html">small language model</a>, which looks back two words, and less when it must. The lists of a large model are longer, over tens of thousands of <a href="tokenizer.html">pieces</a>, but the picking works just like this.</p>
   </div>
   <div>

@@ -67,13 +67,7 @@ body.lab .sp-race p { grid-column: 2; font-size: 12px; line-height: 16px; color:
 .dc-strip i.is-hit { background: var(--gilt); color: var(--on-gilt); }
 .dc-strip b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; box-shadow: 0 0 0 1px var(--ground-raised); }
 @media (max-width: 640px) {
-  .lab-row.dc-cols { grid-template-columns: minmax(0, 1fr); }
-  .dc-cols > div:not(.lab-card) { display: contents; }
-  .dc-cols #panel { order: 1; }
-  .dc-cols > .lab-card { order: 2; }
-  .dc-cols #story { order: 3; }
-  .dc-cols #list { order: 4; }
-  .dc-cols #curve { order: 5; height: 270px; flex: none; }
+  .dc-cols #curve { height: 270px; flex: none; }
   .sp-panel { height: auto; }
   .sp-text { min-height: 150px; }
   #story .lab-math { font-size: 11px; }
@@ -88,14 +82,14 @@ body.lab .sp-race p { grid-column: 2; font-size: 12px; line-height: 16px; color:
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row dc-cols">
-      <div>
-        <div class="aie-cell" id="list"></div>
-        <div class="lab-plot" id="curve"></div>
+    <div class="lab-row dc-cols" data-loose>
+      <div data-loose>
+        <div class="aie-cell" id="list" data-phone="3"></div>
+        <div class="lab-plot" id="curve" data-phone="4"></div>
       </div>
-      <div>
-        <div class="aie-cell" id="panel"></div>
-        <div id="story"></div>
+      <div data-loose>
+        <div class="aie-cell" id="panel" data-phone="1" data-answer></div>
+        <div id="story" data-phone="2"></div>
       </div>
     </div>
     <p class="lab-hint">Press a coloured word in the text to see how it was decided. Press the curve to guess more or fewer words ahead.</p>

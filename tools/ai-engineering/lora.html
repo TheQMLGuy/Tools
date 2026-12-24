@@ -44,7 +44,6 @@
 #need { height: 120px; margin-top: 5px; }
 @media (max-width: 1020px) { .lo-dials .lab-seg { flex-wrap: wrap; } }
 @media (max-width: 640px) {
-  .lab-row.lo-cols { grid-template-columns: minmax(0, 1fr); }
   .lo-top { padding: 10px var(--space-3); }
   .lo-dials > div { flex-wrap: wrap; gap: 4px 10px; }
   .lo-ways { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; font-size: 12.5px; }
@@ -69,12 +68,12 @@
       <div class="lo-dials"><div id="lesson"><b>teach it</b></div><div id="rank"><b>rank</b></div></div>
       <div class="lo-ways" id="ways"></div>
     </div>
-    <div class="lab-row lo-cols">
-      <div>
-        <div class="aie-plot" id="pic"><div class="lo-bar" id="view"></div><div class="lab-plot" id="letters"></div><div class="lab-plot" id="ranks" hidden></div></div>
-        <p class="lab-hint">Press a pixel to change what is wanted. Press a letter’s name to see it taken apart. Orange dots: pixels that are not yet as wanted.</p>
+    <div class="lab-row lo-cols" data-loose>
+      <div data-loose>
+        <div class="aie-plot" id="pic" data-phone="1" data-answer><div class="lo-bar" id="view"></div><div class="lab-plot" id="letters"></div><div class="lab-plot" id="ranks" hidden></div></div>
+        <p class="lab-hint" data-phone="1">Press a pixel to change what is wanted. Press a letter’s name to see it taken apart. Orange dots: pixels that are not yet as wanted.</p>
       </div>
-      <div><div id="made"></div><div id="story"></div></div>
+      <div data-loose><div id="made" data-phone="2"></div><div id="story" data-phone="3"></div></div>
     </div>
   </section>
   <aside class="lab-side" id="side"></aside>

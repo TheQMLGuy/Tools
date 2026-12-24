@@ -6,7 +6,7 @@ import { HANDBOOK, HANDBOOK_QA } from './library.js';
 import { tokens, singular, level } from './text.js';
 import { asOneText, readText, textOf, cutText, locate, askPieces, gradePieces, printed } from './chunk.js';
 import { cutHTML, pieceHTML, flatText, bareText, put, centre, wordAt, wordRange, wordsIn } from './chunk-view.js';
-import { askBox, stageCard, storyCard, nearestDot, wordColor, make, fillIn, f2, plural, times, names } from './aie.js';
+import { askBox, stageCard, storyCard, experiments, nearestDot, wordColor, make, fillIn, f2, plural, times, names, keyGroup, plotKeys } from './aie.js';
 
 const SHORT = ['membership', 'power tool', 'late fee', 'Saturday', '3D printer', 'how many', 'battery', 'new card', 'who cancels', 'chainsaw'];
 const WAYS = { size: 'every n words', sentence: 'whole sentences', heading: 'at headings', hand: 'by hand' };
@@ -63,10 +63,11 @@ textBody.addEventListener('mouseup', () => {
 });
 textBody.addEventListener('click', e => {
   if (marked) { marked = false; return; }
-  const i = S.editing ? null : wordAt(textBody, e.clientX, e.clientY); if (!i) return;                          // no cut in front of the first word
-  setWay('hand'); if (S.cuts.has(i)) S.cuts.delete(i); else S.cuts.add(i);
-  S.still = true; changed(); S.still = false;
+  const i = S.editing ? null : wordAt(textBody, e.clientX, e.clientY); if (i) cutAt(i);                         // no cut in front of the first word
 });
+function cutAt(i) { setWay('hand'); if (S.cuts.has(i)) S.cuts.delete(i); else S.cuts.add(i); S.still = true; changed(); S.still = false; }
+keyGroup(textBody, { label: 'the words of the handbook, to cut in front of', items: () => (S.editing || !S.doc ? [] : Array.from({ length: Math.max(0, N() - 1) }, (_, i) => i + 1)), rect: i => { const r = wordRange(textBody, i); return r ? r.getClientRects()[0] : null; },
+  name: i => { const w = S.doc.words[i], cut = S.pieces.some(p => p[0] === i); return `${S.text.slice(w.from, w.to)}, ${cut ? 'a piece begins here' : 'no cut here'}`; }, press: cutAt });
 // a gold bar stands where a press would cut
 const bar = make('i', 'ck-bar'); bar.hidden = true;
 textBody.addEventListener('pointermove', e => {
@@ -86,7 +87,7 @@ const tell = (step, title, body) => story.say({ step, title, body, math: working
 /** The mark for another way of cutting this text: { pieces, found, sent, … }. */
 const gradeOf = o => { const pieces = cutText(S.doc, { ...o, overlap: overlapOf(o.size || 0, o.share || 0) }); return { pieces, ...gradePieces(S.doc, pieces, S.qa) }; };
 const holder = () => { const r = S.row, d = r.order.find(o => r.holders.includes(o.id)); return d ? d.id : r.holders[0]; };            // the best placed piece with the whole answer
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Cut an answer in two', text: 'Every 20 words, with no overlap.', run: () => { preset({}); const w = words(); tell('20 words', w.title, w.body); } },
   { title: 'Say the ends twice', text: 'The same size, but a quarter of each piece is repeated in the next.', run: () => {
     preset({ share: 0.25 }); const was = gradeOf({ how: 'size', size: 20 }), now = S.G;
@@ -107,7 +108,9 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ how: 'hand', qi: 5 }); S.sweep ||= sweep(); const b = bestOf(S.sweep);
     tell('your turn', `Find all ${S.G.asked}, and send fewer words`, `One piece for each page finds ${S.G.found} and sends ${S.G.sent.toFixed(0)} words each time. Press words in the handbook to add or remove cuts. The best automatic cut in the picture, ${wayOf(b)}, finds ${b.found} and sends <b>${b.sent.toFixed(0)}</b>.`);
   } },
-]);
+], { state: S, keep: ['text', 'how', 'size', 'share', 'cuts', 'q', 'qi', 'own', 'pick', 'walk'], redraw: was => {
+  S.editing = false; read(); waySeg.set(S.how, true); ask.set(S.q, true); changed(); S.pick = was.pick; S.walk = was.walk; show();
+} });
 const readout = ui.readout(ui.card(side, 'Right now'), [['n', 'pieces'], ['mean', 'words in a piece'], ['found', 'answers found'], ['sent', 'words sent, each time'], ['stored', 'words stored'], ['text', 'words in the text']]);
 
 /* ---------- the picture: what every size finds, and what it costs ---------- */
@@ -144,6 +147,7 @@ const dotAt = p => nearestDot(plot, S.sweep || [], at, p, 14);
 plot.on('move', p => { const d = dotAt(p); if (d) plot.tip(`${wayOf(d)}\nfinds ${d.found} of ${S.G.asked}\nsends ${d.sent.toFixed(1)} words`, ...at(d)); else plot.tip(null); });
 plot.on('leave', () => plot.tip(null));
 plot.on('click', p => { const d = dotAt(p); if (!d) return; plot.tip(null); setWay(d.how); if (d.size) S.size = d.size; changed(); });
+plotKeys(plot, { label: 'every way of cutting: answers found, and words sent', items: () => S.sweep || [], spot: d => plot.px(...at(d)) });
 
 /* ---------- stepping: the ten questions, one at a time ---------- */
 function stepOnce() {

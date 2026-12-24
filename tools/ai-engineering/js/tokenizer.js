@@ -4,7 +4,7 @@
 import { Plot, Transport, ui, theme, esc } from '../../../lab/lab.js';
 import { LIBRARY } from './library.js';
 import { chunks, train, after, pairsAfter, encode, sizes, readable } from './bpe.js';
-import { askBox, stageCard, rankList, storyCard, make, f2, plural, times, names } from './aie.js';
+import { askBox, stageCard, rankList, storyCard, experiments, make, f2, plural, times, names, plotKeys } from './aie.js';
 
 const TEXTS = {
   shore: { label: 'tongue twister', text: 'She sells sea shells by the sea shore. The shells she sells are sea shells for sure. If she sells sea shells by the shore, the shells are from the shore.' },
@@ -60,7 +60,7 @@ function preset({ text = 'notes', q, face = 'letters', view = 'learned' }) {
 }
 const tell = (step, head, body) => story.say({ step, title: head, body, math: workings() });
 const costIn = (T, q) => total(encode(T, q)), wordCut = w => S.cut.find(c => c.text.trim() === w), spelled = c => c.ids.map(id => plain(id)).join(' + '), said = w => S.T.chunks.filter(c => c.text.trim() === w).reduce((s, c) => s + c.n, 0);
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Teach it 54 notes', text: 'Learn from the notes of the search pages: more words, more merges.', run: () => {
     preset({ q: SALTY, view: 'curve' }); const c = chunks(source()), whole = S.cut.filter(x => x.ids.length === 1).map(x => x.text.trim()), dear = S.cut.reduce((a, b) => (b.ids.length > a.ids.length ? b : a));
     tell('a longer text', `${N(M())} merges, ${N(S.T.pieces.length)} pieces`, `The notes hold ${many(c)}: ${N(S.T.start)} letters, spaces and marks at first, ${N(S.T.merges[M() - 1].size)} pieces at the end. In your sentence ${names(whole, 6)} ${whole.length === 1 ? 'is' : 'are'} one piece each. ${dear.ids.length > 1 ? `The costliest is ${B(dear.text.trim())}, ${dear.ids.length} pieces, because the notes say it only ${times(said(dear.text.trim()))}.` : ''}`);
@@ -85,7 +85,9 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ q: 'how many letters e are in between', face: 'numbers' }); const c = wordCut('between'), one = c.ids.length === 1;
     tell('the method fails', `All the model gets: ${total(S.cut)} numbers`, `The word "between" ${one ? `is one piece, number ${B(String(c.ids[0]))}` : `is ${c.ids.length} pieces`}. It has ${'between'.split('e').length - 1} e’s, and nothing in ${one ? 'that number' : 'those numbers'} says so. A model can only know it from other texts that tell how the word is spelt. That is why counting letters is hard for it. Press <b>letters</b> to see the pieces again.`);
   } },
-]);
+], { state: S, keep: ['text', 'own', 'q', 'face', 'view', 'pick', 'walk'], redraw: ({ walk: w, pick: p }) => {
+  textSeg.set(S.text, true); S.editing = false; ask.set(S.q, true); faceSeg.set(S.face, true); viewSeg.set(S.view, true); changed(); if (w !== null) goTo(w); S.pick = p; show();
+} });
 const read = ui.readout(ui.card(side, 'Right now'), [['known', 'pieces known'], ['text', 'the text'], ['mine', 'your sentence'], ['per', 'pieces per word']]);
 
 /* ---------- how short it gets ---------- */
@@ -103,6 +105,7 @@ const nearest = at => Math.max(0, Math.min(M(), Math.round(at.x)));
 plot.on('move', at => { const n = nearest(at), C = S.curve; if (C.text.length) plot.tip(`after ${plural(n, 'merge')}\nthe text: ${f2(C.text[n])}\nyour sentence: ${C.mine.length ? f2(C.mine[n]) : '—'}`, n, Math.min(plot.view.y[1], Math.max(C.text[n], C.mine[n] ?? 0))); });
 plot.on('leave', () => plot.tip(null)); plot.on('click', at => goTo(nearest(at)));
 plot.draggable(() => (S.curve ? ['text', 'mine'].filter(k => S.curve[k].length).map(k => ({ x: now(), y: S.curve[k][now()] })) : []), { onDrag(pt, i, at) { plot.tip(null); goTo(nearest(at)); } });
+plotKeys(plot, { label: 'the curve: how many merges are made', turn: (dx, dy, far) => goTo(now() + (dx || dy) * (far ? 10 : 1)), spot: () => (S.curve && S.curve.text.length ? plot.px(now(), S.curve.text[now()]) : null), name: () => `${plural(now(), 'merge')} made` });
 
 /* ---------- learning, step by step ---------- */
 function stepOnce() {

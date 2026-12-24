@@ -4,7 +4,7 @@
 import { Plot, Transport, ui, theme, rng, esc, alpha, mix, diverge, clamp } from '../../../lab/lab.js';
 import { LESSON, STEPS, draw, fresh, learner } from './letters.js';
 import { ABC, HIDDEN, HIGH, LESSONS, LESSON_STEPS, OLD, PIXELS, WIDE, changedIn, copy, drawWith, errorOver, goalOf, join, leastError, minus, rightOnes, takeApart, thin, thinTeacher, wholeTeacher } from './adapt.js';
-import { storyCard, make, plural } from './aie.js';
+import { storyCard, experiments, make, plural, plotKeys } from './aie.js';
 
 const ALL = ABC.map((c, i) => i), TABLE = HIDDEN * PIXELS, WHOLE = ABC.length * HIDDEN + TABLE, BOTH = HIDDEN + PIXELS, RANKS = [1, 2, 3, 4, 5, 6, 8, 14, 26], MOST = 32, PART = 20, TAUGHT = ['signs', 'line', 'mirror', 'small', 'own'];
 // lesson, goal: what is wanted; painted: the pixels the visitor turned over; only: practise on the changed letters only; way: which of the two
@@ -92,9 +92,9 @@ const settled = () => S.ready && !working && !S.walk;
 /* ---------- experiments ---------- */
 const whenReady = go => () => { if (S.held) pauseBtn.click(); if (S.ready) go(); else S.next = go; };
 /** Set everything, let it learn, then speak. */
-function preset({ lesson = 'signs', rank = 5, only = false, way = 'thin', view = 'letters', on = true, letter = 4 }, speak) { Object.assign(S, { lesson, rank, only, way, view, on, letter }); S.painted.clear(); viewSeg.set(view, true); aim(); S.then = () => { if (speak) speak(); requestAnimationFrame(comeBack); }; kick(); }
+function preset({ lesson = 'signs', rank = 5, only = false, way = 'thin', view = 'letters', on = true, letter = 4 }, speak) { Object.assign(S, { lesson, rank, only, way, view, on, letter }); S.painted.clear(); viewSeg.set(view, true); aim(); S.then = () => { if (speak) speak(); }; kick(); }
 const tell = (step, title, body, math = sums()) => { story.say({ step, title, body, math }); show(); };
-ui.tries(triesCard, [
+experiments(triesCard, [
   { title: 'One pattern for all', text: 'Every letter changes, and the thinnest correction does it.', run: whenReady(() => preset({ lesson: 'line', rank: 1 }, () => {
     const r = outcome(now()); tell('rank 1', `${N(numbers(1))} numbers, and ${r.changedRight} of 26 letters are right`, `All ${S.changed.length} letters are changed, five pixels in each, and yet rank 1 will do. The change is the same for every letter: <b>one pattern</b>, a line at the bottom, and each letter takes the same amount of it. So it goes in ${S.need.count === 1 ? 'one direction' : plural(S.need.count, 'direction')} only. What a thin correction can learn does not depend on how much changes, but on how many different changes there are.`);
   })) },
@@ -111,8 +111,7 @@ ui.tries(triesCard, [
     const r = outcome(now()); tell('5 + 1', `Nobody taught it this, and ${r.right.filter(x => x).length} of 26 are right`, `One correction, of rank 5, learned the new signs. Another, of rank 1, learned the line. Neither has met the other. Both are added to the same old network, and what they do adds up: a ${B('3')} with a line below it. Together they hold ${N(numbers(6))} numbers. It works here because they change different pixels; two corrections that want <b>different things from the same pixels</b> get in each other’s way.`);
   })) },
   { title: 'Draw your own', text: 'You say what the letters should look like.', run: whenReady(() => preset({ lesson: 'own', rank: 1 }, null)) },
-]);
-function comeBack() { const r = story.el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollTo({ top: innerWidth > 1020 ? 0 : r.top + scrollY - 70, behavior: 'smooth' }); }
+], { state: S, keep: ['lesson', 'rank', 'only', 'way', 'view', 'on', 'letter', 'painted'], redraw: () => whenReady(() => { viewSeg.set(S.view, true); aim(); })() });
 
 /* ---------- the letters ---------- */
 const COLS = 7, LINES = 4, put = (p, X, Y, str, o) => { const w = p.world(X, Y); p.text(w.x, w.y, str, { avoid: false, ...o }); };
@@ -138,6 +137,10 @@ letters.on('click', to => {
 });
 letters.on('move', to => { const h = S.ready && hitLetter(to); if (!h || h.k === null) return letters.tip(null); letters.tip(`letter ${ABC[h.i]}, one pixel\ndrawn ${f3(seen().row(h.i)[h.k])}, before ${f3(S.base.row(h.i)[h.k])}\nwanted ${S.goal.row(h.i)[h.k]}: press to change`, to.x, to.y); });
 letters.on('leave', () => letters.tip(null));
+// for the keyboard: every pixel, and under each letter its name; with Shift from letter to letter
+plotKeys(letters, { label: 'the pixels and the names of the letters, with Shift from letter to letter', items: () => (S.ready && S.view === 'letters' ? ABC.flatMap((_, i) => [...Array.from({ length: PIXELS }, (_, k) => ({ i, k })), { i, k: null }]) : []),
+  spot: ({ i, k }) => { const q = place(letters, i); return k === null ? [q.x + q.w / 2, q.Y + HIGH * q.s + 12, 8] : [q.X + (k % WIDE + 0.5) * q.s, q.Y + (Math.floor(k / WIDE) + 0.5) * q.s, q.s / 2]; }, start: () => S.letter * (PIXELS + 1) + PIXELS, jump: () => place(letters, 0).w * 0.75,
+  name: ({ i, k }) => (k === null ? `letter ${ABC[i]}: take it apart` : `letter ${ABC[i]}, row ${Math.floor(k / WIDE) + 1}, pixel ${k % WIDE + 1}: ${S.goal.row(i)[k] ? 'ink' : 'paper'} is wanted`) });
 
 /* ---------- one letter taken apart: the old drawing, and so much of each pattern ---------- */
 const sum = new Plot(sumHost, { axes: false, grid: false, x: [0, 1], y: [0, 1], draw(p) { if (S.ready) drawSum(p); } });
@@ -179,6 +182,7 @@ needHost.style.cursor = 'pointer';
 need.on('click', to => { if (!S.ready) return; const [X] = need.px(to.x, to.y), a = barArea(need), k = Math.floor((X - a.x) / (a.w / slots())); if (k >= 0 && k < slots()) setRank(k + 1); });
 need.on('move', to => { if (!S.ready) return; const [X] = need.px(to.x, to.y), a = barArea(need), k = Math.floor((X - a.x) / (a.w / slots())); if (k < 0 || k >= S.need.count) return need.tip(null); need.tip(`direction ${k + 1}, size ${f2(S.need.sizes[k])}\n${S.way === 'thin' && k >= S.rank ? 'left out' : 'carried'}; press for rank ${k + 1}`, to.x, 0.5); });
 need.on('leave', () => need.tip(null));
+plotKeys(need, { label: 'the directions of the change: the rank', turn: (dx, dy) => setRank(clamp(S.rank + (dx || dy), 1, slots())), spot: () => { if (!S.ready || !S.need) return null; const a = barArea(need); return [a.x + (S.rank - 0.5) * a.w / slots(), need.h / 2, 8]; }, name: () => `rank ${S.rank}` });
 
 /* ---------- every rank ---------- */
 const ranks = new Plot('#ranks', { avoid: true, x: [0, MOST + 1], y: [0, 0.66], pad: [16, 16, 44, 58], xLabel: 'rank of the correction', yLabel: 'error of a pixel', draw(p) { if (S.ready && S.view === 'ranks') drawRanks(p); } });
@@ -195,6 +199,7 @@ function drawRanks(p) {
 ranks.on('click', to => { if (S.ready) setRank(clamp(Math.round(to.x), 1, MOST)); });
 ranks.on('move', to => { if (!S.ready) return; const r = clamp(Math.round(to.x), 1, MOST), d = learnedHere().find(x => x.rank === r); ranks.tip(`rank ${r}, ${N(numbers(r))} numbers\nleast possible ${f3(leastError(S.left.sizes, r, shown().length))}${d ? `\nlearned ${f3(d.error)}` : ''}`, r, clamp(to.y, 0.05, 0.6)); });
 ranks.on('leave', () => ranks.tip(null));
+plotKeys(ranks, { label: 'the curve: the rank', turn: (dx, dy) => setRank(clamp(S.rank + (dx || dy), 1, MOST)), spot: () => (S.ready && S.view === 'ranks' ? [ranks.px(S.rank, 0)[0], ranks.h / 2, 10] : null), name: () => `rank ${S.rank}` });
 
 /* ---------- drawing the page ---------- */
 const text = (e, t) => { if (e.textContent !== t) e.textContent = t; }, html = (e, t) => { if (e.dataset.was !== t) { e.dataset.was = t; e.innerHTML = t; } };       // written only when changed: writing is slow with a screen reader

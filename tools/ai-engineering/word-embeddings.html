@@ -49,7 +49,6 @@ button.aie-chip:hover { border-color: var(--gilt); }
 .we-table > .is-cell.is-none { color: var(--ink-faint); font-weight: 500; }
 .we-table > .is-cos { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 640; border-top: 1px solid var(--line); border-radius: 0; }
 @media (max-width: 640px) {
-  .lab-row.we-cols { grid-template-columns: minmax(0, 1fr); }
   .we-text { flex: none; height: 190px; }
   .we-bar { flex-wrap: wrap; justify-content: flex-start; }
   .we-bar .lab-field { flex: 1 0 100%; }
@@ -65,14 +64,14 @@ button.aie-chip:hover { border-color: var(--gilt); }
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row we-cols">
-      <div>
-        <div class="aie-plot" id="pic"><div class="we-bar" id="view"></div><div class="lab-plot" id="plot"></div><div class="we-table" id="table" hidden></div></div>
-        <div class="aie-cell" id="text"></div>
+    <div class="lab-row we-cols" data-loose>
+      <div data-loose>
+        <div class="aie-plot" id="pic" data-phone="1" data-answer><div class="we-bar" id="view"></div><div class="lab-plot" id="plot" data-drag></div><div class="we-table" id="table" hidden></div></div>
+        <div class="aie-cell" id="text" data-phone="4"></div>
       </div>
-      <div>
-        <div class="aie-cell" id="rank"></div>
-        <div id="story"></div>
+      <div data-loose>
+        <div class="aie-cell" id="rank" data-phone="3"></div>
+        <div id="story" data-phone="2"></div>
       </div>
     </div>
     <p class="lab-hint">Press a word on the map or in the text to look it up. Press one in the ranking to compare the two. Press edit to change what the program reads.</p>
@@ -88,13 +87,13 @@ button.aie-chip:hover { border-color: var(--gilt); }
   </div>
   <div>
     <h2>Close means used alike</h2>
-    <p>A list of numbers is also an arrow. Two words are alike when their arrows point the same way, however long they are, and the <b>cosine</b> of the angle between them says how nearly they do: 1 for the same direction, 0 for a right angle.</p>
+    <p>A list of numbers is also an arrow, and the word for both is <b>vector</b>. Two words are alike when their arrows point the same way, however long they are, and the <b>cosine</b> of the angle between them says how nearly they do: 1 for the same direction, 0 for a right angle.</p>
     <p>Close does not mean the same. Hot and cold are opposites, and they sit together because the same things can be hot or cold. And the flat map only gives an idea: 12 numbers do not fit into two, so some words look like neighbours and are not. The ranking uses all the numbers.</p>
   </div>
   <div>
     <h2>What it cannot know</h2>
     <p>All it knows comes from the text it read. A word that is not in there has no numbers at all. A word with two meanings gets one list for both. And if a text keeps two words together out of prejudice, so will the numbers.</p>
-    <p><b>word2vec</b>, from 2013, learned 300 numbers each for three million words and phrases, from about 100 billion words of news. It learned by guessing a word’s neighbours instead of counting them. A language model also begins by looking up a list of numbers for each piece of the text, and then changes it to fit the sentence. Whole sentences can be turned into such lists too, and finding the nearest one quickly is the job of <a href="vector-search.html">vector search</a>.</p>
+    <p><b>word2vec</b>, from 2013, learned 300 numbers each for three million words and phrases, from about 100 billion words of news. It learned by guessing a word’s neighbours instead of counting them. A language model also begins by looking up a list of numbers for each <a href="tokenizer.html">piece</a> of the text, and then changes it to fit the sentence. Whole sentences can be turned into such lists too, and finding the nearest one quickly is the job of <a href="vector-search.html">vector search</a>.</p>
   </div>
 </section>
 

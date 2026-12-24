@@ -48,13 +48,13 @@ body.lab .ck-say { font-size: 13px; line-height: 18px; color: var(--ink-muted); 
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row aie-pair">
-      <div class="aie-cell" id="text"></div>
-      <div class="aie-cell" id="back"></div>
+    <div class="lab-row aie-pair" data-loose>
+      <div class="aie-cell" id="text" data-phone="1" data-answer></div>
+      <div class="aie-cell" id="back" data-phone="2"></div>
     </div>
-    <div class="lab-row aie-pair">
-      <div class="aie-plot"><div class="lab-plot" id="plot"></div></div>
-      <div id="story"></div>
+    <div class="lab-row aie-pair" data-loose>
+      <div class="aie-plot" data-phone="4"><div class="lab-plot" id="plot"></div></div>
+      <div id="story" data-phone="3"></div>
     </div>
     <p class="lab-hint">Press a word in the handbook to cut the text in front of it, and press it again to join the two pieces. Press a dot in the picture to try that size.</p>
   </section>
@@ -65,7 +65,7 @@ body.lab .ck-say { font-size: 13px; line-height: 18px; color: var(--ink-muted); 
   <div>
     <h2>Why cut at all?</h2>
     <p>Because the piece that comes back is handed to a reader, very often a language model, and everything handed over is paid for: in time, in money, and in room, since a model reads only so much at once. The handbook on this page has <span data-fill="words">its</span> words, and the answer to a question is two to seven of them. A real collection has millions.</p>
-    <p>The search on this page is <a href="bm25.html">BM25</a>, which matches words. A search by meaning needs pieces just as much: it turns each piece into one point on a map, and a piece about five things lands somewhere between all five.</p>
+    <p>The search on this page is <a href="bm25.html">BM25</a>, which matches words. A <a href="hybrid-search.html">search by meaning</a> needs pieces just as much: it turns each piece into one point on a map, and a piece about five things lands somewhere between all five.</p>
   </div>
   <div>
     <h2>Too small, too large</h2>

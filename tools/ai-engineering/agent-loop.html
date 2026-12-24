@@ -60,12 +60,6 @@ button.aie-chip[aria-pressed="true"] { border-color: var(--gilt); background: va
 .ag-rules li::before { content: counter(r); font: 640 12px/18px var(--font-mono); }
 .ag-rules li.is-on { color: var(--ink); background: var(--gilt-wash); box-shadow: inset 0 0 0 1.5px var(--gilt); }
 @media (max-width: 640px) {
-  .lab-row.ag-cols { grid-template-columns: minmax(0, 1fr); }
-  .ag-cols > div:not(.lab-card) { display: contents; }
-  .ag-cols #loop { order: 1; }
-  .ag-cols > .lab-card.is-run { order: 2; }
-  .ag-cols #story { order: 3; }
-  .ag-cols #paper { order: 4; }
   .ag-paper { height: auto; max-height: 460px; }
   .ag-loop { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
@@ -79,13 +73,13 @@ button.aie-chip[aria-pressed="true"] { border-color: var(--gilt); background: va
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row ag-cols">
-      <div>
-        <div class="aie-cell" id="paper"></div>
+    <div class="lab-row ag-cols" data-loose>
+      <div data-loose>
+        <div class="aie-cell" id="paper" data-phone="3"></div>
       </div>
-      <div>
-        <div class="aie-cell" id="loop"></div>
-        <div id="story"></div>
+      <div data-loose>
+        <div class="aie-cell" id="loop" data-phone="1" data-answer></div>
+        <div id="story" data-phone="2"></div>
       </div>
     </div>
     <p class="lab-hint">Write the next line yourself, or press step and a list of rules writes it. Then change the guards or the members’ table, and send it round again.</p>
@@ -107,7 +101,7 @@ button.aie-chip[aria-pressed="true"] { border-color: var(--gilt); background: va
   <div>
     <h2>The guards stand in the program</h2>
     <p>A tool can bring back a text that somebody else wrote. If an order stands in it, that is <b>prompt injection</b>. Marking the text as data helps, but a language model may still follow what it reads. What holds is what the program around it permits: few powers for each tool, and a person’s yes before anything that cannot easily be undone.</p>
-    <p>The other guards are just as plain. A limit on rounds, because the loop has no end of its own. Giving up when the same error comes back. And enough <b>room</b>: a model can take in only so many words at once, its <b>context window</b>, and what falls out of it is forgotten.</p>
+    <p>The other guards are just as plain. A limit on rounds, because the loop has no end of its own. Giving up when the same error comes back. And enough <b>room</b>: a model can take in only so many words at once, its <a href="context-window.html">context window</a>, and what falls out of it is forgotten.</p>
   </div>
 </section>
 

@@ -46,7 +46,6 @@ body.lab .kv-says { margin-top: 4px; font-size: 13px; line-height: 18px; color: 
   .kv-views .lab-seg { flex-direction: row; }
   .kv-table { height: 236px; }
   .kv-low #pile { height: 250px; }
-  .kv-low #story { order: -1; }
   #story .lab-math { font-size: 11px; }
   body.lab .kv-says { white-space: normal; }
   #memory { height: 280px; min-height: 0; }
@@ -65,7 +64,7 @@ body.lab .kv-says { margin-top: 4px; font-size: 13px; line-height: 18px; color: 
       <div id="ask"></div>
       <div id="models" hidden></div>
     </div>
-    <div id="write">
+    <div id="write" data-answer>
       <div class="lab-stack">
         <div class="lab-row kv-two">
           <div class="aie-cell" id="plain"></div>
@@ -80,9 +79,9 @@ body.lab .kv-says { margin-top: 4px; font-size: 13px; line-height: 18px; color: 
         <div class="lab-plot" id="memory"></div>
       </div>
     </div>
-    <div class="lab-row kv-low">
-      <div class="aie-cell" id="lower"></div>
-      <div id="story"></div>
+    <div class="lab-row kv-low" data-loose>
+      <div class="aie-cell" id="lower" data-phone="2"></div>
+      <div id="story" data-phone="1"></div>
     </div>
     <p class="lab-hint" id="hint"></p>
   </section>
@@ -103,7 +102,7 @@ body.lab .kv-says { margin-top: 4px; font-size: 13px; line-height: 18px; color: 
   <div>
     <h2>The price, and two repairs</h2>
     <p>The cache grows by the same amount with every word, in every layer, for every conversation. With long texts and many users it can need more memory than the model itself. A <b>sliding window</b> keeps only the last so many words. The memory stops growing, and what has slid out is gone: here the model forgets who drinks what.</p>
-    <p>With <b>shared keys and values</b> several heads (the parts of a layer that look for different things) use one set together. The cache shrinks as many times as there are heads to a set. The heads can no longer each offer something of their own; how much that costs has to be measured for each model, and this page does not measure it. A cache also helps between questions: if two texts begin with the same words, the beginning has to be read only once.</p>
+    <p>With <b>shared keys and values</b> several heads (the parts of a layer that look for different things) use one set together. The cache shrinks as many times as there are heads to a set. The heads can no longer each offer something of their own; how much that costs has to be measured for each model, and this page does not measure it. A cache also helps between questions: if two texts begin with the same words, as when a <a href="context-window.html">long talk is sent again</a>, the beginning has to be read only once.</p>
   </div>
 </section>
 

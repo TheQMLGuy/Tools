@@ -3,7 +3,7 @@
 import { Plot, Transport, ui, theme, rng, esc, alpha, mix, clamp } from '../../../lab/lab.js';
 import { ABC, HIDDEN, HIGH, LESSON, PIXELS, STEPS, WIDE, draw, fresh, learner, sheet } from './letters.js';
 import { FULL, bestCut, flatten, judge, pattern, rebuild, roundLine, rowsOf } from './quant.js';
-import { stageCard, storyCard, make, plural } from './aie.js';
+import { stageCard, storyCard, experiments, make, plural, plotKeys } from './aie.js';
 
 const BITS = [32, 8, 6, 5, 4, 3, 2, 1], FAR = 10, STRAY = 8, SHAPES = sheet(ABC), WALK = 5;
 // line: all numbers of the trained network; at: the largest of them; loose: what the visitor made of it (null = as learned); num: the number
@@ -75,9 +75,9 @@ function preset({ bits = 4, per = 'all', cut = 1, loose = null, view = 'letters'
   Object.assign(S, { bits, per, loose, view, num, walk: null, cut: 1 }); refresh(); S.cut = cut === 'best' ? bestCut(S.now, S.rows, S) : cut;
   dial.set(bits, true); perSeg.set(per, true); cutBox.set(100 * S.cut, true); viewSeg.set(view, true); changed();
 }
-const whenReady = go => () => { if (S.ready) go(); else { S.next = go; if (S.held) pauseBtn.click(); } }, tell = (step, title, body, math = sums()) => { story.say({ step, title, body, math }); show(); requestAnimationFrame(comeBack); };
+const whenReady = go => () => { if (S.ready) go(); else { S.next = go; if (S.held) pauseBtn.click(); } }, tell = (step, title, body, math = sums()) => { story.say({ step, title, body, math }); show(); };
 const readable = n => (n === ABC.length ? `all ${ABC.length} letters` : n ? `${n} of the ${ABC.length} letters` : 'not one letter'), owner = () => ABC[rowOf(S.at)], lostOnes = () => ABC.filter((c, i) => S.job.read[i] !== i);
-ui.tries(triesCard, [
+experiments(triesCard, [
   { title: 'One number out of line', text: 'A single number, far too large for the rest.', run: whenReady(() => {
     preset({ num: S.at }); const was = S.q, before = S.job.good; preset({ loose: STRAY, num: S.at });
     tell('the stretched ruler', `One number, and ${S.job.good ? `only ${readable(S.job.good)}` : 'not one letter'} can be read`, `${B(Up(numName(S.at)))} was the largest, ${f3(S.line[S.at])}. Now it is ${f3(S.now[S.at])}. With 32 bits that would hurt nobody: ${readable(S.full.good)} could be read. But the ruler must reach it, so the step grew from ${sig(was.rulers[0].step)} to ${sig(S.q.rulers[0].step)}, and ${N(S.q.zeros)} of the ${N(S.now.length)} numbers land on zero. ${before === ABC.length ? 'All' : 'The other'} letters pay for one number of ${B(owner())}. The next two experiments repair it.`);
@@ -90,7 +90,7 @@ ui.tries(triesCard, [
     preset({ loose: STRAY, num: S.at }); const wide = S.q.rulers[0].step; preset({ loose: STRAY, cut: 'best', num: S.at }); const R = S.q.rulers[0], short = works(S.now, { bits: 4, per: 'all', cut: 0.03 });
     tell('repair two', `Cut off at ${Math.round(100 * S.cut)}%, and ${readable(S.job.good)} can be read`, `The ruler now ends at ${f3(R.end)}, and what lies beyond is put down to its last mark: ${plural(S.q.beyond, 'number')}. ${B(Up(numName(S.at)))} is written as ${f3(S.q.out[S.at])} instead of ${f3(S.now[S.at])}, and the others have finer steps again, ${sig(R.step)} and not ${sig(wide)}. Do not overdo it: <b>at 3%</b> the ruler cuts off ${N(short.q.beyond)} numbers, and ${short.good === ABC.length ? 'the pixels are twice as dirty' : `${short.good ? `only ${readable(short.good)}` : 'not one letter'} can be read`}.`);
   }) },
-  { title: 'How low can it go?', text: 'Every size from 8 bits to 1, on one curve.', run: whenReady(() => { preset({ bits: 4, view: 'sizes' }); requestAnimationFrame(comeBack); }) },
+  { title: 'How low can it go?', text: 'Every size from 8 bits to 1, on one curve.', run: whenReady(() => { preset({ bits: 4, view: 'sizes' }); }) },
   { title: 'Rescue two bits', text: 'Three marks only. It depends on where they lie.', run: whenReady(() => {
     preset({ bits: 2 }); const bad = S.job.good, z = S.q.zeros, step = S.q.rulers[0].step, empty = S.job.pixels.d.every(v => Math.abs(v) < 0.05); preset({ bits: 2, cut: 'best' });
     tell('three marks', `The same 2 bits: ${bad ? readable(bad) : 'none'} readable before, ${S.job.good} now`, `Two bits give three marks: minus, zero and plus. With the outer two at the largest number, ${sig(step)}, every number below half of that went to zero: ${N(z)} of ${N(S.now.length)}. ${empty ? 'The sheet was empty.' : bad ? 'Most letters were lost.' : 'No letter was left.'} Now they lie at ${f3(S.q.rulers[0].end)}, nearer to where the numbers are, and ${readable(S.job.good)} can be read, in a list <b>${f1(4 * S.now.length / S.q.bytes)} times</b> smaller. The bits did not change; the ruler did.`);
@@ -99,8 +99,9 @@ ui.tries(triesCard, [
     preset({ bits: 1 }); const a = S.q.rulers[0].step;
     tell('one bit', `${f1(4 * S.now.length / S.q.bytes)} times smaller, ${S.job.good} of ${ABC.length} letters readable`, `All that is left of a number is whether it was above or below zero. Every plus is taken as ${f3(a)} and every minus as ${f3(-a)}, the average size of the numbers. ${S.job.good >= 5 ? 'That any letter can still be read shows how much of what the network knows lies in the signs.' : 'That is too coarse for this network.'} Models meant for this are <b>trained with it</b> from the start, so that they learn to live with it.`);
   }) },
-]);
-function comeBack() { const r = document.querySelector('#story').getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollTo({ top: innerWidth > 1020 ? 0 : r.top + scrollY - 70, behavior: 'smooth' }); }
+], { state: S, keep: ['bits', 'per', 'cut', 'loose', 'num', 'view'], redraw: () => whenReady(() => {
+  dial.set(S.bits, true); perSeg.set(S.per, true); cutBox.set(100 * S.cut, true); viewSeg.set(S.view, true); changed();
+})() });
 
 /* ---------- the letters ---------- */
 const COLS = 7, LINES = 4, cell = p => ({ w: p.w / COLS, h: p.h / LINES }), at = (p, X, Y, str, o) => { const w = p.world(X, Y); p.text(w.x, w.y, str, { avoid: false, ...o }); };
@@ -120,6 +121,7 @@ function drawLetters(p) {
 }
 const letterAt = to => { const [X, Y] = letters.px(to.x, to.y), c = cell(letters), i = Math.floor(Y / c.h) * COLS + Math.floor(X / c.w); return i >= 0 && i < ABC.length ? { i, X, Y } : null; };
 letters.on('click', to => { const h = letterAt(to); if (!h || !S.ready) return; S.num = h.i * HIDDEN + (S.num < FIRST ? colOf(S.num) : 0); story.hush(); show(); });
+plotKeys(letters, { label: 'the letters', items: () => (S.ready && S.view === 'letters' ? ABC.map((_, i) => i) : []), spot: i => { const q = place(letters, i); return [q.x + q.w / 2, q.y + q.h / 2, Math.min(q.w, q.h) / 2 - 3]; }, start: () => Math.floor(S.num / HIDDEN) % ABC.length, name: i => `letter ${ABC[i]}` });
 letters.on('move', to => {
   const h = letterAt(to); if (!h || !S.ready) return letters.tip(null); const q = place(letters, h.i), x = Math.floor((h.X - q.X) / q.s), y = Math.floor((h.Y - q.Y) / q.s); if (x < 0 || y < 0 || x >= WIDE || y >= HIGH) return letters.tip(null);
   const k = h.i * PIXELS + y * WIDE + x; letters.tip(`letter ${ABC[h.i]}, one pixel\ndrawn ${f3(seen().pixels.d[k])}\nshould be ${SHAPES.d[k]}`, to.x, to.y);
@@ -168,6 +170,7 @@ function pickNumber(i) { if (i === null) return; S.num = i; if (S.walk === null 
 ruler.on('click', to => S.ready && pickNumber(numberAt(to)));
 ruler.on('move', to => { if (!S.ready) return; const i = numberAt(to); if (i === null) return ruler.tip(null); ruler.tip(`${numName(i)}\n${f3(S.now[i])}${S.bits === FULL ? '' : ` → ${f3(S.q.out[i])}`}`, S.now[i], 0.62); });
 ruler.on('leave', () => ruler.tip(null));
+plotKeys(ruler, { label: 'the numbers of the row in hand, by size', free: false, items: () => { if (!S.ready) return []; const [a, b] = S.rows[rowOf(S.num)]; return Array.from({ length: b - a }, (_, k) => a + k).sort((x, y) => S.now[x] - S.now[y]); }, spot: i => [ruler.px(S.now[i], 0)[0], ruler.h * BASE - 7, 6], start: () => { const [a, b] = S.rows[rowOf(S.num)]; return Array.from({ length: b - a }, (_, k) => a + k).sort((x, y) => S.now[x] - S.now[y]).indexOf(S.num); }, look: null, name: i => `${numName(i)}, ${f3(S.now[i])}${S.bits === FULL ? '' : ` becomes ${f3(S.q.out[i])}`}`, press: pickNumber });
 
 /* ---------- every size ---------- */
 const sizes = new Plot('#sizes', { avoid: true, x: [0.5, 8.5], y: [0, 0.7], pad: [16, 16, 44, 58], xLabel: 'bits for each number', yLabel: 'error of a pixel', draw(p) { if (S.ready && S.view === 'sizes') drawSizes(p); } });
@@ -227,8 +230,8 @@ function oneNumber(i) {
 }
 function walkWords(w) {
   const R = rulerNow(), step = `step ${w} of ${WALK}`, n = S.now.length, [a, b] = onShow(), whose = S.per === 'row' ? `the ${b - a} numbers of ${rowName(rowOf(S.num))}` : `all ${N(n)} numbers`, bits = plural(S.bits, 'bit'), k = S.q.marks[S.num];
-  if (w === 1) return R.signs ? { step, title: 'Find the average size', body: `With one bit there is room for a sign and nothing else. So the two marks are laid at the average size of ${whose}, one with a plus and one with a minus. The letters on the left are still the ones the network drew before.`, math: `average size:  <em>${f3(R.step)}</em>` }
-    : { step, title: S.cut < 1 ? 'Decide where the ruler ends' : 'Find the largest number', body: `${S.cut < 1 ? `The largest of ${whose} is ${f3(R.largest)}, but the ruler is told to end at ${Math.round(100 * S.cut)}% of it.` : `The ruler must reach every one of ${whose}, so the largest decides how long it is, whatever its sign.`} It reaches equally far to both sides of zero. The letters on the left are still the ones the network drew before.`, math: S.cut < 1 ? `end:  ${f3(R.largest)} × ${S.cut.toFixed(2)} = <em>${f3(R.end)}</em>` : `largest:  <em>${f3(R.largest)}</em>\nruler:    from ${f3(-R.end)} to ${f3(R.end)}` };
+  if (w === 1) return R.signs ? { step, title: 'Find the average size', body: `With one bit there is room for a sign and nothing else. So the two marks are laid at the average size of ${whose}, one with a plus and one with a minus. The letters in the picture are still the ones the network drew before.`, math: `average size:  <em>${f3(R.step)}</em>` }
+    : { step, title: S.cut < 1 ? 'Decide where the ruler ends' : 'Find the largest number', body: `${S.cut < 1 ? `The largest of ${whose} is ${f3(R.largest)}, but the ruler is told to end at ${Math.round(100 * S.cut)}% of it.` : `The ruler must reach every one of ${whose}, so the largest decides how long it is, whatever its sign.`} It reaches equally far to both sides of zero. The letters in the picture are still the ones the network drew before.`, math: S.cut < 1 ? `end:  ${f3(R.largest)} × ${S.cut.toFixed(2)} = <em>${f3(R.end)}</em>` : `largest:  <em>${f3(R.largest)}</em>\nruler:    from ${f3(-R.end)} to ${f3(R.end)}` };
   if (w === 2) return R.signs ? { step, title: 'Lay two marks', body: 'One bit can be 0 or 1, so there are two marks and no more: 0 stands for minus, 1 for plus. There is no mark for zero.', math: `marks:  ${f3(-R.step)} and ${f3(R.step)}` }
     : { step, title: `Lay ${marksOf(R)} marks on it`, body: `${Up(bits)} can be filled with 0 and 1 in ${N(2 ** S.bits)} ways, and each way can stand for one mark. One is left out, so that there ${R.top === 1 ? 'is 1' : `are ${R.top}`} on each side and one at zero. The distance between two marks is the <b>step</b>. Nothing in between can be written.`, math: `ways:   ${Array(S.bits).fill(2).join(' × ')} = ${2 ** S.bits}\nmarks:  ${2 ** S.bits} − 1 = <em>${marksOf(R)}</em>\nstep:   ${f3(R.end)} ÷ ${R.top} = <em>${sig(R.step)}</em>` };
   if (w === 3) { let zero = 0; for (let i = a; i < b; i++) if (!S.q.marks[i]) zero++; return { step, title: 'Move every number to its nearest mark', body: `Take the one in hand, ${B(numName(S.num))}. ${R.signs ? `It is ${f3(S.now[S.num])}, so it goes to the ${S.now[S.num] < 0 ? 'minus' : 'plus'} mark.` : `It is ${f3(S.now[S.num])}, and becomes ${f3(S.q.out[S.num])}.`} The bars under the ruler show how many numbers have come to each mark${R.signs ? '' : `; ${N(zero)} ${zero === 1 ? 'is' : 'are'} now exactly zero`}.`, math: oneNumber(S.num).math }; }

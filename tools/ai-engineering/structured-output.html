@@ -82,14 +82,6 @@ body.lab .so-foot { margin-top: 5px; min-height: 18px; font-size: 13px; line-hei
 .so-strip i.is-hit { background: var(--gilt); color: var(--on-gilt); }
 .so-strip b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
 @media (max-width: 640px) {
-  .lab-row.so-cols { grid-template-columns: minmax(0, 1fr); }
-  .so-cols > div:not(.lab-card) { display: contents; }
-  .so-cols > .lab-card { order: 1; }
-  .so-cols #paper { order: 2; }
-  .so-cols > .lab-card.is-run { order: 3; }
-  .so-cols #list { order: 4; }
-  .so-cols #story { order: 5; }
-  .so-cols #count { order: 6; }
   .so-heads, .so-row { gap: 6px; grid-template-columns: 18px 84px minmax(0, 1fr) 42px 104px; }
   .so-text { font-size: 13px; line-height: 23px; }
   .so-says { grid-template-columns: 1fr; }
@@ -104,14 +96,14 @@ body.lab .so-foot { margin-top: 5px; min-height: 18px; font-size: 13px; line-hei
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row so-cols">
-      <div>
-        <div class="aie-cell" id="list"></div>
-        <div class="aie-cell" id="count"></div>
+    <div class="lab-row so-cols" data-loose>
+      <div data-loose>
+        <div class="aie-cell" id="list" data-phone="2"></div>
+        <div class="aie-cell" id="count" data-phone="4"></div>
       </div>
-      <div>
-        <div class="aie-cell" id="paper"></div>
-        <div id="story"></div>
+      <div data-loose>
+        <div class="aie-cell" id="paper" data-phone="1" data-answer></div>
+        <div id="story" data-phone="3"></div>
       </div>
     </div>
     <p class="lab-hint">Press a piece of the text to see the guesses it was picked from. Press a heading in the count to change the rules. Change the form, and the crossed-out pieces change with it.</p>

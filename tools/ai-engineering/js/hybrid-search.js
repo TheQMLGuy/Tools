@@ -6,7 +6,7 @@ import { ASKED } from './asked.js';
 import { EVERYDAY } from './everyday.js';
 import { STOP, analyse, buildIndex, bm25Search, ranked, singular, level } from './text.js';
 import { NEAR, learn, embedNotes, meaningSearch, join, lookAgain, placeOfAnswer, readTogether } from './hybrid.js';
-import { askBox, stageCard, rankList, noteCard, storyCard, make, fillIn, f3, plural, times, names } from './aie.js';
+import { askBox, stageCard, rankList, noteCard, storyCard, experiments, make, fillIn, f3, plural, times, names } from './aie.js';
 
 const ROWS = 8, HIGH = 27, TOTAL = 4, KS = [0, 1, 2, 3, 4, 5, 7, 10, 20, 40, 60, 100], USUAL = { k: 60, depth: 5, by: 'places', n: 5 };
 // The question the page opens with is not one of the thirty: it was looked for, because it shows both searches wrong and the joined
@@ -80,7 +80,7 @@ function standing(id) { const p = placeOf(S.J, id), even = p ? S.J.filter(d => d
 const tell = (step, head, body, math) => story.say({ step, title: head, body, math });
 /** The question's words that these notes have, in the question's order. */
 const shared = ds => terms().filter(t => ds.some(d => S.ix.tf[d.id].has(t)));
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Ask for a name', text: 'One search has never read "Cristofori".', run: () => {
     preset({ q: 'what did Cristofori build' }); const r = right(), b = S.B[0], blind = terms().filter(t => !model.knows(t)), left = terms().filter(t => model.knows(t)), n = S.ix.df.get(blind[0]) || 0;
     tell('a name', S.A[0].id === r ? 'Names are for the search by words' : 'Even the words miss it', `"${esc(cap(blind[0]))}" is in ${plural(n, 'note')}, and the search by words puts ${B(title(S.A[0].id))} first. The search by meaning has never read the name. It is left with ${names(quoted(left))} and answers ${B(title(b.id))}; it has the right note ${inPlace(placeOf(S.B, r))}. Joined, the right note is ${standing(r)}.`, sums());
@@ -101,7 +101,9 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ q: 'what do I do when my code crashes', look: true }); const r = right(), a = S.L[0], j = placeOf(S.J, r), l = placeOf(S.L, r), hit = a.look.parts.filter(p => p.value === 1).map(p => p.word), mine = S.L.find(d => d.id === r).look;
     tell('it can fail', l > j ? 'The second look makes it worse' : 'The second look holds', `Joined, ${B(title(r))} was ${standing(r)}. Now ${B(title(a.id))} leads with ${f2(a.look.mark)} because of ${names(quoted(hit))}: "${esc(a.look.text)}" The rule takes the same word for the same thing. The right note gets ${f2(mine.mark)} and drops to place ${l}. A trained model weighs the words around it too, and is harder to fool.`, lookSums());
   } },
-]);
+], { state: S, keep: ['docs', 'q', 'marks', 'o', 'look', 'picked', 'word', 'walk', 'touch'], redraw: was => {
+  setDials(S.o); reindex(); ask.set(S.q, true); pick.value = PREPARED.some(x => x.q === S.q) ? S.q : ''; note.editing = false; changed(); S.walk = was.walk; S.touch = was.touch; show();
+} });
 
 /* ---------- stepping ---------- */
 // 1 = search by words, 2 = search by meaning, 3 = join, 4 = look again.

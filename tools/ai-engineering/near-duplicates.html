@@ -80,9 +80,6 @@ body.lab .nd-foot { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: 
 .nd-two mark { color: inherit; background: color-mix(in srgb, var(--c) 34%, transparent); border-radius: 2px; }
 @media (max-width: 640px) {
   .nd-pair { grid-template-columns: minmax(0, 1fr); }
-  .lab-row.nd-cols { display: flex; flex-direction: column; }          /* the finding first, then the picture, then the story */
-  .nd-left, .nd-right { display: contents; }
-  #card { order: -1; }
   #cells, #curve { flex: none; }
   .nd-pair .aie-ask { grid-template-columns: 58px minmax(0, 1fr); }
   #table, #pairs { min-height: 380px; }
@@ -102,9 +99,9 @@ body.lab .nd-foot { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: 
     <div class="nd-pair" id="pair"></div>
     <div class="nd-pair" id="texts" hidden></div>
     <div class="nd-work" id="work" hidden></div>
-    <div class="lab-row nd-cols">
-      <div class="nd-left"><div class="lab-plot" id="table"></div><div id="queue" hidden></div><div class="lab-plot" id="cells" hidden></div><div class="lab-plot" id="curve" hidden></div><div class="lab-plot" id="pairs" hidden></div></div>
-      <div class="nd-right"><div id="card"></div><div id="story"></div></div>
+    <div class="lab-row nd-cols" data-loose>
+      <div class="nd-left" data-loose><div class="lab-plot" id="table" data-phone="2"></div><div id="queue" data-phone="2" hidden></div><div class="lab-plot" id="cells" data-phone="2" hidden></div><div class="lab-plot" id="curve" data-phone="2" hidden></div><div class="lab-plot" id="pairs" data-phone="2" hidden></div></div>
+      <div class="nd-right" data-loose><div id="card" data-phone="1" data-answer></div><div id="story" data-phone="3"></div></div>
     </div>
     <p class="lab-hint" id="hint"></p>
   </section>
@@ -125,7 +122,7 @@ body.lab .nd-foot { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: 
   </div>
   <div>
     <h2>In real systems</h2>
-    <p>MinHash was invented in the 1990s to find copies among web pages, and it is still used to clean the text that language models learn from. Real programs often cut a text into runs of a few words rather than letters, and keep one text of every group of copies.</p>
+    <p>MinHash was invented in the 1990s to find copies among web pages, and it is still used to clean the text that language models learn from. Real programs often cut a text into runs of a few words rather than letters, call them <b>shingles</b>, and keep one text of every group of copies.</p>
     <p>Texts that share a band are only suspects. As a last check a program can compare the two fingerprints in full, or the texts themselves, as the first picture does. Sorting texts into boxes so that likely pairs meet is called <b>locality-sensitive hashing</b>.</p>
   </div>
 </section>

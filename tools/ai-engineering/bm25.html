@@ -47,13 +47,13 @@
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row aie-pair">
-      <div class="aie-plot"><div id="view"></div><div class="lab-plot" id="plot"></div></div>
-      <div class="aie-cell" id="rank"></div>
+    <div class="lab-row aie-pair" data-loose>
+      <div class="aie-plot" data-phone="1" data-answer><div id="view"></div><div class="lab-plot" id="plot"></div></div>
+      <div class="aie-cell" id="rank" data-phone="2"></div>
     </div>
-    <div class="lab-row aie-pair">
-      <div class="aie-cell" id="note"></div>
-      <div id="story"></div>
+    <div class="lab-row aie-pair" data-loose>
+      <div class="aie-cell" id="note" data-phone="3"></div>
+      <div id="story" data-phone="4"></div>
     </div>
     <p class="lab-hint">Drag a coloured dot along the curve, or press + beside a word: the open note really says it that often, and both rankings follow.</p>
   </section>
@@ -74,7 +74,7 @@
   <div>
     <h2>Which BM25 this is</h2>
     <p>Versions differ in how they weigh rarity. For a word found in n of N notes this page uses ln(1 + (N − n + 0.5) ÷ (n + 0.5)), as the search library Lucene and so <b>Elasticsearch</b> do; it is never below zero. The older form, still used by SQLite, leaves out the "1 +". Recent versions of Lucene also leave out the factor k₁ + 1, which changes every score and no ranking.</p>
-    <p>It is still word matching: a note that says "aeroplane" gets nothing for "plane". And scores only compare notes for one question: a 7 here is no better than a 5 for another. Many systems that look things up for a language model run BM25 beside a search by meaning and merge the two lists.</p>
+    <p>It is still word matching: a note that says "aeroplane" gets nothing for "plane". And scores only compare notes for one question: a 7 here is no better than a 5 for another. Many systems that look things up for a language model run BM25 beside a search by meaning and <a href="hybrid-search.html">merge the two lists</a>.</p>
   </div>
 </section>
 

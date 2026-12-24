@@ -6,7 +6,7 @@ import { LIBRARY, HANDBOOK } from './library.js';
 import { RULES, TALK, ASK, FACTS } from './talk.js';
 import { counter, shelf, lookUp, written, pack, windowText, holds, bill, WAYS } from './window.js';
 import { readable } from './bpe.js';
-import { stageCard, storyCard, make, plural, fillIn } from './aie.js';
+import { stageCard, storyCard, experiments, make, plural, fillIn } from './aie.js';
 
 const C = counter([...LIBRARY.map(n => n.text), ...HANDBOOK.map(h => h.text)].join('\n')), SHELF = shelf(HANDBOOK), NOTED = 'Noted. I will keep that in mind.', MORE = 8, KEY_LINE = 'Please never forget: the spare key is under the green pot.';
 // view: the window or the bill. way: front, keep or short. size: tokens in the window; room: kept free for the answer; m: passages looked up. ask: the last question.
@@ -149,8 +149,8 @@ function wordsBill() {
 
 /* ---------- experiments ---------- */
 function preset(o) { Object.assign(S, { view: 'window', way: 'keep', size: 1000, room: 150, m: 3, ask: ASK, first: '', extra: [], walk: null, open: null, find: '' }, o); viewSeg.set(S.view, true); waySeg.set(S.way, true); sizeDial.set(S.size, true); roomDial.set(S.room, true); pageDial.set(S.m, true); askBox.i.value = S.ask; findBox.value = S.find; touched(); show(); return request(now()); }
-const tell = (step, title, body, math) => { story.say({ step, title, body, math }); $('.cw-bar').scrollIntoView({ block: 'nearest' }); }, how = f => ({ in: 'still there', gone: 'gone', old: 'gone' })[f];
-ui.tries(triesCard, [
+const tell = (step, title, body, math) => { story.say({ step, title, body, math }); }, how = f => ({ in: 'still there', gone: 'gone', old: 'gone' })[f];
+experiments(triesCard, [
   { title: 'Shorten the old turns', text: 'Little is thrown away. Except the details.', run: () => {
     const W = preset({ way: 'short' }), K = request(total(), 'keep'), T = W.parts.filter(p => p.state === 'short'), before = T.reduce((s, p) => s + C.count(p.full), 0), after = T.reduce((s, p) => s + p.n, 0), f = FACTS.find(f => f.was), v = fate(f, W), a = kept(W), b = kept(K), same = FACTS.every(f => (fate(f, W) === 'in') === (fate(f, K) === 'in'));
     tell('a summary by rule', `${T.length} turns in ${N(after)} tokens, not ${N(before)}`, `Only the first sentence of each old turn stays. ${a} answers survive, ${a === b ? 'as many as' : `not ${b} as`} when old turns are dropped${same ? '' : ', but not the same ones'}. ${v === 'old' ? `Look at the width of the shelf. It was put right in a second sentence, so the window now holds the wrong number, “${esc(f.was)}”, and not the right one.` : `The width of the shelf is ${how(v)}.`}`, adding(W));
@@ -179,7 +179,7 @@ ui.tries(triesCard, [
     preset({ view: 'bill', size: 2000 }); const E = exchanges(), b = bills(HUGE), n = b.length, each = E.reduce((s, [a, z]) => s + C.count(written.turn('visitor', a)) + C.count(written.turn('helper', z)), 0) / E.length, base = b.reduce((s, x, k) => s + x.sent - E.slice(0, k).reduce((q, [a, z]) => q + C.count(written.turn('visitor', a)) + C.count(written.turn('helper', z)), 0), 0) / n, whole = Math.round(base) * 100 + Math.round(each) * 4950, talk = Math.round(each) * 100;
     tell('the bill grows', `${N(whole)} tokens for a hundred messages`, `Suppose every exchange adds ${Math.round(each)} tokens, as here on average, and the rest of a request takes ${Math.round(base)}. Message 100 then sends 99 exchanges again, and 0 + 1 + 2 + … + 99 makes 4,950 of them. That is <b>${f1(100 / n)} times the messages and ${f1(whole / b[n - 1].all)} times the tokens</b>, unless a window or a summary puts a lid on it.`, `100 × ${Math.round(base)} + 4,950 × ${Math.round(each)} = <em>${N(whole)}</em>\nthe talk: 100 × ${Math.round(each)} = ${N(talk)}`);
   } },
-]);
+], { state: S, keep: ['view', 'way', 'size', 'room', 'm', 'ask', 'first', 'extra', 'walk', 'open', 'find'], redraw: was => preset(was) });
 
 /* ---------- start ---------- */
 fillIn({ notes: LIBRARY.length, merges: N(C.T.merges.length) });

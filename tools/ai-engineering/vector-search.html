@@ -40,7 +40,6 @@ body.lab .vs-work p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-heig
 .vs-list .is-miss i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; }
 body.lab .vs-foot { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); min-height: 18px; }
 @media (max-width: 640px) {
-  .lab-row.vs-cols { grid-template-columns: minmax(0, 1fr); }
   #pic .lab-plot { min-height: 360px; }
   .vs-work { padding: 10px var(--space-3); gap: 5px 10px; font-size: 12.5px; }
   .vs-list { gap: 0 9px; font-size: 13px; }
@@ -52,14 +51,14 @@ body.lab .vs-foot { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: 
 </head>
 <body class="lab" data-lab-title="Vector search" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
 
-<p class="lab-lede">Once texts or pictures are lists of numbers, finding what fits a question means finding the nearest dots. To be sure of the nearest, you must compare with every one. An <b>approximate search</b> looks into a few neighbourhoods only: far less work, and now and then a miss.</p>
+<p class="lab-lede">Once texts or pictures are lists of numbers, called <b>vectors</b>, finding what fits a question means finding the nearest dots. To be sure of the nearest, you must compare with every one. An <b>approximate search</b> looks into a few neighbourhoods only: far less work, and now and then a miss.</p>
 
 <main class="lab-main">
   <section class="lab-stage">
     <div class="vs-work" id="work"></div>
-    <div class="lab-row vs-cols">
-      <div><div class="aie-plot" id="pic"><div class="vs-bar" id="view"></div><div class="lab-plot" id="plot"></div><div class="lab-plot" id="curve" hidden></div></div></div>
-      <div><div id="list"></div><div id="story"></div></div>
+    <div class="lab-row vs-cols" data-loose>
+      <div data-loose><div class="aie-plot" id="pic" data-phone="1" data-answer><div class="vs-bar" id="view"></div><div class="lab-plot" id="plot" data-drag></div><div class="lab-plot" id="curve" hidden></div></div></div>
+      <div data-loose><div id="list" data-phone="3"></div><div id="story" data-phone="2"></div></div>
     </div>
     <p class="lab-hint">Drag the star, or press anywhere on the map to ask from there. Gold dots were compared, grey dots were skipped.</p>
   </section>
@@ -70,7 +69,7 @@ body.lab .vs-foot { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: 
   <div>
     <h2>How the cells are made</h2>
     <p>Before any question is asked, <a href="../ml-algorithms/kmeans.html">k-means</a> puts a number of <b>centres</b> among the dots, and each dot joins the centre nearest to it. The dots of one centre are its <b>cell</b>. This is done once, however many questions follow.</p>
-    <p>A question is compared with the centres first, then with the dots of the nearest cells. This index is called <b>IVF</b>, for inverted file. The number of cells to open is chosen for every question, so one index can serve quick searches and careful ones.</p>
+    <p>A question is compared with the centres first, then with the dots of the nearest cells. What is prepared like this, before any question comes, is called an <b>index</b>; this kind is an <b>IVF</b>, for inverted file. The number of cells to open is chosen for every question, so one index can serve quick searches and careful ones.</p>
   </div>
   <div>
     <h2>Why it can miss</h2>

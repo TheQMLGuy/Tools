@@ -78,9 +78,6 @@ body.lab .cw-tokens { margin: 0; font-family: var(--font-mono); font-size: 13.5p
 .cw-say .q-btn { padding: 5px 11px; font-size: 13px; }
 .lab-side textarea.lab-input { resize: vertical; min-height: 58px; }
 @media (max-width: 640px) {
-  .lab-row.cw-cols { display: flex; flex-direction: column; }          /* what is still inside first, then the parts, then the story */
-  .cw-left, .cw-right { display: contents; }
-  #card { order: -1; }
   .cw-fit { padding: 10px var(--space-3); }
   .cw-tracks { grid-template-columns: 74px minmax(0, 1fr) 46px; gap: 7px 8px; font-size: 12.5px; }
   .cw-list { flex: none; min-height: 0; max-height: none; }
@@ -99,10 +96,10 @@ body.lab .cw-tokens { margin: 0; font-family: var(--font-mono); font-size: 13.5p
 <main class="lab-main">
   <section class="lab-stage">
     <div class="cw-bar"><div id="view"></div><div class="cw-ways" id="ways"></div></div>
-    <div class="cw-fit" id="fit"><div class="cw-tracks" id="tracks"></div><div class="cw-edge" id="edge"></div><div class="cw-key" id="key"></div></div>
-    <div class="lab-row cw-cols">
-      <div class="cw-left"><div class="cw-list" id="list" role="group" aria-label="the parts, in the order they are written"></div><div class="lab-plot cw-chart" id="chart" hidden></div></div>
-      <div class="cw-right"><div id="card"></div><div id="story"></div></div>
+    <div class="cw-fit" id="fit" data-answer><div class="cw-tracks" id="tracks"></div><div class="cw-edge" id="edge"></div><div class="cw-key" id="key"></div></div>
+    <div class="lab-row cw-cols" data-loose>
+      <div class="cw-left" data-loose><div class="cw-list" id="list" data-phone="3" role="group" aria-label="the parts, in the order they are written"></div><div class="lab-plot cw-chart" id="chart" data-phone="3" hidden></div></div>
+      <div class="cw-right" data-loose><div id="card" data-phone="1"></div><div id="story" data-phone="2"></div></div>
     </div>
     <p class="lab-hint" id="hint"></p>
   </section>
@@ -118,11 +115,11 @@ body.lab .cw-tokens { margin: 0; font-family: var(--font-mono); font-size: 13.5p
   <div>
     <h2>Tokens</h2>
     <p>Windows are measured in <b>tokens</b>, the pieces of words a model reads. The ones here come from the <a href="tokenizer.html">tokenizer</a> of this section. It learned from the <span data-fill="notes">54</span> notes and the handbook, <span data-fill="merges">1,008</span> merges in all. One that has read more usually needs fewer tokens for the same text.</p>
-    <p>Real windows are far larger than the ones on this page: from about a thousand tokens in GPT-2 to hundreds of thousands today. Real talks, files and search results grow with them, and the same choices come back.</p>
+    <p>Real windows are far larger than the ones on this page: from about a thousand tokens in GPT-2 to hundreds of thousands today, and a million or more in some models. Real talks, files and search results grow with them, and the same choices come back.</p>
   </div>
   <div>
     <h2>What real programs do</h2>
-    <p>The passages come from a <a href="bm25.html">search</a> through the handbook, once for each question, as in a <a href="rag.html">RAG pipeline</a>. They are not kept for the next question. The short form of a turn is a plain rule here, its first sentence. Many programs let a model write the summary. That is usually better, and it can leave out the wrong thing too.</p>
+    <p>The passages are paragraphs of a handbook. A <a href="bm25.html">search</a> finds them, once for each question, as it finds the pieces in a <a href="rag.html">RAG pipeline</a>. They are not kept for the next question. The short form of a turn is a plain rule here, its first sentence. Many programs let a model write the summary. That is usually better, and it can leave out the wrong thing too.</p>
     <p>Other programs save facts such as a name in a list of their own, and write them into every window. And since each request repeats the beginning of the last one, a server can keep what it worked out for it: the <a href="kv-cache.html">key-value cache</a>.</p>
   </div>
 </section>

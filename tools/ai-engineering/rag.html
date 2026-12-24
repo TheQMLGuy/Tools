@@ -96,15 +96,15 @@ body.lab .rg-note { font-size: 13px; line-height: 18px; color: var(--ink-muted);
 </head>
 <body class="lab" data-lab-title="RAG pipeline" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
 
-<p class="lab-lede"><b>Retrieval-augmented generation</b>, or RAG, answers questions from a text that the reader never learned: search the text, paste what was found into the <b>prompt</b>, and answer from that alone. Here is the whole chain, with every stage open.</p>
+<p class="lab-lede"><b>Retrieval-augmented generation</b>, or RAG, answers questions from a text that the reader never learned: search the text, paste what was found into the <b>prompt</b>, which is all that the reader is shown, and answer from that alone. Here is the whole chain, with every stage open.</p>
 
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="rg-flow" id="flow"></div>
-    <div class="lab-row aie-pair">
-      <div class="aie-cell" id="open"></div>
-      <div class="rg-right"><div id="reply"></div><div id="story"></div></div>
+    <div class="rg-flow" id="flow" data-phone="2" data-answer></div>
+    <div class="lab-row aie-pair" data-loose>
+      <div class="aie-cell" id="open" data-phone="3"></div>
+      <div class="rg-right" data-loose><div id="reply" data-phone="1"></div><div id="story" data-phone="4"></div></div>
     </div>
     <p class="lab-hint">Press a stage to open it. In stage 1 you can edit the handbook: change a price, and ask for it.</p>
   </section>

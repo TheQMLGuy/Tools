@@ -5,7 +5,7 @@ import { Plot, Transport, ui, theme, rng, esc, alpha } from '../../../lab/lab.js
 import { HARBOUR } from './harbour.js';
 import { read, wordsOf, split, learn, spell, isMark } from './ngram.js';
 import { chances, reshape, pick, writeWith, beam, likeliest, judge } from './decode.js';
-import { askBox, stageCard, storyCard, make, f3, plural, times, names, fillIn } from './aie.js';
+import { askBox, stageCard, storyCard, experiments, make, f3, plural, times, names, fillIn, plotKeys, keyGroup } from './aie.js';
 
 const M = learn(split(HARBOUR)[0]), CACHE = new Map(), HOW = { memory: 2, how: 'shorter', cache: CACHE }, ALLK = 50, N_TEXTS = 4, LONG = 22, AHEAD = 3, RUN = 4, ROWS = 8;
 // start: the words given. T, k, P: the dials (k = ALLK and P = 1 cut nothing). view: four texts or the tree. walk: null = finished, a number = words written, or
@@ -55,9 +55,9 @@ function trade() {
 function preset({ start: s = 'The old man', T = 1, k = ALLK, P = 1, view = 'texts', width = 2, seed = 1 }) {
   Object.assign(S, { start: s, T, k, P, view, width, seed, walk: null }); ask.set(s, true); setDials(); viewSeg.set(view, true); keepSeg.set(width, true); touched(); write(); trade(); show();
 }
-const tell = (step, title, body, math) => { story.say({ step, title, body, math: math ?? workings() }); requestAnimationFrame(comeBack); };
+const tell = (step, title, body, math) => { story.say({ step, title, body, math: math ?? workings() }); };
 const say = (words, n = 99) => spell(M, words, false).slice(0, n).join('').trim();
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Always take the first', text: 'Temperature 0: no chance at all.', run: () => {
     preset({ T: 0 }); const x = S.texts[0], n = count([x], 'again');
     tell('dull', 'It goes round in circles', `Every time the likeliest word is taken, so the four texts are the same. Each single step is the best one, and yet ${n} of the ${LONG} words only say again what the text had said before: once it is back where it was, it must take the same way again. Now turn <b>temperature</b> up a little.`);
@@ -88,9 +88,9 @@ ui.tries(ui.card(side, 'Try this'), [
     tell('1,000 draws', `${Q(kept[0].w).replace(/<\/?b>/g, '')} came ${times(t.get(kept[0].w) || 0)}`, `The list said ${pc(kept[0].q)}, so about ${Math.round(1000 * kept[0].q)} times was to be expected. The blue marks show how often each word really came. No word that was cut came even once. Nobody can say what the next draw will be, but a thousand of them keep to the list.`,
       kept.slice(0, 3).map(g => `${esc(faceOf(g.w)).padEnd(9)}  expected ${String(Math.round(1000 * g.q)).padStart(3)}, came ${String(t.get(g.w) || 0).padStart(3)}`).join('\n'));
   } },
-]);
+], { state: S, keep: ['start', 'T', 'k', 'P', 'view', 'width', 'seed', 'walk', 'look'], redraw: was => { preset(was); S.walk = was.walk; S.look = was.look; show(); } });
 /* on a phone the dials stand between the list and the texts, not under everything */
-const phone = matchMedia('(max-width: 640px)'), settle = () => { if (phone.matches) document.querySelector('.dc-cols').appendChild(dialCard.parentNode); else side.prepend(dialCard.parentNode); }; phone.addEventListener('change', settle); settle();
+side.prepend(dialCard.parentNode);
 const now = ui.readout(ui.card(side, 'Right now'), [['left', 'words left'], ['gone', 'chance cut off'], ['again', 'said again'], ['odd', 'out of place']]);
 
 /* ---------- the curve ---------- */
@@ -104,6 +104,7 @@ ui.legend('#curve', [['said again', AGAIN, 'line'], ['out of place', ODD, 'line'
 const heat = at => Math.max(0, Math.min(20, Math.round(at.x * 10))) / 10, setT = v => { if (v !== S.T) { S.T = v; tDial.set(v, true); turned(); } };
 curve.on('move', at => { const T = heat(at); if (S.curve) { const c = S.curve[Math.round(T * 10)]; curve.tip(`temperature ${T.toFixed(1)}\n${c.again.toFixed(0)} said again\n${c.odd.toFixed(0)} out of place`, T, at.y); } }); curve.on('leave', () => curve.tip(null)); curve.on('click', at => setT(heat(at)));
 curve.draggable(() => Array.from({ length: 9 }, (_, i) => ({ x: S.T, y: curve.view.y[1] * i / 8 })), { radius: 16, onDrag(pt, i, at) { curve.tip(null); setT(heat(at)); } });
+plotKeys(curve, { label: 'the curve: temperature', turn: (dx, dy, far) => setT(Math.max(0, Math.min(20, Math.round(10 * S.T) + (dx || dy) * (far ? 5 : 1))) / 10), spot: () => [curve.px(S.T, 0)[0], curve.h / 2, 12], name: () => `temperature ${S.T.toFixed(1)}` });
 
 /* ---------- the list: rows made once, then only filled ---------- */
 listCard.body.innerHTML = `<div class="dc-heads"><span></span><span></span><span></span><span>model</span><span>now</span></div>`;
@@ -135,8 +136,15 @@ function drawTexts() {
 panel.addEventListener('click', e => {
   const row = e.target.closest('.dc-text'); if (!row) return; const c = document.caretPositionFromPoint ? document.caretPositionFromPoint(e.clientX, e.clientY) : null, r = c ? [c.offsetNode, c.offset] : document.caretRangeFromPoint ? (q => [q.startContainer, q.startOffset])(document.caretRangeFromPoint(e.clientX, e.clientY)) : null; if (!r || !row.contains(r[0])) return;
   const range = document.createRange(); range.setStart(row, 0); range.setEnd(r[0], r[1]); const at = range.toString().length, t = +row.dataset.t, line = S.lines[t]; let i = 0, sum = 0; while (i < line.length && sum + line[i].length < at) sum += line[i++].length;
-  i -= start().length; story.hush(); S.tally = null; transport.pause(); S.look = i < 0 || (S.look && S.look.t === t && S.look.i === i) ? null : { t, i: Math.min(i, long() - 1) }; show();
+  lookAt(t, i - start().length);
 });
+function lookAt(t, i) { story.hush(); S.tally = null; transport.pause(); S.look = i < 0 || (S.look && S.look.t === t && S.look.i === i) ? null : { t, i: Math.min(i, long() - 1) }; show(); }
+/** The place of a written word in the panel: its letters are counted off, for a text is written in runs and not word by word. */
+function boxOf({ t, i }) {
+  const row = panel.querySelector(`.dc-text[data-t="${t}"]`), line = S.lines[t], k = i + start().length; if (!row || !line || line[k] === undefined) return null; const lead = line[k].length - line[k].trimStart().length; let a = line.slice(0, k).join('').trimStart().length + lead, b = a + line[k].length - lead; if (!line.slice(0, k).join('').trim()) { a = 0; b = line[k].trim().length; }
+  const r = document.createRange(), walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT); let open = false; for (let n; (n = walk.nextNode());) { if (!open && a < n.length) { r.setStart(n, a); open = true; } if (open && b <= n.length) { r.setEnd(n, b); return r.getClientRects()[0]; } a -= n.length; b -= n.length; } return null;
+}
+keyGroup(panel, { label: 'the words of the four texts', items: () => (S.view === 'texts' && S.lines ? S.lines.flatMap((l, t) => l.slice(start().length).map((w, i) => ({ t, i }))) : []), rect: boxOf, name: ({ t, i }) => `text ${t + 1}, word ${i + 1}: ${S.lines[t][i + start().length].trim()}`, press: ({ t, i }) => lookAt(t, i) });
 
 /* ---------- the tree ---------- */
 const treeHost = make('div', 'lab-plot'); let treePlot = null;
@@ -173,7 +181,6 @@ function stepOnce() {
   if (S.view === 'texts') S.look = { t: 0, i: S.walk - 1 }; if (S.walk >= end) S.walk = S.view === 'tree' ? null : end; const done = S.walk === null || S.walk >= end; show(); return done;
 }
 /** The experiments stand far down the side: bring the stage, or on a phone the story, back into view. */
-function comeBack() { const r = story.el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollTo({ top: innerWidth > 1020 ? 0 : r.top + scrollY - 70, behavior: 'smooth' }); }
 
 /* ---------- drawing the page ---------- */
 function show() {
