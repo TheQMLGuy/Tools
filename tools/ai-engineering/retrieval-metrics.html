@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grading a search &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Drag the results of a search up and down and watch precision, recall, reciprocal rank and nDCG move, each with its sum. Find two rankings they disagree about, and see what a mean over forty questions hides.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* the question, the prepared ones beside it, and what the marks mean */
+.gr-ask.aie-ask { grid-template-columns: auto minmax(0, 1fr) 210px; }
+.gr-key { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; }
+/* ranking A, the board of grades, ranking B */
+.gr-three { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 9fr) minmax(0, 10fr); gap: var(--space-4); }
+.gr-three > div { min-width: 0; }
+.gr-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; height: 32px; margin-bottom: 8px; }
+.gr-head b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-1); background: var(--c); color: #fff; font-weight: 800; }
+.gr-head .lab-select { padding: 3px 8px; font-size: 13.5px; }
+/* ten fixed places, each with its number and, at the right, a bar for what the place is worth; the notes slide over them */
+.gr-list { position: relative; height: 240px; user-select: none; -webkit-user-select: none; }
+.gr-slot { position: absolute; left: 0; right: 0; height: 24px; display: grid; grid-template-columns: 18px minmax(0, 1fr) 46px; gap: 6px; align-items: center; font-family: var(--font-mono); font-size: 12px; font-weight: 640; color: var(--ink-muted); }
+.gr-slot > b { text-align: right; font-weight: 640; }
+.gr-slot > span { font-family: var(--font-sans); font-weight: 500; font-style: italic; color: var(--ink-faint); padding-left: 6px; }
+.gr-slot > i { display: block; height: 9px; border: 1.5px solid var(--c); border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--full, 0%), transparent 0); }
+.gr-slot.is-out { opacity: 0.35; }
+.gr-cut { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--gilt); pointer-events: none; transition: top 0.2s; }
+.gr-row { position: absolute; left: 24px; right: 52px; height: 22px; display: grid; grid-template-columns: 18px minmax(0, 1fr) 26px; align-items: center; background: var(--ground-sunk); border: 1px solid var(--line); border-radius: var(--radius-1); cursor: grab; transition: top 0.25s ease, opacity 0.2s; }
+.gr-row.is-out { opacity: 0.5; }
+.gr-row.is-open { border-color: var(--gilt); background: var(--gilt-wash); }
+.gr-row.is-drag { z-index: 5; cursor: grabbing; border-color: var(--gilt); background: var(--gilt-wash); box-shadow: var(--extrude-1); transition: none; opacity: 1; }
+.gr-row button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: inherit; }
+.gr-grip { height: 100%; touch-action: none; font-size: 12px; line-height: 1; color: var(--ink-faint); }
+.gr-row .gr-name { font-size: 13.5px; line-height: 18px; font-weight: 640; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-row .gr-mark, .gr-key i { justify-self: center; display: grid; place-items: center; width: 18px; height: 17px; border: 1.5px solid var(--ink-faint); border-radius: 4px; cursor: pointer; font: 800 11.5px/1 var(--font-sans); color: var(--ink); }
+.gr-mark.is-2, .gr-key i.is-2 { background: var(--state-ok); border-color: var(--state-ok); color: var(--ground); }
+.gr-mark.is-1, .gr-key i.is-1 { border-color: var(--state-ok); color: var(--state-ok); }
+.gr-row .gr-mark:hover { border-color: var(--gilt); }
+body.lab .gr-miss { margin-top: 5px; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.gr-miss b { color: var(--ink); font-weight: 640; }
+/* the board: one button for each measure, with A's bar growing to the left and B's to the right */
+.gr-board { display: flex; flex-direction: column; gap: 7px; }
+.gr-m { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 3px 6px; align-items: center; width: 100%; padding: 7px 9px 9px; font: inherit; color: var(--ink); background: var(--ground-sunk); border: 1.5px solid var(--line); border-radius: var(--radius-1); cursor: pointer; }
+.gr-m:hover, .gr-m[aria-pressed="true"] { border-color: var(--gilt); background: var(--gilt-wash); }
+.gr-m em { grid-column: 1 / -1; font-style: normal; font-size: 13.5px; line-height: 17px; font-weight: 680; text-align: center; }
+.gr-m em small { font-weight: 560; font-size: 12.5px; color: var(--ink-muted); }
+.gr-m b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; line-height: 18px; font-weight: 560; color: var(--ink-muted); }
+.gr-m b.is-best { font-weight: 800; color: var(--gilt-ink); }
+.gr-m u { display: flex; height: 12px; background: var(--ground-raised); border-radius: 2px; text-decoration: none; }
+.gr-m u:first-of-type { justify-content: flex-end; }
+.gr-m u i { display: block; height: 100%; border-radius: 2px; background: var(--c); transition: width 0.25s; }
+.gr-ask .aie-chips .q-btn { padding: 1px 9px; font-size: 12.5px; }
+.lab-story .lab-math { line-height: 19px; }
+.gr-board p { font-size: 13px; line-height: 18px; color: var(--ink-muted); text-align: center; }
+/* all questions at once: a cell for each question, a band for each search */
+#left { grid-template-columns: minmax(0, 1fr); }
+#left [hidden] { display: none; }
+.gr-strip { cursor: pointer; }
+.gr-strip div { display: flex; justify-content: space-between; font-size: 12.5px; line-height: 17px; font-weight: 640; }
+.gr-strip div span { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.gr-strip div span.is-best { color: var(--gilt-ink); }
+.gr-strip svg { display: block; width: 100%; height: 18px; margin-bottom: 5px; overflow: visible; }
+.gr-strip rect { vector-effect: non-scaling-stroke; }
+body.lab .gr-say { min-height: 36px; margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.gr-say b { color: var(--ink); font-weight: 640; }
+.lab-side .lab-table td, .lab-side .lab-table th { padding-left: 5px; padding-right: 5px; font-size: 12.5px; }
+.lab-side .lab-table th { font-size: 11px; }
+.lab-side .lab-table b { color: var(--gilt-ink); }
+@media (max-width: 640px) {
+  .gr-ask.aie-ask, .gr-three { grid-template-columns: minmax(0, 1fr); }
+  .gr-list { height: 320px; }
+  .gr-slot { height: 32px; }
+  .gr-row { height: 30px; grid-template-columns: 30px minmax(0, 1fr) 36px; }
+  .gr-grip { font-size: 16px; }
+  .gr-row .gr-mark { width: 26px; height: 23px; }
+}
+@media (prefers-reduced-motion: reduce) { .gr-row, .gr-m u i, .gr-cut { transition: none; } }
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Grading a search" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">Which of two rankings is <b>better</b>? Mark the right notes, drag the results, and watch four grades move. They do not always agree.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="aie-card" id="three"></div>
+    <div class="lab-row aie-pair">
+      <div class="aie-cell" id="left"></div>
+      <div id="story"></div>
+    </div>
+    <p class="lab-hint">Drag a note to another place. Press the box at its end to say that it is right, that it helps, or neither. Press its name to read it.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Which grade for which job</h2>
+    <p><b>Precision at k</b> asks how much of what you show is right. It matters when every wrong result costs something, such as pages pasted into the prompt of a language model. <b>Recall at k</b> asks how much of what is right you show. It matters when a later step can still sort things out but cannot bring back what is missing.</p>
+    <p><b>Reciprocal rank</b> looks at the first right result and nothing after it. It fits questions with one answer. <b>nDCG</b> looks at every place down to k, pays more for higher ones, and is the only one of the four here that knows "helps" from "right" and from "wrong". Precision and recall do not see the order inside the first k at all.</p>
+  </div>
+  <div>
+    <h2>Which nDCG this is</h2>
+    <p>A mark counts as it stands: 2 for right, 1 for helps. A place is worth 1 ÷ log₂(place + 1). The sum over the first k places, mark times worth, is divided by the same sum for the best order there could be. This is the form <code>ndcg_score</code> in scikit-learn computes. Another common form pays 2 to the power of the mark, minus 1, so that a 2 is worth three times a 1. Figures from the two forms cannot be compared.</p>
+    <p>A list shorter than k has empty places, and they bring nothing. A question with no mark at all gets 0 from all four.</p>
+  </div>
+  <div>
+    <h2>What a mean hides, and the marks too</h2>
+    <p>A mean over many questions is one number for a whole search. Two searches with nearly the same mean can be quite different: one a little off everywhere, the other perfect mostly and blind for some. Look at the worst questions, not only at the mean. And with <span data-fill="n">these few</span> questions, a single one can move the mean by up to <span data-fill="one">a little</span>, so small differences mean nothing.</p>
+    <p>Somebody has to say which notes are right, and people differ. The marks here come from a single judge, written down before any search was run on the questions. The settings of three of these four searches were later chosen while looking at thirty of the questions, which flatters them. A fair test uses questions nobody tuned on.</p>
+  </div>
+</section>
+
+<script type="module" src="js/retrieval-metrics.js"></script>
+</body>
+</html>
