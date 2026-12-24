@@ -58,12 +58,17 @@ body.lab .lm-title b { color: var(--ink); }
 body.lab .lm-panel .aie-empty { padding: 0; }
 .lm-panel textarea { height: 206px; min-height: 0; resize: none; font-size: 15px; }
 /* the draw: the guesses end to end, and where the number fell */
-.lm-strip { position: relative; display: flex; gap: 1px; height: 24px; margin: 7px 0 11px; }
+.lm-strip { position: relative; display: flex; height: 24px; margin: 7px 0 11px; }
 .lm-strip i { display: block; height: 100%; min-width: 0; overflow: hidden; border-radius: 2px; background: var(--ground-sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 600 12px/24px var(--font-sans); text-align: center; white-space: nowrap; }
 .lm-strip i.is-hit { background: var(--gilt); color: var(--on-gilt); }
 .lm-strip b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
 @media (max-width: 640px) {
   .lab-row.lm-cols { grid-template-columns: minmax(0, 1fr); }
+  .lm-cols > div:not(.lab-card) { display: contents; }
+  .lm-cols > .lab-card { order: 1; }
+  .lm-cols #panel { order: 2; }
+  .lm-cols #story { order: 3; }
+  .lm-cols #curve { order: 4; }
   .aie-ask .lm-paper { height: 102px; }
   .lm-cols #curve { height: 260px; flex: none; }
   .lm-panel { height: 250px; }
@@ -110,7 +115,7 @@ body.lab .lm-panel .aie-empty { padding: 0; }
   <div>
     <h2>What a real one does instead</h2>
     <p>A table cannot grow up. With 50,000 words there are 2.5 billion pairs and 125 trillion triples, and most of them stand in no text at all. The table also learns nothing about cats from a sentence about dogs, because to it they are only two different words.</p>
-    <p>A real language model puts a <b>network</b> in the place of the table. It turns the words so far into numbers in which <a href="word-embeddings.html">words used alike are close</a>, and works out the chances from those, so that a beginning nobody ever wrote still gets sensible guesses. It reads <a href="tokenizer.html">pieces of words</a>, many thousands of them at once, and <a href="../transformer/index.html">looks back</a> at all of them. The job is the same as here: give every possible next piece a chance, pick one, add it, and begin again.</p>
+    <p>A real language model puts a <b>network</b> in the place of the table. It turns the words so far into numbers in which <a href="word-embeddings.html">words used alike are close</a>, and works out the chances from those, so that a beginning nobody ever wrote still gets sensible guesses. It reads <a href="tokenizer.html">pieces of words</a>, many thousands of them at once, and <a href="../transformer/index.html">looks back</a> at all of them. The job is the same as here: give every possible next piece a chance, <a href="decoding.html">pick one</a>, add it, and begin again.</p>
   </div>
 </section>
 
