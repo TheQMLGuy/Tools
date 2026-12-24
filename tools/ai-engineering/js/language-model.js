@@ -96,6 +96,8 @@ ui.tries(ui.card(side, 'Try this'), [
     tell('the 54 notes', `${N(k.M.V)} different words, ${N(once)} of them read once`, `The story of the harbour says few things often. These notes say many things once, and from one meeting there is little to learn. On notes it has not read it hesitates between <b>${between(r.pp)}</b> words${h ? `, on the rest of the harbour story between ${between(h.pp)}` : ''}. That is why large models are given trillions of words.`);
   } },
 ]);
+/* on a phone the buttons that make it write stand under the guesses, not under everything */
+const phone = matchMedia('(max-width: 640px)'), settle = () => { if (phone.matches) document.querySelector('.lm-cols').appendChild(runCard.parentNode); else side.prepend(runCard.parentNode); }; phone.addEventListener('change', settle); settle();
 const now = ui.readout(ui.card(side, 'Right now'), [['read', 'words it read'], ['kinds', 'different words'], ['copy', 'longest copy'], ['fresh', 'hesitates, new text']]);
 
 /* ---------- the curve: how unsure it is with each length of memory ---------- */

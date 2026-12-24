@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choosing the next word &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A language model gives a list of chances; something else has to pick. Turn temperature, top-k and top-p, watch four texts change from dull to nonsense, and see what looking ahead with a beam finds.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* two columns that fill the first screen: the list over the curve, the texts over the story */
+.lab-row.dc-cols { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; }
+.dc-cols > div { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.dc-cols #story { flex: 1 1 auto; }
+.dc-cols #curve { flex: 1 1 auto; height: auto; min-height: 204px; }
+.lab-lede b { white-space: nowrap; }
+.dc-legend { position: absolute; right: 12px; top: 5px; z-index: 2; pointer-events: none; font-size: 12.5px; }
+button.aie-chip { font: inherit; font-weight: 640; cursor: pointer; background: none; }
+button.aie-chip:hover { border-color: var(--gilt); }
+/* the list: what the model gave (outline) and what is left of it now (solid) */
+.dc-heads, .dc-row { display: grid; grid-template-columns: 18px minmax(66px, 24%) minmax(0, 1fr) 50px 54px; gap: 8px; align-items: center; width: 100%; }
+.dc-heads { font-size: 11.5px; line-height: 15px; color: var(--ink-muted); font-weight: 600; text-align: right; margin-bottom: 2px; padding: 0 6px; }
+.dc-row { height: 27px; padding: 0 6px; border: 0; border-radius: var(--radius-1); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.dc-row:hover { background: var(--gilt-wash); }
+.dc-row.is-pick { background: var(--gilt-wash); box-shadow: inset 0 0 0 1.5px var(--gilt); }
+.dc-row b { font: 640 12px/16px var(--font-mono); color: var(--ink-muted); text-align: right; }
+.dc-row em { font-style: normal; font-size: 13.5px; line-height: 17px; font-weight: 640; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-row u { position: relative; height: 15px; text-decoration: none; }
+.dc-row u i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.dc-row u .is-was { border: 1.5px solid var(--ink-faint); top: 1px; bottom: 1px; }
+.dc-row u .is-now { background: var(--gilt); top: 4px; bottom: 4px; }
+.dc-row u .is-seen { width: 3px; margin-left: -1.5px; background: var(--s1); }
+.dc-row s { text-decoration: none; font: 560 12px/16px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); text-align: right; }
+.dc-row s + s { font-size: 13px; font-weight: 680; color: var(--ink); }
+.dc-row.is-cut em { text-decoration: line-through; color: var(--ink-faint); font-weight: 500; }
+.dc-row.is-cut s + s { color: var(--ink-faint); }
+body.lab .dc-foot { margin-top: 5px; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+/* four texts, or the tree */
+.dc-panel { display: flex; flex-direction: column; height: 226px; overflow-y: auto; }
+#panel .lab-seg button { padding: 2px 9px; font-size: 12.5px; }
+#panel .aie-card-head { flex-wrap: wrap; }
+#panel .lab-seg { align-items: center; }
+.dc-key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; line-height: 17px; color: var(--ink-muted); margin-bottom: 3px; }
+.dc-text { font-family: var(--font-serif); font-size: 14.5px; line-height: 20px; color: var(--ink); padding: 3px 0 4px 9px; border-left: 3px solid var(--line); cursor: pointer; }
+.dc-text + .dc-text { margin-top: 5px; }
+.dc-text.is-on { border-color: var(--gilt); }
+.dc-text small { font: inherit; color: var(--ink-muted); }
+.is-again, .is-odd { text-decoration: none; border-radius: 2px; }
+.is-again { background: color-mix(in srgb, var(--s1) 30%, transparent); }
+.is-odd { background: color-mix(in srgb, var(--s5) 48%, transparent); }
+.dc-text b { font-weight: 700; border-radius: 2px; outline: 2px solid var(--gilt); }
+.dc-panel .lab-plot { flex: 1; height: auto; min-height: 196px; border: 0; box-shadow: none; border-radius: var(--radius-1); }
+/* the draw: what is left, end to end, and where the number fell */
+.dc-strip { position: relative; display: flex; height: 24px; margin: 7px 0 11px; }
+.dc-strip i { display: block; height: 100%; min-width: 0; overflow: hidden; border-radius: 2px; background: var(--ground-sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 600 12px/24px var(--font-sans); text-align: center; white-space: nowrap; }
+.dc-strip i.is-hit { background: var(--gilt); color: var(--on-gilt); }
+.dc-strip b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
+@media (max-width: 640px) {
+  .lab-row.dc-cols { grid-template-columns: minmax(0, 1fr); }
+  .dc-cols > div:not(.lab-card) { display: contents; }
+  .dc-cols > .lab-card { order: 1; }
+  .dc-cols #panel { order: 2; }
+  .dc-cols #story { order: 3; }
+  .dc-cols #curve { order: 4; }
+  .dc-cols #curve { height: 260px; flex: none; }
+  .dc-legend { top: 24px; right: auto; left: 12px; }
+  .dc-panel { height: auto; min-height: 250px; }
+  .dc-panel .lab-plot { flex: none; height: 260px; }
+  .dc-heads, .dc-row { gap: 6px; grid-template-columns: 16px minmax(64px, 24%) minmax(0, 1fr) 46px 50px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Choosing the next word" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">A language model never says which word comes next. It hands over a list of chances, and something else has to <b>pick</b>. Always take the first, and the text goes round in circles. Let everything in, and it falls apart. Three dials lie between: <b>temperature</b>, <b>top-k</b> and <b>top-p</b>.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="lab-row dc-cols">
+      <div>
+        <div class="aie-cell" id="list"></div>
+        <div class="lab-plot" id="curve"></div>
+      </div>
+      <div>
+        <div class="aie-cell" id="panel"></div>
+        <div id="story"></div>
+      </div>
+    </div>
+    <p class="lab-hint">Press a word in a text to see its list. Press a word in the list to cut off all below it. Drag along the curve to set the temperature.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Three dials</h2>
+    <p><b>Temperature</b> bends the whole list. Every chance is raised to the power of 1 ÷ temperature, and all are scaled to add up to 1 again. Below 1 the likely words gain, above 1 the unlikely ones do, and at 1 the list stays as the model gave it. The order never changes. At 0 only the first word is left.</p>
+    <p><b>Top-k</b> and <b>top-p</b> cut the list. Top-k keeps a fixed number of words. Top-p goes down from the top and stops as soon as the words have the wanted share of the chance, so it keeps few words when the model is sure and many when it is not. Here, as in the usual programs, the temperature comes first, then top-k, then top-p.</p>
+  </div>
+  <div>
+    <h2>Why cut at all?</h2>
+    <p>The words at the end of the list are hopeless one by one, but there are many of them. After "<span data-fill="after">the old man</span>" the words outside the first <span data-fill="few">few</span> have <span data-fill="tail">a tenth</span> of the chance together. A text draws again at every word, and one bad draw spoils what comes after, because the model goes on from its own mistake.</p>
+    <p>The chances come from the <a href="language-model.html">small language model</a>, which looks back two words, and less when it must. The lists of a large model are longer, over tens of thousands of <a href="tokenizer.html">pieces</a>, but the picking works just like this.</p>
+  </div>
+  <div>
+    <h2>Looking ahead</h2>
+    <p>Taking the best word each time is called <b>greedy</b>. It can walk into a dead end: the best first step may lead to a place where nothing is likely. <b>Beam search</b> keeps several beginnings alive, multiplies the chances along each, and only throws away what has fallen behind. It has no guarantee either. It finds the likeliest text more often the more beginnings it keeps.</p>
+    <p>For a task with one right answer, such as translating a sentence or taking down speech, the likeliest text is usually a good one. For a story or a chat it is not: the likeliest text is dull and repeats itself, and so chance is let in, with the tail cut off.</p>
+  </div>
+</section>
+
+<script type="module" src="js/decoding.js"></script>
+</body>
+</html>
