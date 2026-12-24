@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantization &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Take the bits away from a small network that draws the alphabet: watch every number snap to the marks of a ruler, the bytes fall, the letters crumble, and one stray number spoil it for all.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* the dial over the size as two bars, and beside them what it costs */
+.qz-top { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 8px var(--space-5); align-items: center; background: var(--ground-raised); border: 1px solid var(--line); border-radius: var(--radius-2); padding: 10px var(--space-4); }
+.qz-dial { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 18px; margin-bottom: 9px; }
+.qz-dial b { font-weight: 680; white-space: nowrap; }
+.qz-dial .lab-seg button { min-width: 38px; padding: 3px 9px; font-size: 14px; }
+.qz-size { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px 14px; align-items: center; font-size: 13px; line-height: 17px; }
+.qz-size u { display: flex; gap: 2px; height: 14px; text-decoration: none; background: var(--ground-sunk); border-radius: 3px; }
+.qz-size u i { display: block; height: 100%; border-radius: 2px; background: var(--c); transition: width 0.3s ease; min-width: 0; }
+.qz-size span { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 640; text-align: right; }
+.qz-top .lab-read { grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+/* two columns: the drawings, and beside them the ruler over the story */
+.lab-row.qz-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.qz-cols > div { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.qz-cols #pic, .qz-cols #story { flex: 1 1 auto; }
+#pic .lab-plot { flex: none; height: 526px; }
+#pic [hidden] { display: none; }
+.qz-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
+#ruler .aie-card { padding: 9px var(--space-3) 10px; }
+#ruler .aie-card-head { margin-bottom: 5px; }
+#ruler .lab-plot { height: 214px; border: 0; box-shadow: none; border-radius: var(--radius-1); }
+.qz-rows { display: flex; gap: 6px; }
+.qz-key { font-size: 12px; line-height: 16px; gap: 2px 11px; }
+.qz-key i { width: 9px; height: 9px; }
+@media (max-width: 1020px) { .qz-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .lab-row.qz-cols { grid-template-columns: minmax(0, 1fr); }
+  .qz-top { padding: 10px var(--space-3); }
+  .qz-dial { flex-wrap: wrap; gap: 6px 12px; }
+  .qz-dial .lab-seg { gap: 5px; }
+  .qz-dial .lab-seg button { min-width: 0; padding: 3px 9px; }
+  .qz-size { gap: 5px 9px; font-size: 12.5px; }
+  #pic .lab-plot { height: 372px; }
+  #ruler .aie-card-head { flex-wrap: wrap; }
+  .qz-rows .q-btn { white-space: nowrap; }
+  .qz-bar { flex-wrap: wrap; justify-content: flex-start; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Quantization" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">A trained model is a very long list of numbers, usually written with 32 or 16 bits each. <b>Quantization</b> writes them coarsely, with 8 bits, 4, or fewer: the model gets many times smaller and a little worse. This small network draws the alphabet. Take its bits away, and see how long you can still read it.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="qz-top"><div><div class="qz-dial" id="dial"><b>bits for each number</b></div><div class="qz-size" id="size"></div></div><div id="cost"></div></div>
+    <div class="lab-row qz-cols">
+      <div><div class="aie-plot" id="pic"><div class="qz-bar" id="view"></div><div class="lab-plot" id="letters"></div><div class="lab-plot" id="sizes" hidden></div></div></div>
+      <div><div id="ruler"></div><div id="story"></div></div>
+    </div>
+    <p class="lab-hint" id="hint">Press a letter to light up its numbers on the ruler. Press a number to see it rounded. Orange frame: the drawing is now nearer to another letter, or to empty paper.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>What is stored</h2>
+    <p>A <b>bit</b> is one 0 or 1. With 4 bits there are 16 different patterns, so a number can be one of 16 things at most. The numbers are laid on a <b>ruler</b> with that many marks, less one so that both sides of zero are equal, and each moves to the nearest mark.</p>
+    <p>Only the number of the mark is kept, and once for all the distance between two marks, the <b>step</b>. To use the network, every mark is multiplied by the step again. The training is not repeated: this happens to a finished model.</p>
+  </div>
+  <div>
+    <h2>Why one number can spoil it</h2>
+    <p>The ruler has to reach the largest number. If one number is far out, the few marks are spread over a range where almost nothing lies, and all the ordinary numbers share the two or three marks in the middle.</p>
+    <p>There are two repairs. Give every row its <b>own ruler</b>, so that a stray number spoils its own row only. Or <b>cut the ruler short</b>, so that the stray number is put down to the last mark and the others keep their fine steps. The first costs a few bytes for each ruler; the second costs the truth of the numbers that are cut.</p>
+  </div>
+  <div>
+    <h2>In real systems</h2>
+    <p>A model with 7 thousand million numbers takes 28 gigabytes at 32 bits, 14 at 16 bits and 3.5 at 4 bits. That can decide whether it fits into a computer at all. Fewer bytes also have to be moved for every word it writes, which often makes it quicker.</p>
+    <p>At 8 bits the loss is usually hard to notice, and 4 bits are widely used, with one ruler for each short stretch of numbers. Below that, a finished model falls off quickly. Models meant for 1 or 2 bits are trained with the rounding in place from the start.</p>
+  </div>
+</section>
+
+<script type="module" src="js/quantization.js"></script>
+</body>
+</html>
