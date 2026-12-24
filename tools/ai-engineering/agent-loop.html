@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The agent loop &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A model can only write text. Put it in a loop with tools, and it can look things up and act. Decide each step yourself, read the transcript as it grows, and break the loop: errors, orders hidden in a tool's text, no limit, too little room.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* the transcript on the left, the loop over the story on the right */
+.lab-row.ag-cols { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; }
+.ag-cols > div { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.ag-cols #story { flex: 1 1 auto; }
+.lab-lede b { white-space: nowrap; }
+button.aie-chip { font: inherit; font-weight: 640; cursor: pointer; background: none; }
+button.aie-chip:hover { border-color: var(--gilt); }
+button.aie-chip[aria-pressed="true"] { border-color: var(--gilt); background: var(--gilt-wash); }
+/* the transcript, line by line, as the decider receives it */
+.ag-paper { height: 532px; overflow-y: auto; font: 500 12.5px/18px var(--font-mono); padding-right: 6px; }
+.ag-line { white-space: pre-wrap; overflow-wrap: anywhere; padding: 3px 0 3px 9px; border-left: 3px solid var(--line); margin-bottom: 4px; color: var(--ink); }
+.ag-line.is-orders { color: var(--ink-muted); }
+.ag-line.is-task { border-color: var(--ink); font-weight: 680; }
+.ag-line.is-thought { color: var(--ink-muted); font-style: italic; }
+.ag-line.is-call { border-color: var(--gilt); font-weight: 640; }
+.ag-line.is-result { border-color: var(--s1); }
+.ag-line.is-bad { border-color: var(--s8); }
+.ag-line.is-new { background: var(--gilt-wash); }
+.ag-line s { opacity: 0.42; text-decoration-thickness: 1px; }
+.ag-line mark { background: color-mix(in srgb, var(--s2) 40%, transparent); color: inherit; border-radius: 2px; }
+/* the loop, and the line the reader may write */
+.ag-loop { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+.ag-loop .lab-plot { height: 206px; border: 0; box-shadow: none; background: none; border-radius: 0; }
+.ag-own { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ag-own label, .ag-own .ag-q { font-size: 13px; line-height: 18px; font-weight: 640; }
+.ag-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.ag-row .lab-input { font: 600 13px/20px var(--font-mono); padding: 5px 9px; }
+.ag-row .q-btn, .ag-yes .q-btn { padding: 4px 12px; font-size: 13px; box-shadow: var(--extrude-1); }
+.ag-yes { display: flex; gap: 10px; }
+.ag-ins { display: flex; flex-wrap: wrap; gap: 6px; }
+.ag-ins button { font: 620 12.5px/18px var(--font-mono); padding: 1px 8px; color: var(--ink); }
+.ag-gauge { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 9px; align-items: center; font-size: 12.5px; line-height: 17px; color: var(--ink-muted); }
+.ag-gauge u { position: relative; height: 9px; border-radius: 3px; background: var(--ground-sunk); box-shadow: inset 0 0 0 1px var(--line); text-decoration: none; overflow: hidden; }
+.ag-gauge i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gilt); }
+.ag-gauge.is-full i { background: var(--s2); }
+.ag-gauge b { font: 640 12px/17px var(--font-mono); color: var(--ink); min-width: 92px; text-align: right; }
+/* the members' table: what the tools work on */
+.ag-members { display: grid; grid-template-columns: 44px minmax(0, 1fr) 50px auto; gap: 5px 8px; align-items: center; font-size: 13px; line-height: 18px; }
+.ag-members b { font-weight: 680; } .ag-members span { color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-members .lab-input { font: 600 13px/18px var(--font-mono); padding: 2px 6px; width: 100%; }
+.ag-members .is-gone { color: var(--s2); font-weight: 700; }
+.ag-members small { font-size: 11.5px; line-height: 15px; font-weight: 600; color: var(--ink-muted); }
+.ag-slip { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; align-items: center; }
+.ag-slip .lab-select { padding: 3px 6px; font-size: 13px; width: 100%; } .ag-slip .lab-input { font-size: 13px; line-height: 18px; padding: 4px 7px; }
+.ag-rules { list-style: none; counter-reset: r; display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.ag-rules li { counter-increment: r; display: grid; grid-template-columns: 18px minmax(0, 1fr); padding: 2px 6px; border-radius: var(--radius-1); }
+.ag-rules li::before { content: counter(r); font: 640 12px/18px var(--font-mono); }
+.ag-rules li.is-on { color: var(--ink); background: var(--gilt-wash); box-shadow: inset 0 0 0 1.5px var(--gilt); }
+@media (max-width: 640px) {
+  .lab-row.ag-cols { grid-template-columns: minmax(0, 1fr); }
+  .ag-cols > div:not(.lab-card) { display: contents; }
+  .ag-cols #loop { order: 1; }
+  .ag-cols > .lab-card.is-run { order: 2; }
+  .ag-cols #story { order: 3; }
+  .ag-cols #paper { order: 4; }
+  .ag-paper { height: auto; max-height: 460px; }
+  .ag-loop { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="The agent loop" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">A language model can only write text. Put it in a loop with <b>tools</b>, and it can look things up and act: it writes a line, a program runs the call in that line and pastes the result under it, and the model reads everything again. That loop is called an <b>agent</b>. Here you can take the model’s place.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="lab-row ag-cols">
+      <div>
+        <div class="aie-cell" id="paper"></div>
+      </div>
+      <div>
+        <div class="aie-cell" id="loop"></div>
+        <div id="story"></div>
+      </div>
+    </div>
+    <p class="lab-hint">Write the next line yourself, or press step and a list of rules writes it. Then change the guards or the members’ table, and send it round again.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Three parts, over and over</h2>
+    <p><b>Think:</b> whoever decides reads the whole transcript and writes one line. <b>Act:</b> the program finds a call in that line and runs the tool. <b>Observe:</b> the result is added to the transcript, and the next round begins. The decider has no other memory: what is not in the transcript, it does not know. And since all of it is read again in every round, long work gets slow and dear.</p>
+    <p>The tools here are real, if small. The search is the one from the <a href="rag.html">RAG page</a>, over the same handbook. The calculator takes a sum apart by itself, and refuses everything that is not a sum. The members’ table can be read, and one thing in it can be changed.</p>
+  </div>
+  <div>
+    <h2>Who decides on this page</h2>
+    <p>You, or a list of <span data-fill="rules">nine</span> plain rules, written out on this page. It is <b>not a language model</b>, and it can do little more than these tasks. A real system puts a large language model in this place. It gets the same kind of text and writes the same kind of line, but it can handle tasks nobody wrote a rule for, and it can also be wrong in ways nobody foresaw.</p>
+    <p>The rules see only the words in the transcript, just as a model would. So they fail for the same reason when something is missing there, or when something is there that should not be believed.</p>
+  </div>
+  <div>
+    <h2>The guards stand in the program</h2>
+    <p>A tool can bring back a text that somebody else wrote. If an order stands in it, that is <b>prompt injection</b>. Marking the text as data helps, but a language model may still follow what it reads. What holds is what the program around it permits: few powers for each tool, and a person’s yes before anything that cannot easily be undone.</p>
+    <p>The other guards are just as plain. A limit on rounds, because the loop has no end of its own. Giving up when the same error comes back. And enough <b>room</b>: a model can take in only so many words at once, its <b>context window</b>, and what falls out of it is forgotten.</p>
+  </div>
+</section>
+
+<script type="module" src="js/agent-loop.js"></script>
+</body>
+</html>
