@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chunking &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Cut a handbook into pieces and ask it ten questions: small pieces split the answers in two, large ones bury them, and you can move every cut yourself.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<link rel="stylesheet" href="chunk.css">
+<style>
+/* the piece that came back, how much of it is the answer, and the runners-up */
+.ck-back { height: 96px; overflow-y: auto; overscroll-behavior: contain; font-family: var(--font-serif); font-size: 15.5px; line-height: 24px; font-variation-settings: 'opsz' 14; white-space: pre-line; }
+.ck-back .is-ans { font-weight: 700; background: var(--gilt); color: var(--on-gilt); border-radius: 2px; }
+.ck-back .is-ans .aie-w.is-hit { box-shadow: none; }
+.ck-share { position: relative; height: 10px; margin: 8px 0 4px; border-radius: 3px; background: var(--ground-sunk); border: 1px solid var(--line); overflow: hidden; }
+.ck-share i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--gilt); }
+body.lab .ck-say { font-size: 13px; line-height: 18px; color: var(--ink-muted); min-height: 18px; }
+.ck-say b { color: var(--ink); }
+.ck-rows { margin-top: 6px; }
+.ck-row { display: grid; grid-template-columns: 26px 64px minmax(0, 1fr) auto 44px; gap: 8px; align-items: baseline; width: 100%; padding: 4px 6px; border: 0; border-radius: var(--radius-1); background: none; color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; text-align: left; cursor: pointer; }
+.ck-row:hover { background: var(--gilt-wash); }
+.ck-row[aria-pressed="true"] { background: var(--gilt-wash); box-shadow: inset 0 0 0 1.5px var(--gilt); }
+.ck-row b { font-weight: 660; white-space: nowrap; }
+.ck-row span { font-family: var(--font-serif); color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ck-row em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--gilt-ink); white-space: nowrap; }
+.ck-row s { text-decoration: none; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 640; text-align: right; }
+.ck-row > :first-child { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+/* one height for every step, and a sum with four words in it on one line */
+.aie-pair > #story { min-height: 292px; }
+.lab-story .lab-math { font-size: 12.25px; line-height: 20px; }
+@media (max-width: 640px) {
+  .aie-pair > #story { min-height: 0; }
+  .lab-story .lab-math { font-size: 12px; }
+  .ck-back { height: 144px; }
+  .ck-row { grid-template-columns: 24px 60px minmax(0, 1fr) auto 40px; gap: 6px; padding: 7px 4px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Chunking" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">Before a program can look something up in a long text, the text is cut into pieces, called <b>chunks</b>, and a search returns one piece, not the whole text. Where you cut decides what can be found.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="lab-row aie-pair">
+      <div class="aie-cell" id="text"></div>
+      <div class="aie-cell" id="back"></div>
+    </div>
+    <div class="lab-row aie-pair">
+      <div class="aie-plot"><div class="lab-plot" id="plot"></div></div>
+      <div id="story"></div>
+    </div>
+    <p class="lab-hint">Press a word in the handbook to cut the text in front of it, and press it again to join the two pieces. Press a dot in the picture to try that size.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Why cut at all?</h2>
+    <p>Because the piece that comes back is handed to a reader, very often a language model, and everything handed over is paid for: in time, in money, and in room, since a model reads only so much at once. The handbook on this page has <span data-fill="words">its</span> words, and the answer to a question is two to seven of them. A real collection has millions.</p>
+    <p>The search on this page is <a href="bm25.html">BM25</a>, which matches words. A search by meaning needs pieces just as much: it turns each piece into one point on a map, and a piece about five things lands somewhere between all five.</p>
+  </div>
+  <div>
+    <h2>Too small, too large</h2>
+    <p>Cut every 10 words and <span data-fill="f10">few</span> of the ten questions come back with their answer: either the cut runs through the answer, or the words you asked with stand in one piece and the answer in the next. Cut nothing and all ten are "found", because the whole handbook comes back every time. So never look at the number found alone. Look at what it cost.</p>
+    <p>The line in the picture is jagged, and that is not a mistake. Where a cut lands is partly <b>luck</b>. <b>Overlap</b>, starting each piece with the end of the one before, makes the luck matter less, and gives you more words to store and search.</p>
+  </div>
+  <div>
+    <h2>What this mark misses</h2>
+    <p>A question counts as found when the first piece holds every word of the answer. That is strict in one way and generous in another: a piece may hold "3 pounds" without saying what costs three pounds. And ten questions are few. One of them moves the score by a tenth, so small differences here mean little.</p>
+    <p>Real systems usually count tokens (see the <a href="tokenizer.html">tokenizer</a>) and not words, return several pieces, and often write the page’s title on every piece, so that it still says what it is about. There is no best size for every text. People try a few on questions whose answers they know, as you can here.</p>
+  </div>
+</section>
+
+<script type="module" src="js/chunking.js"></script>
+</body>
+</html>

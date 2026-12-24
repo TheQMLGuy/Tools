@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG pipeline &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Follow a question through all five stages of retrieval-augmented generation, read the finished prompt, break any stage, and see which one lost the answer.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<link rel="stylesheet" href="chunk.css">
+<style>
+/* fourteen test questions in two rows: ten with an answer in the handbook, four without */
+.ck-ask.aie-ask { grid-template-columns: auto minmax(0, 1fr); }
+.rg-no { font-size: 12.5px; line-height: 18px; color: var(--ink-muted); margin-right: 2px; }
+.rg-break { flex-basis: 100%; height: 0; }
+.rg-tally { margin-left: auto; font-size: 13px; line-height: 18px; font-weight: 640; color: var(--ink); }
+.rg-tally b { font-family: var(--font-mono); color: var(--gilt-ink); }
+/* the five stages, in the order the question goes through them */
+.rg-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+.rg-stage { position: relative; display: block; min-width: 0; padding: 8px 11px 9px; text-align: left; font: inherit; color: var(--ink); background: var(--ground-raised); border: 1.5px solid var(--line); border-radius: var(--radius-2); cursor: pointer; }
+.rg-stage:not(:last-child)::after { content: '→'; position: absolute; right: -17px; top: 50%; transform: translateY(-50%); font-weight: 700; font-size: 15px; color: var(--ink-muted); }
+.rg-stage:hover { background: var(--gilt-wash); }
+.rg-stage[aria-pressed="true"] { border-color: var(--edge); box-shadow: var(--extrude-1); }
+.rg-stage b { display: flex; justify-content: space-between; font-size: 13px; line-height: 17px; font-weight: 720; }
+.rg-stage b i { font-style: normal; font-weight: 800; color: var(--c); }
+.rg-stage em { display: block; font-style: normal; font-family: var(--font-mono); font-size: 14.5px; line-height: 21px; font-weight: 640; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rg-stage span { display: block; font-size: 12.5px; line-height: 16px; min-height: 32px; color: var(--ink-muted); }
+.rg-stage.is-lost { border-color: var(--s8); }
+.rg-stage.is-lost span { color: var(--ink); }
+.rg-stage.is-after, .rg-stage.is-wait { opacity: 0.5; }
+/* under them: the open stage on the left, the answer and the story on the right */
+#open { --ck-tall: 414px; }
+.rg-panel { height: 414px; overflow-y: auto; overscroll-behavior: contain; }
+.rg-panel.is-text { height: auto; overflow: visible; }
+.rg-right { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.rg-right > .lab-story { flex: 1; min-height: 0; }
+.rg-right .aie-card { min-height: 126px; }
+.lab-story .lab-math { font-size: 12.25px; line-height: 19px; }
+body.lab .rg-say { font-family: var(--font-serif); font-size: 18px; line-height: 25px; font-weight: 560; font-variation-settings: 'opsz' 18; color: var(--ink); }
+body.lab .rg-from { margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.rg-verdict { font-size: 12.5px; line-height: 18px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.rg-verdict i { font-style: normal; color: var(--c); font-weight: 800; }
+body.lab .rg-note { font-size: 13px; line-height: 18px; color: var(--ink-muted); margin-bottom: 8px; }
+.rg-note b { color: var(--ink); }
+.rg-stale { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; padding: 6px 10px; font-size: 13px; line-height: 18px; font-weight: 600; border: 1.5px solid var(--s8); border-radius: var(--radius-1); }
+.rg-stale .q-btn { padding: 2px 9px; font-size: 12.5px; }
+.rg-stale + .ck-text, .rg-stale + .aie-edit { height: 366px; }
+/* the index: a word, how many pieces have it, and their numbers */
+.rg-index { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 13px; line-height: 18px; margin-bottom: 12px; }
+.rg-index > span { font-size: 12px; color: var(--ink-muted); }
+.rg-index b { display: flex; align-items: center; gap: 7px; font-weight: 660; }
+.rg-index b i { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--c, var(--ink-faint)); }
+.rg-index .num { font-size: 13px; text-align: right; }
+.rg-ids { display: flex; flex-wrap: wrap; gap: 3px; }
+.rg-ids i { font: 640 11.5px/17px var(--font-mono); min-width: 22px; padding: 0 4px; text-align: center; border: 1px solid var(--line); border-radius: 3px; background: var(--ground-sunk); }
+.rg-ids i.is-ans { background: var(--gilt); color: var(--on-gilt); border-color: var(--gilt); }
+.rg-words { font-family: var(--font-mono); font-size: 12px; line-height: 20px; color: var(--ink-muted); white-space: pre-wrap; }
+/* the ranking, with the line under the last piece that is fetched */
+#open .aie-row { grid-template-columns: 20px minmax(110px, 44%) minmax(0, 1fr) 46px; }
+#open .aie-row.is-out { opacity: 0.45; }
+.rg-line { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--gilt); pointer-events: none; }
+.rg-piece { margin-top: 10px; padding: 8px 12px; max-height: 134px; overflow-y: auto; font-family: var(--font-serif); font-size: 14.5px; line-height: 22px; white-space: pre-line; background: var(--ground-sunk); border-radius: var(--radius-1); }
+.rg-piece .is-ans, .rg-prompt .is-ans, .rg-sent .is-ans { font-weight: 700; background: var(--gilt); color: var(--on-gilt); border-radius: 2px; }
+.is-ans .aie-w.is-hit { box-shadow: none; }
+/* the prompt, exactly as it would be sent */
+.rg-prompt { padding: 10px 13px; font-family: var(--font-mono); font-size: 12.5px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ground-sunk); border-radius: var(--radius-1); border-left: 3px solid var(--gilt); }
+.rg-prompt .is-order, .rg-prompt .is-question { font-weight: 640; }
+.rg-prompt .is-source, .rg-prompt .is-mark { color: var(--gilt-ink); font-weight: 640; }
+.rg-off { margin-top: 10px; font-size: 13px; line-height: 19px; color: var(--ink-muted); }
+.rg-off b { color: var(--ink); }
+.rg-off s { font-family: var(--font-serif); text-decoration-color: var(--s8); }
+.rg-off .is-ans { font-weight: 700; background: none; color: var(--ink); box-shadow: inset 0 -3px 0 var(--gilt); }
+/* the sentences the reader weighs: how much of the question each covers, against the mark it has to reach */
+.rg-sent { display: grid; grid-template-columns: minmax(0, 1fr) 96px 40px; gap: 2px 10px; align-items: center; padding: 5px 8px; border-radius: var(--radius-1); font-family: var(--font-serif); font-size: 14px; line-height: 19px; }
+.rg-sent.is-pick { background: var(--gilt-wash); box-shadow: inset 0 0 0 1.5px var(--gilt); }
+.rg-sent.is-skip { color: var(--ink-faint); }
+.rg-sent u { position: relative; display: flex; gap: 1px; height: 12px; text-decoration: none; background: var(--ground-sunk); border-radius: 2px; }
+.rg-sent u i { height: 100%; }
+.rg-sent u s { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px solid var(--ink); }
+.rg-sent > em { font: 640 12.5px/18px var(--font-mono); text-align: right; }
+.rg-set { display: flex; flex-direction: column; gap: 10px; }
+.rg-set .lab-check { font-size: 13px; }
+@media (max-width: 1020px) { .rg-flow { grid-template-columns: minmax(0, 1fr); gap: 16px; } .rg-stage { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0 10px; align-items: baseline; } .rg-stage span { grid-column: 1 / -1; min-height: 0; } .rg-stage:not(:last-child)::after { content: '↓'; right: 50%; top: auto; bottom: -18px; transform: none; } .rg-stage b { justify-content: flex-start; gap: 6px; } }
+@media (max-width: 640px) {
+  .ck-ask.aie-ask { grid-template-columns: minmax(0, 1fr); }
+  .rg-tally { margin-left: 0; flex-basis: 100%; }
+  .rg-panel { height: auto; max-height: 460px; }
+  .lab-story .lab-math { font-size: 12px; }
+  .rg-sent { grid-template-columns: minmax(0, 1fr) 60px 38px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="RAG pipeline" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede"><b>Retrieval-augmented generation</b>, or RAG, answers questions from a text that the reader never learned: search the text, paste what was found into the <b>prompt</b>, and answer from that alone. Here is the whole chain, with every stage open.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="rg-flow" id="flow"></div>
+    <div class="lab-row aie-pair">
+      <div class="aie-cell" id="open"></div>
+      <div class="rg-right"><div id="reply"></div><div id="story"></div></div>
+    </div>
+    <p class="lab-hint">Press a stage to open it. In stage 1 you can edit the handbook: change a price, and ask for it.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Why not just ask the model?</h2>
+    <p>A language model knows what was in the texts it was trained on, up to the day the training ended. It has never seen your handbook, and it cannot tell you where it read something. Put the right paragraph in front of the question and both problems are gone: the answer comes from the paragraph, and you can look it up.</p>
+    <p>Nothing is learned on the way. Change the handbook, and once it is cut and indexed again the next answer is a different one.</p>
+  </div>
+  <div>
+    <h2>The reader on this page is not a model</h2>
+    <p>In a real system a <b>language model</b> stands at stage 5. This page has none. Its reader follows a rule: take the sentences in the prompt one by one, give each the rarity of every word of the question that it says, and copy the best one. Rare words count for more, and a word the handbook never uses counts most. If the best sentence covers less than half of the question, it says "Not in the handbook". And if you ask how much, how many, how long, how often or when, it skips sentences without a number.</p>
+    <p>A model understands far more, so it would get some of the questions right that this rule gets wrong. But it reads the same prompt. What stages 1 to 4 have lost, no reader can give back.</p>
+  </div>
+  <div>
+    <h2>When the answer is wrong, find the stage</h2>
+    <p>People who build such systems do what the marks above do: keep a list of questions whose answers they know, and check at each stage whether the answer is still there. Was it cut apart (see <a href="chunking.html">chunking</a>)? Was the index built before the last edit? Did the search (<a href="bm25.html">BM25</a> here) put it too low? Was there no room for it? Or was it in the prompt all along?</p>
+    <p>And then there are questions the handbook does not answer. A chain that must always answer will hand you the nearest sentence as if it were the answer. The line in the prompt that allows "not in the handbook" costs one sentence. A model given that line refuses more often when it should, though not always.</p>
+  </div>
+</section>
+
+<script type="module" src="js/rag.js"></script>
+</body>
+</html>
