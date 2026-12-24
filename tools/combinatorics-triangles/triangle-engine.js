@@ -1,838 +1,203 @@
-/**
- * Triangle Engine - Number Triangle Generators
- * Implements 22 different combinatorial triangles
- * All verified against OEIS sequences
- */
+// Twenty-two number triangles, each built entry by entry from its own rule, in exact whole numbers (BigInt).
+// Every entry records the entries it was made from and the arithmetic, so the page can light the parents and say how.
+// No page code in here: node imports this file to check it.
 
-const TRIANGLE_CATEGORIES = {
-    classic: {
-        name: 'Classic Triangles',
-        icon: '📐',
-        description: 'Fundamental triangles in combinatorics',
-        triangles: ['pascal', 'fibonacci', 'floyd', 'lucas']
+const B = v => BigInt(v);
+const fibs = n => { const f = [0n, 1n]; for (let i = 2; i <= n + 2; i++) f.push(f[i - 1] + f[i - 2]); return f; };
+const choose = (n, k) => { if (k < 0 || k > n) return 0n; let r = 1n; for (let i = 0; i < k; i++) r = r * B(n - i) / B(i + 1); return r; };
+const fact = n => { let r = 1n; for (let i = 2; i <= n; i++) r *= B(i); return r; };
+
+/** One entry: its value, the entries it came from ([n, k] pairs), and the arithmetic in words and numbers. */
+const E = (v, from = [], how = '') => ({ v, from, how });
+// A sum of parents with coefficients: terms = [[coef, n, k], …] (coef a number), shown as "2·5 + 3".
+function lin(T, terms, label = '') {
+  let v = 0n; const parts = [], from = [];
+  for (const [c, n, k] of terms) {
+    if (!T[n] || !T[n][k] || c === 0) continue; // a parent outside the triangle counts as 0 and is not lit
+    const x = get(T, n, k); v += B(c) * x; from.push([n, k]);
+    parts.push((c === 1 ? '' : `${c}·`) + x);
+  }
+  if (!parts.length) return E(0n, [], 'nothing to add: 0');
+  return E(v, from, (label ? label + ': ' : '') + (parts.length > 1 || parts[0].includes('·') ? parts.join(' + ') + ' = ' + v : 'copy ' + parts[0]));
+}
+const get = (T, n, k) => (T[n] && T[n][k] ? T[n][k].v : 0n);
+
+/* ---------- the triangles ----------
+   rule: the rule in symbols. about: what the numbers count, in plain words. len(n): entries in row n (default n + 1).
+   make(T, n, k): the entry, from entries already made (rows above, and entries to its left in its own row).
+   sums / diag: keys into SEQ when the row sums / shallow diagonals are a famous sequence (the page checks it on the numbers). */
+export const TRIANGLES = {
+  pascal: {
+    name: "Pascal's triangle", rule: 'C(n, k) = C(n−1, k−1) + C(n−1, k), with 1 down both edges',
+    about: 'C(n, k) is the number of ways to choose k things from n, and the chance-weight of k heads in n coin flips.',
+    make: (T, n, k) => (k === 0 || k === n ? E(1n, [], 'an edge: 1') : lin(T, [[1, n - 1, k - 1], [1, n - 1, k]])),
+    sums: 'pow2', diag: 'fib',
+  },
+  fibonomial: {
+    name: 'Fibonomial triangle', rule: '[n k] = F(k+1)·[n−1 k] + F(n−k−1)·[n−1 k−1], F the Fibonacci numbers',
+    about: 'Pascal’s triangle with every whole number replaced by a Fibonacci number: [n k] = F(n)F(n−1)…F(n−k+1) / (F(k)F(k−1)…F(1)), and it is always whole.',
+    make(T, n, k) {
+      if (k === 0 || k === n) return E(1n, [], 'an edge: 1');
+      const F = fibs(n), a = F[k + 1], b = F[n - k - 1], x = get(T, n - 1, k), y = get(T, n - 1, k - 1), v = a * x + b * y;
+      return E(v, [[n - 1, k], [n - 1, k - 1]], `F(${k + 1})·${x} + F(${n - k - 1})·${y} = ${a}·${x} + ${b}·${y} = ${v}`);
     },
-    partition: {
-        name: 'Partition Triangles',
-        icon: '📊',
-        description: 'Related to set partitions and counting',
-        triangles: ['bell', 'stirling1', 'stirling2', 'lah']
+  },
+  floyd: {
+    name: "Floyd's triangle", rule: 'the counting numbers 1, 2, 3, … written row after row',
+    about: 'Just counting, laid out in rows of 1, 2, 3, … The last number of row n is the triangular number (n+1)(n+2)/2.',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'start at 1') : k === 0 ? E(get(T, n - 1, n - 1) + 1n, [[n - 1, n - 1]], `${get(T, n - 1, n - 1)} + 1 = ${get(T, n - 1, n - 1) + 1n}`) : E(get(T, n, k - 1) + 1n, [[n, k - 1]], `${get(T, n, k - 1)} + 1 = ${get(T, n, k - 1) + 1n}`)),
+  },
+  lucas: {
+    name: 'Lucas triangle', rule: 'L(n, k) = L(n−1, k−1) + L(n−1, k), with 1 down the left edge and 2 down the right',
+    about: 'Pascal’s rule started from 2 instead of 1 on one side: L(n, k) = C(n, k) + C(n−1, k−1). Its shallow diagonals give the Lucas numbers.',
+    make: (T, n, k) => (n === 0 ? E(2n, [], 'the top: 2') : k === 0 ? E(1n, [], 'left edge: 1') : k === n ? E(2n, [], 'right edge: 2') : lin(T, [[1, n - 1, k - 1], [1, n - 1, k]])),
+    sums: 'lucasSum', diag: 'lucas',
+  },
+  bell: {
+    name: 'Bell triangle', rule: 'each row starts with the last entry of the row above; then each entry = its left neighbour + the entry above that neighbour',
+    about: 'Aitken’s array. Both edges carry the Bell numbers 1, 1, 2, 5, 15, 52, …: the number of ways to split a set of n things into groups.',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1') : k === 0 ? E(get(T, n - 1, n - 1), [[n - 1, n - 1]], `copy the last entry of the row above: ${get(T, n - 1, n - 1)}`) : lin(T, [[1, n, k - 1], [1, n - 1, k - 1]])),
+  },
+  stirling1: {
+    name: 'Stirling numbers, first kind', rule: 'c(n, k) = (n−1)·c(n−1, k) + c(n−1, k−1)',
+    about: 'c(n, k) counts the ways to arrange n people around k round tables (permutations of n with k cycles).',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1') : k === 0 ? E(0n, [], 'no tables for n > 0 people: 0') : lin(T, [[n - 1, n - 1, k], [1, n - 1, k - 1]])),
+    sums: 'fact',
+  },
+  stirling2: {
+    name: 'Stirling numbers, second kind', rule: 'S(n, k) = k·S(n−1, k) + S(n−1, k−1)',
+    about: 'S(n, k) counts the ways to split n things into k non-empty groups (clustering n points into exactly k unlabelled clusters).',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1') : k === 0 ? E(0n, [], 'no groups for n > 0 things: 0') : lin(T, [[k, n - 1, k], [1, n - 1, k - 1]])),
+    sums: 'bell',
+  },
+  lah: {
+    name: 'Lah numbers', rule: 'L(n, k) = (n−1+k)·L(n−1, k) + L(n−1, k−1)',
+    about: 'L(n, k) counts the ways to split n things into k non-empty ordered lists; L(n, k) = C(n−1, k−1)·n!/k!.',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1') : k === 0 ? E(0n, [], 'no lists for n > 0 things: 0') : lin(T, [[n - 1 + k, n - 1, k], [1, n - 1, k - 1]])),
+  },
+  catalan: {
+    name: "Catalan's triangle", rule: 'T(n, k) = T(n, k−1) + T(n−1, k), with 1 down the left edge',
+    about: 'T(n, k) counts the ways to count n votes for A and k for B so that A is never behind. The right edge is the Catalan numbers 1, 1, 2, 5, 14, 42, …',
+    make: (T, n, k) => (k === 0 ? E(1n, [], 'left edge: 1') : k === n ? lin(T, [[1, n, k - 1]], 'only the left neighbour') : lin(T, [[1, n, k - 1], [1, n - 1, k]])),
+  },
+  narayana: {
+    name: 'Narayana numbers', rule: 'N(n, k) = C(n+1, k)·C(n+1, k+1) / (n+1)',
+    about: 'N(n, k) counts the ways to write n+1 pairs of brackets correctly with exactly k+1 innermost pairs "()". Each row adds up to a Catalan number.',
+    make(T, n, k) { const a = choose(n + 1, k), b = choose(n + 1, k + 1), v = a * b / B(n + 1); return E(v, [], `C(${n + 1}, ${k})·C(${n + 1}, ${k + 1}) / ${n + 1} = ${a}·${b} / ${n + 1} = ${v}`); },
+    sums: 'catalan',
+  },
+  motzkin: {
+    name: 'Motzkin triangle', rule: 'M(n, k) = M(n−1, k−1) + M(n−1, k) + M(n−1, k+1)',
+    about: 'M(n, k) counts paths of n steps up, down or flat that never go below 0 and end at height k. The left edge is the Motzkin numbers 1, 1, 2, 4, 9, 21, …',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1') : lin(T, [[1, n - 1, k - 1], [1, n - 1, k], [1, n - 1, k + 1]].filter(([, a, b]) => b >= 0 && b <= a))),
+  },
+  delannoy: {
+    name: 'Delannoy triangle', rule: 'D(n, k) = D(n−1, k−1) + D(n−1, k) + D(n−2, k−1), with 1 down both edges',
+    about: 'D(n, k) counts the routes from one corner of a (n−k) by k grid to the other using steps east, north and north-east.',
+    make: (T, n, k) => (k === 0 || k === n ? E(1n, [], 'an edge: 1') : lin(T, [[1, n - 1, k - 1], [1, n - 1, k], [1, n - 2, k - 1]])),
+    sums: 'pell',
+  },
+  eulerian: {
+    name: 'Eulerian numbers', rule: 'A(n, k) = (k+1)·A(n−1, k) + (n−k)·A(n−1, k−1)', len: n => Math.max(1, n),
+    about: 'A(n, k) counts the orderings of 1…n with exactly k places where the next number is bigger (ascents).',
+    make: (T, n, k) => (n <= 1 ? E(1n, [], 'the top: 1') : lin(T, [[k + 1, n - 1, k], [n - k, n - 1, k - 1]].filter(([, a, b]) => b >= 0 && b < Math.max(1, a)))),
+    sums: 'fact',
+  },
+  leibniz: {
+    name: 'Leibniz harmonic triangle', rule: '1/L(n, k) = 1/L(n−1, k−1) − 1/L(n, k−1), with n+1 down the left edge (entries are the denominators)',
+    about: 'Each fraction 1/L is the sum of the two fractions below it, the mirror image of Pascal’s rule; L(n, k) = (n+1)·C(n, k).',
+    make(T, n, k) {
+      if (k === 0) return E(B(n + 1), [], `left edge: 1/${n + 1}`);
+      const a = get(T, n - 1, k - 1), b = get(T, n, k - 1), v = a * b / (b - a);
+      return E(v, [[n - 1, k - 1], [n, k - 1]], `1/${a} − 1/${b} = 1/${v}`);
     },
-    catalan: {
-        name: 'Catalan Family',
-        icon: '🌳',
-        description: 'Catalan numbers and related sequences',
-        triangles: ['catalan', 'narayana', 'motzkin', 'delannoy']
+  },
+  secondOrder: {
+    name: 'Second-order Eulerian numbers', rule: '⟨⟨n, k⟩⟩ = (k+1)·⟨⟨n−1, k⟩⟩ + (2n−1−k)·⟨⟨n−1, k−1⟩⟩', len: n => Math.max(1, n),
+    about: 'They count arrangements of 1, 1, 2, 2, …, n, n in which everything between the two copies of m is bigger than m, by their ascents. Row n adds up to 1·3·5·…·(2n−1).',
+    make: (T, n, k) => (n <= 1 ? E(1n, [], 'the top: 1') : lin(T, [[k + 1, n - 1, k], [2 * n - 1 - k, n - 1, k - 1]].filter(([, a, b]) => b >= 0 && b < Math.max(1, a)))),
+    sums: 'dfact',
+  },
+  worpitzky: {
+    name: 'Worpitzky triangle', rule: 'W(n, k) = (k+1)·W(n−1, k) + k·W(n−1, k−1)',
+    about: 'W(n, k) = k!·S(n+1, k+1): the ways to split n+1 things into k+1 groups and then place the groups round a circle.',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1') : lin(T, [[k + 1, n - 1, k], [k, n - 1, k - 1]].filter(([c, a, b]) => c !== 0 && b >= 0 && b <= a))),
+  },
+  hosoya: {
+    name: "Hosoya's triangle", rule: 'H(n, k) = H(n−1, k) + H(n−2, k), or along the other side H(n−1, k−1) + H(n−2, k−2)',
+    about: 'H(n, k) = F(k+1)·F(n−k+1), a product of two Fibonacci numbers: the ways to tile a strip of length n with squares and dominoes that has a seam at position k.',
+    make(T, n, k) {
+      if (n < 2) return E(1n, [], 'the top rows: 1');
+      if (k <= n - 2) return lin(T, [[1, n - 1, k], [1, n - 2, k]]);
+      if (k >= 2) return lin(T, [[1, n - 1, k - 1], [1, n - 2, k - 2]]);
+      return E(1n, [], 'F(2)·F(2) = 1');
     },
-    eulerian: {
-        name: 'Eulerian & Bernoulli',
-        icon: '🔢',
-        description: 'Permutation and polynomial coefficients',
-        triangles: ['eulerian', 'leibniz', 'secondOrder', 'worpitzky']
+  },
+  tribonacci: {
+    name: 'Tribonacci triangle', rule: 'T(n, k) = T(n−1, k−1) + T(n−2, k−1) + T(n−3, k−1)',
+    about: 'T(n, k) counts the ways to write n as an ordered sum of k parts, each 1, 2 or 3. Each row adds up to a tribonacci number 1, 1, 2, 4, 7, 13, 24, …',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1 (the empty sum)') : k === 0 ? E(0n, [], 'n > 0 needs at least one part: 0') : lin(T, [[1, n - 1, k - 1], [1, n - 2, k - 1], [1, n - 3, k - 1]].filter(([, a, b]) => a >= 0 && b <= a))),
+    sums: 'trib',
+  },
+  pell: {
+    name: 'Pell triangle', rule: 'P(n, k) = 2·P(n−1, k) + P(n−1, k−1), with 1 at the top',
+    about: 'The coefficients of (2 + x)ⁿ: P(n, k) = C(n, k)·2ⁿ⁻ᵏ. Rows add up to 3ⁿ and the shallow diagonals give the Pell numbers 1, 2, 5, 12, 29, …',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1') : lin(T, [[2, n - 1, k], [1, n - 1, k - 1]].filter(([, a, b]) => b >= 0 && b <= a))),
+    sums: 'pow3', diag: 'pell',
+  },
+  lozanic: {
+    name: "Lozanić's triangle", rule: 'T(n, k) = (C(n, k) + p(n, k)) / 2, where p counts the palindromes',
+    about: 'T(n, k) counts strings of n beads with k black ones when a string and its reverse count once. Lozanić met it counting molecules (paraffins).',
+    make(T, n, k) {
+      const c = choose(n, k), p = n % 2 === 0 && k % 2 === 1 ? 0n : choose(Math.floor(n / 2), Math.floor(k / 2)), v = (c + p) / 2n;
+      return E(v, [], `(C(${n}, ${k}) + palindromes) / 2 = (${c} + ${p}) / 2 = ${v}`);
     },
-    sequence: {
-        name: 'Sequence Triangles',
-        icon: '🔄',
-        description: 'Based on famous number sequences',
-        triangles: ['hosoya', 'tribonacci', 'fibonacci2', 'pell']
+  },
+  walks: {
+    name: 'Random-walk triangle', rule: 'W(n, k) = W(n−1, k−1) + W(n−1, k+1), counting k = −1 as k = 1',
+    about: 'W(n, k) counts the walks of n steps of +1 or −1 that end at height k: C(n, (n+k)/2), and 0 when n and k differ in parity. Divide by 2ⁿ for the chance a random walk ends there.',
+    make(T, n, k) {
+      if (n === 0) return E(k === 0 ? 1n : 0n, [], k === 0 ? 'the top: 1' : '0');
+      if (k === 0 && n === 1) return E(0n, [], 'one step cannot end at 0: 0');
+      if (k === 0) { const x = get(T, n - 1, 1); return E(2n * x, [[n - 1, 1]], `from −1 or from +1: ${x} + ${x} = ${2n * x}`); }
+      return lin(T, [[1, n - 1, k - 1], [1, n - 1, k + 1]].filter(([, a, b]) => b <= a));
     },
-    special: {
-        name: 'Special Triangles',
-        icon: '✨',
-        description: 'Other notable combinatorial triangles',
-        triangles: ['lozanic', 'centralBinomial', 'ballot', 'entringer']
-    }
+  },
+  entringer: {
+    name: 'Entringer numbers', rule: 'each row starts with the last entry of the row above; then E(n, k) = E(n, k−1) + E(n−1, n−k)',
+    about: 'The boustrophedon (ox-plough) array: read each row the opposite way to the last. Entry (n, k) counts the zigzag orderings of 1…n+3 (down, up, down, …) that start with k+2; the right edge gives the Euler zigzag numbers 1, 2, 5, 16, 61, …',
+    make: (T, n, k) => (n === 0 ? E(1n, [], 'the top: 1') : k === 0 ? E(get(T, n - 1, n - 1), [[n - 1, n - 1]], `copy the last entry of the row above: ${get(T, n - 1, n - 1)}`) : lin(T, [[1, n, k - 1], [1, n - 1, n - k]])),
+  },
 };
+export const IDS = Object.keys(TRIANGLES);
 
-// Helper function for binomial coefficients
-function binomial(n, k) {
-    if (k < 0 || k > n) return 0;
-    if (k === 0 || k === n) return 1;
-    let result = 1;
-    for (let i = 0; i < k; i++) {
-        result = result * (n - i) / (i + 1);
-    }
-    return Math.round(result);
-}
-
-// Helper function for factorial
-function factorial(n) {
-    if (n <= 1) return 1;
-    let result = 1;
-    for (let i = 2; i <= n; i++) {
-        result *= i;
-    }
-    return result;
-}
-
-const TRIANGLES = {
-    // =========================================
-    // CLASSIC TRIANGLES
-    // =========================================
-
-    // Pascal's Triangle - A007318
-    // Verified: [1], [1,1], [1,2,1], [1,3,3,1], [1,4,6,4,1]...
-    pascal: {
-        name: "Pascal's Triangle",
-        symbol: 'C(n,k)',
-        description: 'Binomial coefficients - the most famous number triangle',
-        formula: 'C(n,k) = C(n-1,k-1) + C(n-1,k)',
-        oeis: 'A007318',
-        example: 'Row 4: 1, 4, 6, 4, 1',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    row.push(binomial(n, k));
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Fibonacci-Pascal Triangle - A036355
-    // First column all 1s, other entries: T(n,k) = T(n-1,k-1) + T(n-2,k-1)
-    fibonacci: {
-        name: 'Fibonomial Triangle',
-        symbol: 'F(n,k)',
-        description: 'Shallow diagonals sum to Fibonacci numbers',
-        formula: 'Fibonomial coefficients using Fibonacci factorials',
-        oeis: 'A010048',
-        example: 'Diagonals: 1, 1, 2, 3, 5, 8...',
-        generate: (rows) => {
-            // Generate Fibonacci numbers
-            const fib = [1, 1];
-            for (let i = 2; i < rows + 2; i++) {
-                fib.push(fib[i - 1] + fib[i - 2]);
-            }
-
-            // Fibonacci factorial
-            const fibFact = [1];
-            for (let i = 1; i <= rows; i++) {
-                fibFact.push(fibFact[i - 1] * fib[i]);
-            }
-
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    // Fibonomial: F(n)! / (F(k)! * F(n-k)!)
-                    const val = fibFact[n] / (fibFact[k] * fibFact[n - k]);
-                    row.push(Math.round(val));
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Floyd's Triangle - A000027 read by rows
-    // Verified: [1], [2,3], [4,5,6], [7,8,9,10]...
-    floyd: {
-        name: "Floyd's Triangle",
-        symbol: 'n',
-        description: 'Natural numbers arranged in triangular form',
-        formula: 'T(n,k) = n(n-1)/2 + k + 1',
-        oeis: 'A000027',
-        example: 'Row 3: 4, 5, 6',
-        generate: (rows) => {
-            const triangle = [];
-            let num = 1;
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    row.push(num++);
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Lucas Triangle - A029635
-    // Like Pascal but with Lucas number initial conditions
-    // Verified: [2], [1,1], [1,2,1], [1,3,3,1]...
-    lucas: {
-        name: 'Lucas Triangle',
-        symbol: 'L(n,k)',
-        description: "Pascal's triangle with Lucas number properties",
-        formula: 'L(n,k) = L(n-1,k-1) + L(n-1,k), L(0,0)=2',
-        oeis: 'A029635',
-        example: 'Row 0: 2; Row 1: 1, 1',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (n === 0 && k === 0) {
-                        row.push(2);
-                    } else if (k === 0 || k === n) {
-                        row.push(1);
-                    } else {
-                        row.push(triangle[n - 1][k - 1] + triangle[n - 1][k]);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // =========================================
-    // PARTITION TRIANGLES
-    // =========================================
-
-    // Bell Triangle (Aitken's array) - A011971
-    // Verified: [1], [1,2], [2,3,5], [5,7,10,15], [15,20,27,37,52]...
-    bell: {
-        name: 'Bell Triangle',
-        symbol: 'B(n,k)',
-        description: 'Bell numbers appear on right edge, counts set partitions',
-        formula: 'B(n,0) = B(n-1,n-1), B(n,k) = B(n,k-1) + B(n-1,k-1)',
-        oeis: 'A011971',
-        example: 'Right edge: 1, 2, 5, 15, 52 (Bell numbers)',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (n === 0) {
-                        row.push(1);
-                    } else if (k === 0) {
-                        row.push(triangle[n - 1][n - 1]);
-                    } else {
-                        row.push(row[k - 1] + triangle[n - 1][k - 1]);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Stirling numbers of the first kind (unsigned) - A132393
-    // |s(n,k)| = (n-1)*|s(n-1,k)| + |s(n-1,k-1)|
-    // Verified: [1], [0,1], [0,1,1], [0,2,3,1], [0,6,11,6,1]...
-    stirling1: {
-        name: 'Stirling First Kind',
-        symbol: '|s(n,k)|',
-        description: 'Unsigned Stirling numbers - counts permutations by cycles',
-        formula: '|s(n,k)| = (n-1)·|s(n-1,k)| + |s(n-1,k-1)|',
-        oeis: 'A132393',
-        example: '|s(4,2)| = 11',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (n === 0 && k === 0) {
-                        row.push(1);
-                    } else if (k === 0) {
-                        row.push(0);
-                    } else if (n === k) {
-                        row.push(1);
-                    } else {
-                        const a = triangle[n - 1][k - 1] || 0;
-                        const b = triangle[n - 1][k] || 0;
-                        row.push((n - 1) * b + a);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Stirling numbers of the second kind - A008277
-    // S(n,k) = k*S(n-1,k) + S(n-1,k-1)
-    // Verified: [1], [0,1], [0,1,1], [0,1,3,1], [0,1,7,6,1], [0,1,15,25,10,1]...
-    stirling2: {
-        name: 'Stirling Second Kind',
-        symbol: 'S(n,k)',
-        description: 'Counts ways to partition n elements into k non-empty subsets',
-        formula: 'S(n,k) = k·S(n-1,k) + S(n-1,k-1)',
-        oeis: 'A008277',
-        example: 'S(5,3) = 25',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (n === 0 && k === 0) {
-                        row.push(1);
-                    } else if (k === 0) {
-                        row.push(0);
-                    } else if (n === k) {
-                        row.push(1);
-                    } else {
-                        const a = triangle[n - 1][k - 1] || 0;
-                        const b = triangle[n - 1][k] || 0;
-                        row.push(k * b + a);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Lah Numbers - A271703 (unsigned)
-    // L(n,k) = n!/k! * C(n-1,k-1)
-    // Verified: [1], [0,1], [0,2,1], [0,6,6,1], [0,24,36,12,1]...
-    lah: {
-        name: 'Lah Numbers',
-        symbol: 'L(n,k)',
-        description: 'Counts ways to partition into k nonempty ordered lists',
-        formula: 'L(n,k) = n!/k! · C(n-1,k-1)',
-        oeis: 'A271703',
-        example: 'L(4,2) = 36',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (n === 0 && k === 0) {
-                        row.push(1);
-                    } else if (k === 0) {
-                        row.push(0);
-                    } else if (n === k) {
-                        row.push(1);
-                    } else {
-                        // L(n,k) = (n!/k!) * C(n-1,k-1)
-                        const val = (factorial(n) / factorial(k)) * binomial(n - 1, k - 1);
-                        row.push(Math.round(val));
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // =========================================
-    // CATALAN FAMILY
-    // =========================================
-
-    // Catalan Triangle - A009766
-    // T(n,k) = T(n,k-1) + T(n-1,k), T(n,0) = 1
-    // Verified: [1], [1,1], [1,2,2], [1,3,5,5], [1,4,9,14,14]...
-    catalan: {
-        name: 'Catalan Triangle',
-        symbol: 'C(n,k)',
-        description: 'Ballot-like numbers, last entry is Catalan number',
-        formula: 'C(n,k) = C(n,k-1) + C(n-1,k)',
-        oeis: 'A009766',
-        example: 'Last column: 1, 1, 2, 5, 14 (Catalan)',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (k === 0) {
-                        row.push(1);
-                    } else {
-                        // T(n,k) = T(n,k-1) + T(n-1,k)
-                        const above = triangle[n - 1] ? (triangle[n - 1][k] || 0) : 0;
-                        const left = row[k - 1] || 0;
-                        row.push(above + left);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Narayana Triangle - A001263
-    // N(n,k) = (1/n) * C(n,k) * C(n,k-1), starting at n=1, k=1
-    // Verified rows (1-indexed n): n=1:[1], n=2:[1,1], n=3:[1,3,1], n=4:[1,6,6,1]...
-    narayana: {
-        name: 'Narayana Numbers',
-        symbol: 'N(n,k)',
-        description: 'Counts Dyck paths by number of peaks',
-        formula: 'N(n,k) = (1/n)·C(n,k)·C(n,k-1)',
-        oeis: 'A001263',
-        example: 'Row sums give Catalan numbers',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                const nn = n + 1; // 1-indexed for Narayana
-                for (let k = 0; k <= n; k++) {
-                    const kk = k + 1; // 1-indexed
-                    // N(n,k) = (1/n) * C(n,k) * C(n,k-1)
-                    const val = Math.round(binomial(nn, kk) * binomial(nn, kk - 1) / nn);
-                    row.push(val);
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Motzkin Triangle - A064189
-    // T(n,k) = T(n-1,k-1) + T(n-1,k) + T(n-1,k+1)
-    // Verified: [1], [1,1], [2,2,1], [4,5,3,1], [9,12,9,4,1]...
-    motzkin: {
-        name: 'Motzkin Triangle',
-        symbol: 'M(n,k)',
-        description: 'Generalized Motzkin numbers, counts lattice paths',
-        formula: 'M(n,k) = M(n-1,k-1) + M(n-1,k) + M(n-1,k+1)',
-        oeis: 'A064189',
-        example: 'Column 0: 1, 1, 2, 4, 9, 21 (Motzkin)',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (n === 0) {
-                        row.push(k === 0 ? 1 : 0);
-                    } else {
-                        const a = (k > 0 && triangle[n - 1][k - 1] !== undefined) ? triangle[n - 1][k - 1] : 0;
-                        const b = triangle[n - 1][k] !== undefined ? triangle[n - 1][k] : 0;
-                        const c = triangle[n - 1][k + 1] !== undefined ? triangle[n - 1][k + 1] : 0;
-                        row.push(a + b + c);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Delannoy Triangle - A008288
-    // D(n,k) = D(n-1,k) + D(n,k-1) + D(n-1,k-1)
-    // Verified: [1], [1,1], [1,3,1], [1,5,5,1], [1,7,13,7,1]...
-    delannoy: {
-        name: 'Delannoy Triangle',
-        symbol: 'D(n,k)',
-        description: 'Central Delannoy numbers in diagonal',
-        formula: 'D(n,k) = D(n-1,k) + D(n,k-1) + D(n-1,k-1)',
-        oeis: 'A008288',
-        example: 'D(4,2) = 13',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (k === 0 || k === n) {
-                        row.push(1);
-                    } else {
-                        const above = triangle[n - 1][k] || 0;
-                        const left = row[k - 1] || 0;
-                        const diag = triangle[n - 1][k - 1] || 0;
-                        row.push(above + left + diag);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // =========================================
-    // EULERIAN & BERNOULLI
-    // =========================================
-
-    // Eulerian Numbers - A008292
-    // A(n,k) = (n-k)*A(n-1,k-1) + (k+1)*A(n-1,k)
-    // Verified: [1], [1,0], [1,1,0], [1,4,1,0], [1,11,11,1,0]...
-    // Or without trailing zeros: [1], [1], [1,1], [1,4,1], [1,11,11,1]...
-    eulerian: {
-        name: 'Eulerian Numbers',
-        symbol: 'A(n,k)',
-        description: 'Counts permutations by number of ascents',
-        formula: 'A(n,k) = (n-k)·A(n-1,k-1) + (k+1)·A(n-1,k)',
-        oeis: 'A008292',
-        example: 'Row sums equal n!',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                if (n === 0) {
-                    row.push(1);
-                } else {
-                    for (let k = 0; k < n; k++) {
-                        if (k === 0) {
-                            row.push(1);
-                        } else {
-                            const a = triangle[n - 1][k - 1] || 0;
-                            const b = triangle[n - 1][k] || 0;
-                            row.push((n - k) * a + (k + 1) * b);
-                        }
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Leibniz Harmonic Triangle - A003506
-    // L(n,k) = (n+1) * C(n,k) (denominators)
-    // Verified: [1], [2,2], [3,6,3], [4,12,12,4], [5,20,30,20,5]...
-    leibniz: {
-        name: 'Leibniz Harmonic',
-        symbol: 'L(n,k)',
-        description: 'Denominators of the Leibniz harmonic triangle',
-        formula: 'L(n,k) = (n+1)·C(n,k)',
-        oeis: 'A003506',
-        example: '1/L gives harmonic relationships',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    row.push((n + 1) * binomial(n, k));
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Second-order Eulerian numbers - A008517
-    // Verified: [1], [1,0], [1,2,0], [1,8,6,0], [1,22,58,24,0]...
-    secondOrder: {
-        name: 'Second Order Eulerian',
-        symbol: '<<n,k>>',
-        description: 'Second-order Eulerian numbers',
-        formula: '<<n,k>> = (2n-k-1)*<<n-1,k-1>> + (k+1)*<<n-1,k>>',
-        oeis: 'A008517',
-        example: '<<4,2>> = 58',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                if (n === 0) {
-                    row.push(1);
-                } else {
-                    for (let k = 0; k < n; k++) {
-                        if (k === 0) {
-                            row.push(1);
-                        } else {
-                            const a = triangle[n - 1][k - 1] || 0;
-                            const b = triangle[n - 1][k] || 0;
-                            row.push((2 * n - k - 1) * a + (k + 1) * b);
-                        }
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Worpitzky Triangle - A028246
-    // Worpitzky identity coefficients
-    worpitzky: {
-        name: 'Worpitzky Triangle',
-        symbol: 'W(n,k)',
-        description: 'Worpitzky identity coefficients',
-        formula: 'x^n = sum W(n,k)*C(x+k,n)',
-        oeis: 'A028246',
-        example: 'Related to Eulerian numbers',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    // W(n,k) = sum_{j=0}^{k} (-1)^j * C(n+1,j) * (k+1-j)^n
-                    let sum = 0;
-                    for (let j = 0; j <= k; j++) {
-                        sum += (j % 2 === 0 ? 1 : -1) * binomial(n + 1, j) * Math.pow(k + 1 - j, n);
-                    }
-                    row.push(Math.round(sum));
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // =========================================
-    // SEQUENCE TRIANGLES
-    // =========================================
-
-    // Hosoya Triangle - A058071
-    // H(n,k) = F(k+1) * F(n-k+1)
-    // Verified: [1], [1,1], [2,1,2], [3,2,2,3], [5,3,4,3,5]...
-    hosoya: {
-        name: "Hosoya's Triangle",
-        symbol: 'H(n,k)',
-        description: 'Products of Fibonacci numbers',
-        formula: 'H(n,k) = F(k+1)·F(n-k+1)',
-        oeis: 'A058071',
-        example: 'H(4,2) = F(3)·F(3) = 2·2 = 4',
-        generate: (rows) => {
-            // Generate Fibonacci numbers
-            const fib = [0, 1];
-            for (let i = 2; i < rows + 3; i++) {
-                fib.push(fib[i - 1] + fib[i - 2]);
-            }
-
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    row.push(fib[k + 1] * fib[n - k + 1]);
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Tribonacci Triangle - A037027
-    // Pascal-like with tribonacci recurrence
-    tribonacci: {
-        name: 'Tribonacci Triangle',
-        symbol: 'T(n,k)',
-        description: 'Tribonacci analog of Pascal triangle',
-        formula: 'T(n,k) = T(n-1,k-1) + T(n-1,k) + T(n-2,k-1)',
-        oeis: 'A037027',
-        example: 'Row sums: Tribonacci numbers',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (k === 0 || k === n) {
-                        row.push(1);
-                    } else if (n === 1) {
-                        row.push(1);
-                    } else {
-                        const a = triangle[n - 1][k - 1] || 0;
-                        const b = triangle[n - 1][k] || 0;
-                        const c = (n >= 2 && triangle[n - 2] && k > 0) ? (triangle[n - 2][k - 1] || 0) : 0;
-                        row.push(a + b + c);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Fibonacci squared triangle (variant)
-    fibonacci2: {
-        name: 'Fibonacci-Lucas',
-        symbol: 'FL(n,k)',
-        description: 'Based on Fibonacci and Lucas numbers',
-        formula: 'Products of Fibonacci with Lucas numbers',
-        oeis: 'A061176',
-        example: 'Combines two famous sequences',
-        generate: (rows) => {
-            // Fibonacci and Lucas
-            const fib = [0, 1, 1];
-            const luc = [2, 1, 3];
-            for (let i = 3; i < rows + 2; i++) {
-                fib.push(fib[i - 1] + fib[i - 2]);
-                luc.push(luc[i - 1] + luc[i - 2]);
-            }
-
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    // Pascal-like with Fib/Luc influence
-                    if (k === 0 || k === n) {
-                        row.push(fib[n + 1]);
-                    } else {
-                        row.push(triangle[n - 1][k - 1] + triangle[n - 1][k]);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Pell Triangle - A038207  
-    // T(n,k) = 2*T(n-1,k-1) + T(n-1,k)
-    pell: {
-        name: 'Pell Triangle',
-        symbol: 'P(n,k)',
-        description: 'Coefficients in Pell polynomials',
-        formula: 'P(n,k) = 2·P(n-1,k-1) + P(n-1,k)',
-        oeis: 'A038207',
-        example: 'Pell numbers in first column',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (k === 0) {
-                        // First column: 1, 2, 5, 12, 29... (Pell numbers)
-                        if (n === 0) row.push(1);
-                        else if (n === 1) row.push(2);
-                        else row.push(2 * triangle[n - 1][0] + triangle[n - 2][0]);
-                    } else if (k === n) {
-                        row.push(1);
-                    } else {
-                        const a = triangle[n - 1][k - 1] || 0;
-                        const b = triangle[n - 1][k] || 0;
-                        row.push(2 * a + b);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // =========================================
-    // SPECIAL TRIANGLES
-    // =========================================
-
-    // Lozanić's Triangle - A034851
-    // T(n,k) = C(n,k) if n,k have same parity, else = (C(n,k) + C(n/2,k/2))/2 style
-    // Verified: [1], [1,1], [1,1,1], [1,2,2,1], [1,2,4,2,1]...
-    lozanic: {
-        name: "Lozanić's Triangle",
-        symbol: 'L(n,k)',
-        description: 'Counts certain chemical compounds (paraffins)',
-        formula: 'L(n,k) = (C(n,k) + C(⌊n/2⌋,⌊k/2⌋))/2',
-        oeis: 'A034851',
-        example: 'Chemistry: paraffin isomers',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    const c1 = binomial(n, k);
-                    const c2 = binomial(Math.floor(n / 2), Math.floor(k / 2));
-                    row.push(Math.floor((c1 + c2) / 2));
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Central Binomial / Catalan path triangle - A008315
-    // The ballot numbers way
-    centralBinomial: {
-        name: 'Ballot Numbers',
-        symbol: 'B(n,k)',
-        description: 'Ballot problem numbers (Catalan-like)',
-        formula: 'B(n,k) = (k/n)·C(n,(n+k)/2) when valid',
-        oeis: 'A008315',
-        example: 'Forms from Catalan numbers',
-        generate: (rows) => {
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    // Same parity only
-                    if ((n + k) % 2 === 0) {
-                        const m = (n + k) / 2;
-                        row.push(binomial(n, m));
-                    } else {
-                        row.push(0);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Ballot triangle (same as Catalan triangle) - A009766
-    ballot: {
-        name: 'Ballot Sequence',
-        symbol: 'B(n,k)',
-        description: 'Counts ballot sequences where A leads B',
-        formula: 'B(n,k) = B(n,k-1) + B(n-1,k)',
-        oeis: 'A009766',
-        example: 'Right column: Catalan numbers',
-        generate: (rows) => {
-            // Same as catalan
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (k === 0) {
-                        row.push(1);
-                    } else {
-                        // T(n,k) = T(n,k-1) + T(n-1,k)
-                        const above = triangle[n - 1] ? (triangle[n - 1][k] || 0) : 0;
-                        const left = row[k - 1] || 0;
-                        row.push(above + left);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    },
-
-    // Entringer numbers - A008280 / Seidel triangle
-    // Boustrophedon transform
-    entringer: {
-        name: 'Entringer Numbers',
-        symbol: 'E(n,k)',
-        description: 'Boustrophedon transform, counts alternating permutations',
-        formula: 'Zigzag reading pattern',
-        oeis: 'A008280',
-        example: 'Tangent & secant numbers',
-        generate: (rows) => {
-            // E(0,0) = 1, E(n,0) = E(n-1,n-1), E(n,k) = E(n,k-1) + E(n-1,n-k)
-            const triangle = [];
-            for (let n = 0; n < rows; n++) {
-                const row = [];
-                for (let k = 0; k <= n; k++) {
-                    if (n === 0 && k === 0) {
-                        row.push(1);
-                    } else if (k === 0) {
-                        row.push(triangle[n - 1][n - 1]);
-                    } else {
-                        const left = row[k - 1];
-                        const prevRow = triangle[n - 1];
-                        const above = (n - k >= 0 && n - k < prevRow.length) ? prevRow[n - k] : 0;
-                        row.push(left + above);
-                    }
-                }
-                triangle.push(row);
-            }
-            return triangle;
-        }
-    }
+/** Famous sequences, each from its own formula or recurrence (not from any triangle), first N terms as BigInt. */
+const rec = (N, init, step) => { const a = init.slice(0, N); while (a.length < N) a.push(step(a)); return a; };
+export const SEQ = {
+  pow2: { name: 'the powers of 2, 2ⁿ', f: N => Array.from({ length: N }, (_, n) => 2n ** B(n)) },
+  pow3: { name: 'the powers of 3, 3ⁿ', f: N => Array.from({ length: N }, (_, n) => 3n ** B(n)) },
+  fib: { name: 'the Fibonacci numbers 1, 1, 2, 3, 5, …', f: N => rec(N, [1n, 1n], a => a[a.length - 1] + a[a.length - 2]) },
+  lucas: { name: 'the Lucas numbers 2, 1, 3, 4, 7, …', f: N => rec(N, [2n, 1n], a => a[a.length - 1] + a[a.length - 2]) },
+  lucasSum: { name: '2, then 3·2ⁿ⁻¹', f: N => Array.from({ length: N }, (_, n) => (n === 0 ? 2n : 3n * 2n ** B(n - 1))) },
+  fact: { name: 'the factorials n!', f: N => Array.from({ length: N }, (_, n) => fact(n)) },
+  dfact: { name: 'the double factorials 1·3·5·…·(2n−1)', f: N => Array.from({ length: N }, (_, n) => { let p = 1n; for (let i = 1; i < 2 * n; i += 2) p *= B(i); return p; }) },
+  catalan: { name: 'the Catalan numbers 1, 2, 5, 14, 42, …', f: N => Array.from({ length: N }, (_, n) => choose(2 * n + 2, n + 1) / B(n + 2)) },
+  pell: { name: 'the Pell numbers 1, 2, 5, 12, 29, …', f: N => rec(N, [1n, 2n], a => 2n * a[a.length - 1] + a[a.length - 2]) },
+  trib: { name: 'the tribonacci numbers 1, 1, 2, 4, 7, …', f: N => rec(N, [1n, 1n, 2n], a => a[a.length - 1] + a[a.length - 2] + a[a.length - 3]) },
+  bell: { name: 'the Bell numbers 1, 1, 2, 5, 15, …', f: N => { const out = [1n]; let row = [1n]; while (out.length < N) { const nx = [row[row.length - 1]]; for (const v of row) nx.push(nx[nx.length - 1] + v); row = nx; out.push(row[0]); } return out; } },
 };
+export const rowLen = (id, n) => (TRIANGLES[id].len ? TRIANGLES[id].len(n) : n + 1);
 
-// Get all triangle IDs
-function getAllTriangleIds() {
-    return Object.keys(TRIANGLES);
+/** Build rows 0 … rows−1. Returns T[n][k] = { v (BigInt), from: [[n, k]…], how }. */
+export function build(id, rows) {
+  const t = TRIANGLES[id], T = [];
+  for (let n = 0; n < rows; n++) { T.push([]); for (let k = 0; k < rowLen(id, n); k++) T[n].push(t.make(T, n, k)); }
+  return T;
 }
-
-// Get triangle info
-function getTriangleInfo(id) {
-    return TRIANGLES[id] || null;
-}
-
-// Generate triangle data
-function generateTriangle(id, rows = 10) {
-    const triangle = TRIANGLES[id];
-    if (!triangle) return null;
-    return {
-        id,
-        ...triangle,
-        data: triangle.generate(rows)
-    };
-}
-
-// Get triangles by category
-function getTrianglesByCategory(categoryId) {
-    const category = TRIANGLE_CATEGORIES[categoryId];
-    if (!category) return [];
-    return category.triangles.map(id => ({
-        id,
-        ...TRIANGLES[id]
-    }));
-}
-
-// Export for use
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { TRIANGLES, TRIANGLE_CATEGORIES, generateTriangle, getTriangleInfo, getAllTriangleIds, getTrianglesByCategory };
-}
+export const values = (id, rows) => build(id, rows).map(r => r.map(e => e.v));
+export const rowSums = T => T.map(r => r.reduce((s, e) => s + e.v, 0n));
+/** Shallow diagonal d: entries (d, 0), (d−1, 1), (d−2, 2), … while they exist. */
+export function shallow(T, d) { const out = []; for (let k = 0; d - k >= 0; k++) { const r = T[d - k]; if (r && k < r.length) out.push([d - k, k]); } return out; }
+/** Pascal's hockey stick: C(n, k) = C(k−1, k−1) + C(k, k−1) + … + C(n−1, k−1). Returns the cells of the stick. */
+export const hockey = (n, k) => (k < 1 || k > n ? [] : Array.from({ length: n - k + 1 }, (_, i) => [k - 1 + i, k - 1]));
+export { choose, fact, fibs };
