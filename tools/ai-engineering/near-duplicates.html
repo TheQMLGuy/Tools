@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Near-duplicates &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Edit a copy of a text and watch what gives it away: count the fewest edits in a table, draw lots for a fingerprint, and find the copies in a pile without comparing every pair.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+.lab-stage [hidden], .lab-side [hidden] { display: none; }
+/* the three views, and the buttons that belong to each */
+.nd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--space-3); min-height: 34px; }
+.nd-bar .lab-btns { gap: 6px; }
+.nd-bar .q-btn { padding: 3px 10px; font-size: 13px; box-shadow: var(--extrude-1); }
+/* two short texts */
+.nd-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.nd-pair .aie-ask { grid-template-columns: 62px minmax(0, 1fr); }
+/* two longer texts: what the other has not got is marked. The marks lie in a layer under the letters that are typed. */
+.nd-text { position: relative; display: grid; }
+.nd-text > * { grid-area: 1 / 1; margin: 0; padding: 0 2px; border: 0; font-family: var(--font-serif); font-size: 16px; line-height: 23px; font-variation-settings: 'opsz' 14; letter-spacing: 0; white-space: pre-wrap; overflow-wrap: break-word; min-height: 115px; }
+.nd-text > div { color: transparent; pointer-events: none; }
+.nd-text > textarea { resize: none; width: 100%; color: var(--ink); background: none; overflow: hidden; outline-offset: 6px; }
+.nd-text mark { color: transparent; background: color-mix(in srgb, var(--c) 34%, transparent); border-radius: 2px; box-shadow: inset 0 -2px 0 var(--c); }
+.nd-key { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 18px; color: var(--ink-muted); }
+.nd-key i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+/* the work, as two bars on one scale: every pair, and the pairs that share a band */
+.nd-work { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px 14px; align-items: center; background: var(--ground-raised); border: 1px solid var(--line); border-radius: var(--radius-2); padding: 11px var(--space-4); font-size: 13.5px; line-height: 18px; }
+.nd-work > b { font-weight: 640; }
+.nd-work u { display: flex; height: 16px; text-decoration: none; background: var(--ground-sunk); border-radius: 3px; }
+.nd-work u i { display: block; height: 100%; border-radius: 2px; background: var(--c); transition: width 0.3s ease; min-width: 0; }
+.nd-work span { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 640; text-align: right; }
+body.lab .nd-work p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.nd-work p i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin: 0 5px 0 0; }
+.nd-work p small { font-size: inherit; white-space: nowrap; margin-right: 14px; }
+/* the picture on the left, the finding and the story on the right */
+.lab-row.nd-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.nd-left, .nd-right { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.nd-right > .lab-story { flex: 1; }
+.nd-left .lab-plot { height: auto; }
+#table { flex: 1; min-height: 520px; }
+#cells { min-height: 134px; }
+#curve { flex: 1; min-height: 236px; }
+#pairs { flex: 1; min-height: 520px; }
+.lab-story .lab-math { font-size: 12.75px; line-height: 20px; }
+/* the copy with every edit shown, as an editor would mark it */
+body.lab .nd-edits { margin: 0; font-family: var(--font-mono); font-size: 18px; line-height: 27px; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 54px; }
+.nd-edits i { font-style: normal; border-radius: 2px; padding: 1px 1px; background: color-mix(in srgb, var(--c) 26%, transparent); box-shadow: inset 0 -2px 0 var(--c); }
+.nd-edits s { color: var(--ink-muted); text-decoration-thickness: 2px; border-radius: 2px; padding: 1px 1px; background: color-mix(in srgb, var(--c) 26%, transparent); }
+body.lab .nd-foot { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.nd-foot i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 5px; }
+.nd-foot small { font-size: inherit; white-space: nowrap; margin-right: 12px; }
+/* overlap, estimate, chance */
+.nd-bars { display: grid; grid-template-columns: auto minmax(0, 1fr) 58px; gap: 5px 12px; align-items: center; font-size: 13.5px; line-height: 19px; }
+.nd-bars b { font-weight: 640; }
+.nd-bars u { display: block; height: 13px; background: var(--ground-sunk); border-radius: 3px; text-decoration: none; }
+.nd-bars u i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+.nd-bars span { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 640; text-align: right; }
+.nd-verdict { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.nd-verdict i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+/* a lottery: the pieces with the lowest tickets, lowest first */
+.nd-queue { display: flex; flex-wrap: nowrap; gap: 5px; overflow: hidden; min-height: 29px; }
+.nd-queue span { flex: none; padding: 2px 6px; font-family: var(--font-mono); font-size: 13px; line-height: 18px; white-space: pre; border-radius: var(--radius-1); border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--ink); }
+.nd-queue span:first-child { box-shadow: 0 0 0 1.5px var(--ink); margin: 2px 4px 2px 2px; font-weight: 720; }
+.nd-queue span:not(:first-child) { margin: 2px 0; opacity: 0.75; }
+/* every way to cut the fingerprint, side by side */
+.nd-ways { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 19px; }
+.nd-ways th { font-size: 12px; line-height: 16px; font-weight: 640; color: var(--ink-muted); text-align: right; padding: 0 8px 3px; }
+.nd-ways td { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; padding: 2px 8px; border-top: 1px solid var(--line); }
+.nd-ways th:first-child, .nd-ways td:first-child { text-align: left; font-family: var(--font-sans); font-weight: 640; }
+.nd-ways tr[data-r] { cursor: pointer; }
+.nd-ways tr[data-r]:hover td, .nd-ways tr.is-on td { background: var(--gilt-wash); }
+.nd-ways button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.nd-two { display: grid; gap: 7px; font-family: var(--font-serif); font-size: 14.5px; line-height: 20px; }
+.nd-two div { max-height: 80px; overflow-y: auto; }
+.nd-two b { font-family: var(--font-sans); font-size: 12.5px; }
+.nd-two mark { color: inherit; background: color-mix(in srgb, var(--c) 34%, transparent); border-radius: 2px; }
+@media (max-width: 640px) {
+  .nd-pair { grid-template-columns: minmax(0, 1fr); }
+  .lab-row.nd-cols { display: flex; flex-direction: column; }          /* the finding first, then the picture, then the story */
+  .nd-left, .nd-right { display: contents; }
+  #card { order: -1; }
+  #cells, #curve { flex: none; }
+  .nd-pair .aie-ask { grid-template-columns: 58px minmax(0, 1fr); }
+  #table, #pairs { min-height: 380px; }
+  .nd-work { padding: 10px var(--space-3); gap: 5px 10px; font-size: 12.5px; }
+  .nd-ways td, .nd-ways th { padding-left: 4px; padding-right: 4px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="Near-duplicates" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">Text collected for a language model is full of copies with small changes. A model that meets the same text again and again learns to recite it, and a copy that slips into its test makes it look better than it is. Two ways to find them: letter by letter, and by <b>fingerprint</b>.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="nd-bar"><div id="view"></div><div id="tools"></div></div>
+    <div class="nd-pair" id="pair"></div>
+    <div class="nd-pair" id="texts" hidden></div>
+    <div class="nd-work" id="work" hidden></div>
+    <div class="lab-row nd-cols">
+      <div class="nd-left"><div class="lab-plot" id="table"></div><div id="queue" hidden></div><div class="lab-plot" id="cells" hidden></div><div class="lab-plot" id="curve" hidden></div><div class="lab-plot" id="pairs" hidden></div></div>
+      <div class="nd-right"><div id="card"></div><div id="story"></div></div>
+    </div>
+    <p class="lab-hint" id="hint"></p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Why the lowest ticket works</h2>
+    <p>Put the pieces of both texts into one hat, each piece once, and let every piece draw a ticket. Each has the same chance of the lowest one. If the winner is a piece that both texts have, both write down the same number. If only one of them has it, their numbers differ.</p>
+    <p>So one lottery comes out equal with a chance of exactly the overlap, and many lotteries give an estimate of it. This is <b>MinHash</b>. A piece draws the same ticket in every text, because the ticket is worked out from its letters. Each fingerprint can therefore be made alone, once, and kept.</p>
+  </div>
+  <div>
+    <h2>How far off it can be</h2>
+    <p>The estimate swings from one set of lotteries to the next. For two texts that share half their pieces, 64 numbers are typically off by about <span data-fill="off64">6</span> points of a hundred, 256 numbers by about <span data-fill="off256">3</span>. Four times the numbers for half the error.</p>
+    <p>That does not depend on how long the texts are. What does is the overlap itself: one wrong letter spoils up to five pieces of five letters, which is little in a page and a lot in a line of three words.</p>
+    <p>And neither way reads. Texts that say the same in other words have hardly a piece in common. Finding those takes <a href="word-embeddings.html">numbers for the meaning</a> and a <a href="vector-search.html">search for the nearest</a>.</p>
+  </div>
+  <div>
+    <h2>In real systems</h2>
+    <p>MinHash was invented in the 1990s to find copies among web pages, and it is still used to clean the text that language models learn from. Real programs often cut a text into runs of a few words rather than letters, and keep one text of every group of copies.</p>
+    <p>Texts that share a band are only suspects. As a last check a program can compare the two fingerprints in full, or the texts themselves, as the first picture does. Sorting texts into boxes so that likely pairs meet is called <b>locality-sensitive hashing</b>.</p>
+  </div>
+</section>
+
+<script type="module" src="js/near-duplicates.js"></script>
+</body>
+</html>
