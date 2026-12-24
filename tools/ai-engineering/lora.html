@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoRA &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Teach a trained network new letters without touching its numbers: a thin correction of a few patterns, a dial for its rank, and a switch that brings the old alphabet back.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* what is taught and how thin, over the two ways side by side */
+.lo-top { background: var(--ground-raised); border: 1px solid var(--line); border-radius: var(--radius-2); padding: 9px var(--space-4) 10px; }
+.lo-dials { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin-bottom: 8px; }
+.lo-dials > div { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 18px; }
+.lo-dials b { font-weight: 680; white-space: nowrap; }
+.lo-dials .lab-seg { gap: 5px; flex-wrap: nowrap; }
+.lo-dials .lab-seg button { padding: 3px 9px; white-space: nowrap; }
+#rank .lab-seg button { min-width: 31px; padding: 3px 6px; }
+.lo-ways { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto auto auto auto; gap: 2px 18px; align-items: center; font-size: 13px; line-height: 18px; }
+.lo-ways small { font-size: 11.5px; line-height: 15px; font-weight: 640; color: var(--ink-muted); }
+.lo-ways button { display: flex; align-items: center; gap: 8px; padding: 2px 8px 2px 4px; border: 0; border-radius: var(--radius-1); background: none; color: var(--ink); font: 680 13.5px/20px var(--font-sans); text-align: left; cursor: pointer; white-space: nowrap; }
+.lo-ways button::before { content: ''; width: 13px; height: 13px; flex: none; border: 2px solid var(--ink-muted); border-radius: 50%; }
+.lo-ways button:hover { background: var(--gilt-wash); }
+.lo-ways button[aria-pressed="true"] { background: var(--gilt-wash); }
+.lo-ways button[aria-pressed="true"]::before { border-color: var(--gilt-ink); background: var(--gilt-ink); box-shadow: inset 0 0 0 2px var(--ground-raised); }
+.lo-ways u { display: block; height: 13px; text-decoration: none; background: var(--ground-sunk); border-radius: 3px; }
+.lo-ways u i { display: block; height: 100%; border-radius: 2px; background: var(--gilt); transition: width 0.3s ease; }
+.lo-ways u.is-all i { background: var(--ink-faint); }
+.lo-ways span { font-variant-numeric: tabular-nums; }
+.lo-ways .is-n { font-family: var(--font-mono); font-weight: 640; text-align: right; }
+/* two columns: the drawings, and beside them the patterns over the story */
+.lab-row.lo-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.lo-cols > div { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.lo-cols #story { flex: 1 1 auto; }
+#pic .lab-plot { flex: none; height: 506px; }
+#pic [hidden] { display: none; }
+.lo-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
+#made { background: var(--ground-raised); border: 1px solid var(--line); border-radius: var(--radius-2); padding: 9px var(--space-3); }
+#made .lab-plot { border: 0; box-shadow: none; border-radius: var(--radius-1); }
+#sum { height: 120px; }
+#need { height: 120px; margin-top: 5px; }
+@media (max-width: 1020px) { .lo-dials .lab-seg { flex-wrap: wrap; } }
+@media (max-width: 640px) {
+  .lab-row.lo-cols { grid-template-columns: minmax(0, 1fr); }
+  .lo-top { padding: 10px var(--space-3); }
+  .lo-dials > div { flex-wrap: wrap; gap: 4px 10px; }
+  .lo-ways { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; font-size: 12.5px; }
+  .lo-ways > small, .lo-ways > u { display: none; }
+  .lo-ways > .is-n::after { content: ' numbers'; font-family: var(--font-sans); font-weight: 500; color: var(--ink-muted); }
+  .lo-ways > .is-cell { grid-column: 1 / -1; padding-left: 25px; color: var(--ink-muted); }
+  .lo-ways > .is-cell::before { content: attr(data-what) ': '; }
+  .lo-ways > .is-last { margin-bottom: 6px; }
+  #pic .lab-plot { height: 372px; }
+  .lo-bar { flex-wrap: wrap; justify-content: flex-start; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="LoRA" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">This network has learned to draw the alphabet, and now it is to draw something else. You can move all its numbers, or leave them alone and learn a <b>thin correction</b> beside them. That is <b>LoRA</b>: far fewer numbers to learn, and a switch that brings the old network back.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lo-top">
+      <div class="lo-dials"><div id="lesson"><b>teach it</b></div><div id="rank"><b>rank</b></div></div>
+      <div class="lo-ways" id="ways"></div>
+    </div>
+    <div class="lab-row lo-cols">
+      <div>
+        <div class="aie-plot" id="pic"><div class="lo-bar" id="view"></div><div class="lab-plot" id="letters"></div><div class="lab-plot" id="ranks" hidden></div></div>
+        <p class="lab-hint">Press a pixel to change what is wanted. Press a letter’s name to see it taken apart. Orange dots: pixels that are not yet as wanted.</p>
+      </div>
+      <div><div id="made"></div><div id="story"></div></div>
+    </div>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>What the correction is</h2>
+    <p>The part of the network that draws is a table of 32 rows and 40 columns: 1,280 numbers. The correction is a second table of the same size that is added to it. But it is not written out. It is made by multiplying a tall narrow table, 32 rows and few columns, with a wide flat one, few rows and 40 columns.</p>
+    <p>How many those few are is the <b>rank</b>. With rank 2 the two thin tables hold 2 × 32 + 2 × 40 = 144 numbers. Only these are learned. The 2,112 numbers of the network are used, and never changed.</p>
+  </div>
+  <div>
+    <h2>Why it can be too thin</h2>
+    <p>Each row of the wide table is one <b>pattern</b> of 40 pixels. The tall table says how much of each pattern a letter gets. So with rank 2 every change must be mixed from the same two patterns, in different amounts. An amount below zero turns a pattern round: it takes away where the pattern adds.</p>
+    <p>A line under every letter is one pattern, though it changes them all. Five new signs need five patterns. What counts is not how much changes, but in how many different <b>directions</b>. If the change needs more of them than the rank allows, the strongest are carried and the others are lost, however long it learns.</p>
+  </div>
+  <div>
+    <h2>In real systems</h2>
+    <p>The larger the tables, the more there is to save. For a table of 4,096 by 4,096, some 16.8 million numbers, a correction of rank 8 has 65,536, or 0.4%. Large models have many such tables, and a correction is learned for some or all of them.</p>
+    <p>One large model can then serve many purposes: a small file for each, plugged in when it is needed. How many directions a new task needs is not known beforehand, so the rank is tried out. The name stands for <b>low-rank adaptation</b>.</p>
+  </div>
+</section>
+
+<script type="module" src="js/lora.js"></script>
+</body>
+</html>
