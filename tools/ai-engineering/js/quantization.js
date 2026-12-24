@@ -40,7 +40,7 @@ ui.button(bests, { label: 'at the least error', onClick: () => { if (S.ready) { 
 ui.button(bests, { label: 'as learned', kind: 'ghost', onClick: () => { S.loose = null; S.cut = 1; cutBox.set(100, true); changed(); } });
 const triesCard = ui.card(side, 'Try this');
 const netCard = ui.card(side, 'The network');
-netCard.appendChild(make('div', 'lab-field-hint', `Each letter has a row of ${HIDDEN} numbers in a first table. A second table turns those ${HIDDEN} into ${PIXELS} pixels. Both are learned here in your browser, in ${STEPS} steps. A pixel that comes out below 0 is shown as paper, one above 1 as ink.`));
+netCard.appendChild(make('div', 'lab-field-hint', `Each letter has a row of ${HIDDEN} numbers in a first table. A second table turns those ${HIDDEN} into ${PIXELS} pixels. Both are learned here in your browser, in ${STEPS} steps. A pixel that comes out below 0 is shown as paper, one above 1 as ink. The <a href="lora.html">LoRA</a> page teaches this network new letters.`));
 const netBtns = ui.row(netCard); ui.button(netBtns, { label: 'new network', onClick: () => learn(S.seed + 1) });
 const pauseBtn = ui.button(netBtns, { label: 'pause', onClick: () => { S.held = !S.held; pauseBtn.textContent = S.held ? 'go on' : 'pause'; if (!S.held) requestAnimationFrame(lesson); show(); } });
 const toLetters = () => { if (S.view !== 'letters') { S.view = 'letters'; viewSeg.set('letters', true); } };
