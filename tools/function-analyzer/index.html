@@ -1,181 +1,139 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Function analyser &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Type a function and see its slope, the area under it and its Taylor polynomial, roll downhill on a loss surface, or look at a complex function: the calculus neural networks are trained with.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Function Analyzer</title>
-    <!-- Fonts -->
-
-    <!-- Libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.js"></script>
-    <script src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script>
-
-    <!-- Styles -->
-    <link rel="stylesheet" href="../../styles/shared.css">
-    <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="style.css">
+<script src="/codex/codex.js"></script>
+<!-- Two libraries from CDNs: math.js reads the formula you type, Plotly draws the graph. The page says so plainly if either fails to load. -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.js"></script>
+<script defer src="https://cdn.plot.ly/plotly-2.29.1.min.js"></script>
+<script defer src="calc.js"></script>
+<script defer src="main.js"></script>
 </head>
+<body class="lab fa">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <div class="app-container">
-        <header>
-            <h1>Function<span class="highlight">Analyzer</span></h1>
-            <p class="subtitle">Explore the stories told by mathematics</p>
-        </header>
+<header class="lab-top">
+  <a class="lab-brand" href="../../index.html" aria-label="Tools, home" data-codex-mark></a>
+  <nav class="lab-crumb" aria-label="Where you are"><a href="../../index.html">tinker</a><i>/</i><a href="../../index.html#math">The math underneath</a><i>/</i><b>Function analyser</b></nav>
+  <div class="lab-top-slot"></div>
+  <label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label">vellum</span></label>
+</header>
 
-        <main>
-            <section class="controls-panel glass-panel">
-                <div class="mode-tabs">
-                    <button class="mode-btn active" data-mode="2d">2D Graph</button>
-                    <button class="mode-btn" data-mode="3d">3D Surface</button>
-                    <button class="mode-btn" data-mode="complex">Complex</button>
-                </div>
+<p class="lab-lede">Type a function and see what calculus says about it: its <b>slope</b>, the <b>area</b> under it, the polynomial that imitates it. A neural network learns by following slopes like these downhill.</p>
 
-                <!-- 2D CONTROLS -->
-                <div id="controls-2d" class="mode-controls">
-                    <div class="input-group">
-                        <label for="function-input">f(x) =</label>
-                        <input type="text" id="function-input" value="sin(x) + x/2" placeholder="e.g., x^2, sin(x)">
-                    </div>
+<main class="lab-main is-wide-side fa-main">
+  <section class="lab-stage">
+    <div class="fa-bar">
+      <div class="lab-seg" role="group" aria-label="What to draw">
+        <button type="button" class="mode-btn" data-mode="2d" aria-pressed="true">curve f(x)</button>
+        <button type="button" class="mode-btn" data-mode="3d" aria-pressed="false">surface f(x, y)</button>
+        <button type="button" class="mode-btn" data-mode="complex" aria-pressed="false">complex f(z)</button>
+      </div>
+      <label class="fa-formula" data-mode="2d"><span>f(x) =</span><input class="lab-input is-mono" type="text" id="function-input" value="sin(x) + x/2" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="formula-msg"></label>
+      <label class="fa-formula" data-mode="3d" hidden><span>f(x, y) =</span><input class="lab-input is-mono" type="text" id="function-3d" value="x^2 + 3*y^2" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="formula-msg"></label>
+      <label class="fa-formula" data-mode="complex" hidden><span>f(z) =</span><input class="lab-input is-mono" type="text" id="function-complex" value="(z^2 - 1) * (z - 2 - i)^2 / (z^2 + 2 + 2i)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="formula-msg"></label>
+    </div>
+    <div class="fa-tries" id="tries" role="group" aria-label="Try this"><span class="fa-tries-label">try</span></div>
+    <p class="fa-msg" id="formula-msg" role="status" hidden></p>
 
-                    <div class="control-grid">
-                        <div class="control-item">
-                            <label>Range (x)</label>
-                            <div class="range-inputs">
-                                <input type="number" id="x-min" value="-10">
-                                <span>to</span>
-                                <input type="number" id="x-max" value="10">
-                            </div>
-                        </div>
-                    </div>
+    <div class="lab-plot fa-plot" id="plot-frame">
+      <div id="plot-container"></div>
+      <div class="fa-overlay" id="plot-overlay">Loading the two libraries this page draws with.</div>
+    </div>
+    <p class="lab-hint" id="plot-hint"></p>
+  </section>
 
-                    <div class="toggles">
-                        <label class="toggle-container">
-                            <input type="checkbox" id="show-derivative" checked>
-                            <span class="toggle-track"></span>
-                            <span class="toggle-label">Derivative f'(x) (Slope)</span>
-                        </label>
-
-                        <label class="toggle-container">
-                            <input type="checkbox" id="show-integral">
-                            <span class="toggle-track"></span>
-                            <span class="toggle-label">Definite Integral (Area)</span>
-                        </label>
-
-                        <label class="toggle-container">
-                            <input type="checkbox" id="show-indefinite-integral">
-                            <span class="toggle-track"></span>
-                            <span class="toggle-label">Indefinite Integral F(x) (Curve)</span>
-                        </label>
-
-                        <label class="toggle-container">
-                            <input type="checkbox" id="show-taylor">
-                            <span class="toggle-track"></span>
-                            <span class="toggle-label">Taylor Series</span>
-                        </label>
-                    </div>
-
-                    <div id="integral-controls" class="sub-controls hidden">
-                        <h3>Integral Bounds</h3>
-                        <div class="range-inputs">
-                            <input type="number" id="int-min" value="0">
-                            <span>to</span>
-                            <input type="number" id="int-max" value="2">
-                        </div>
-                        <div class="result-display">
-                            Area: <span id="area-result">0</span>
-                        </div>
-                    </div>
-
-                    <div id="taylor-controls" class="sub-controls hidden">
-                        <h3>Taylor Expansion</h3>
-                        <div class="input-group">
-                            <label>Center (a)</label>
-                            <input type="number" id="taylor-center" value="0">
-                        </div>
-                        <div class="input-group">
-                            <label>Order (n)</label>
-                            <input type="range" id="taylor-order" min="0" max="10" value="3">
-                            <span id="taylor-order-val">3</span>
-                        </div>
-                        <div class="taylor-polynomial-display">
-                            <label>Polynomial:</label>
-                            <div id="taylor-polynomial" class="polynomial-text">P(x) = ...</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3D CONTROLS -->
-                <div id="controls-3d" class="mode-controls hidden">
-                    <div class="input-group">
-                        <label for="function-3d">f(x, y) =</label>
-                        <input type="text" id="function-3d" value="sin(sqrt(x^2 + y^2))" placeholder="e.g., x^2 + y^2">
-                    </div>
-                    <div class="control-grid">
-                        <div class="control-item">
-                            <label>Range (x)</label>
-                            <div class="range-inputs">
-                                <input type="number" id="x3d-min" value="-10">
-                                <span>to</span>
-                                <input type="number" id="x3d-max" value="10">
-                            </div>
-                        </div>
-                        <div class="control-item">
-                            <label>Range (y)</label>
-                            <div class="range-inputs">
-                                <input type="number" id="y3d-min" value="-10">
-                                <span>to</span>
-                                <input type="number" id="y3d-max" value="10">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- COMPLEX CONTROLS -->
-                <div id="controls-complex" class="mode-controls hidden">
-                    <p class="info-text">Plots magnitude |f(z)| as height and phase arg(f(z)) as color.</p>
-                    <div class="input-group">
-                        <label for="function-complex">f(z) =</label>
-                        <input type="text" id="function-complex" value="(z^2 - 1) * (z - 2 - i)^2 / (z^2 + 2 + 2i)"
-                            placeholder="e.g., z^2 + 1">
-                    </div>
-                    <div class="control-grid">
-                        <div class="control-item">
-                            <label>Real Axis (Re)</label>
-                            <div class="range-inputs">
-                                <input type="number" id="cre-min" value="-3">
-                                <span>to</span>
-                                <input type="number" id="cre-max" value="3">
-                            </div>
-                        </div>
-                        <div class="control-item">
-                            <label>Imaginary Axis (Im)</label>
-                            <div class="range-inputs">
-                                <input type="number" id="cim-min" value="-3">
-                                <span>to</span>
-                                <input type="number" id="cim-max" value="3">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </section>
-
-            <section class="viz-panel glass-panel">
-                <div id="plot-container"></div>
-            </section>
-        </main>
+  <aside class="lab-side" id="side">
+    <div class="lab-story" id="story" aria-live="polite">
+      <span class="lab-story-step" id="story-step">curve</span>
+      <div class="lab-story-title" id="story-title"></div>
+      <div class="lab-story-body" id="story-body"></div>
+      <div class="lab-math" id="story-math" hidden></div>
     </div>
 
-    <script src="main.js"></script>
-</body>
+    <!-- one variable -->
+    <div class="mode-controls lab-card lab-stack" id="controls-2d">
+      <div class="fa-pair">
+        <label class="fa-num"><span>x from</span><input class="lab-input is-mono" type="number" id="x-min" value="-10" step="any"></label>
+        <label class="fa-num"><span>to</span><input class="lab-input is-mono" type="number" id="x-max" value="10" step="any"></label>
+      </div>
+      <p class="fa-msg" id="range-msg-2d" role="status" hidden></p>
 
+      <label class="lab-check"><input type="checkbox" id="show-derivative" checked><span>slope f&prime;(x)</span></label>
+      <p class="lab-field-hint fa-sub" id="slope-note"></p>
+
+      <label class="lab-check"><input type="checkbox" id="show-integral"><span>area under f from a to b</span></label>
+      <label class="lab-check"><input type="checkbox" id="show-indefinite-integral"><span>running area F(x), from a up to x</span></label>
+      <div class="fa-block" id="integral-controls" hidden>
+        <div class="fa-pair">
+          <label class="fa-num"><span>a</span><input class="lab-input is-mono" type="number" id="int-min" value="0" step="any"></label>
+          <label class="fa-num"><span>b</span><input class="lab-input is-mono" type="number" id="int-max" value="2" step="any"></label>
+        </div>
+        <div class="fa-readout"><span id="area-label">&int; f(x) dx from a to b</span><b class="num" id="area-result">&mdash;</b></div>
+        <p class="lab-field-hint" id="area-note"></p>
+      </div>
+
+      <label class="lab-check"><input type="checkbox" id="show-taylor"><span>Taylor polynomial around x&#8320;</span></label>
+      <div class="fa-block" id="taylor-controls" hidden>
+        <div class="fa-pair">
+          <label class="fa-num"><span>centre x&#8320;</span><input class="lab-input is-mono" type="number" id="taylor-center" value="0" step="any"></label>
+          <label class="fa-num fa-slider"><span>order <b class="num" id="taylor-order-val">3</b></span><input class="lab-range" type="range" id="taylor-order" min="0" max="10" step="1" value="3"></label>
+        </div>
+        <div class="fa-poly num" id="taylor-polynomial">P(x) = &hellip;</div>
+        <p class="lab-field-hint" id="taylor-note"></p>
+      </div>
+    </div>
+
+    <!-- two variables -->
+    <div class="mode-controls lab-card lab-stack" id="controls-3d" hidden>
+      <div class="fa-pair">
+        <label class="fa-num"><span>x from</span><input class="lab-input is-mono" type="number" id="x3d-min" value="-3" step="any"></label>
+        <label class="fa-num"><span>to</span><input class="lab-input is-mono" type="number" id="x3d-max" value="3" step="any"></label>
+      </div>
+      <div class="fa-pair">
+        <label class="fa-num"><span>y from</span><input class="lab-input is-mono" type="number" id="y3d-min" value="-3" step="any"></label>
+        <label class="fa-num"><span>to</span><input class="lab-input is-mono" type="number" id="y3d-max" value="3" step="any"></label>
+      </div>
+      <p class="fa-msg" id="range-msg-3d" role="status" hidden></p>
+
+      <div class="lab-label">roll downhill: gradient descent</div>
+      <div class="fa-pair">
+        <label class="fa-num"><span>start x</span><input class="lab-input is-mono" type="number" id="gd-x" value="2.5" step="any"></label>
+        <label class="fa-num"><span>start y</span><input class="lab-input is-mono" type="number" id="gd-y" value="2" step="any"></label>
+      </div>
+      <label class="fa-num fa-slider"><span>learning rate <b class="num" id="gd-rate-val">0.1</b></span><input class="lab-range" type="range" id="gd-rate" min="-3" max="0" step="0.01" value="-1"></label>
+      <p class="lab-field-hint">How far each step goes: new point = old point &minus; rate &times; gradient.</p>
+      <div class="lab-btns">
+        <button type="button" class="q-btn q-btn-plain" id="gd-step">step</button>
+        <button type="button" class="q-btn q-btn-act" id="gd-run">run</button>
+        <button type="button" class="q-btn q-btn-ghost" id="gd-reset">reset</button>
+      </div>
+      <p class="fa-msg" id="gd-msg" role="status" hidden></p>
+    </div>
+
+    <!-- one complex variable -->
+    <div class="mode-controls lab-card lab-stack" id="controls-complex" hidden>
+      <div class="fa-pair">
+        <label class="fa-num"><span>real part from</span><input class="lab-input is-mono" type="number" id="cre-min" value="-3" step="any"></label>
+        <label class="fa-num"><span>to</span><input class="lab-input is-mono" type="number" id="cre-max" value="3" step="any"></label>
+      </div>
+      <div class="fa-pair">
+        <label class="fa-num"><span>imaginary part from</span><input class="lab-input is-mono" type="number" id="cim-min" value="-3" step="any"></label>
+        <label class="fa-num"><span>to</span><input class="lab-input is-mono" type="number" id="cim-max" value="3" step="any"></label>
+      </div>
+      <p class="fa-msg" id="range-msg-complex" role="status" hidden></p>
+      <label class="fa-num"><span>cut heights off above</span><input class="lab-input is-mono" type="number" id="c-cap" value="10" min="0" step="any"></label>
+      <p class="lab-field-hint" id="cap-note"></p>
+    </div>
+  </aside>
+</main>
+
+</body>
 </html>
