@@ -21,7 +21,7 @@ const dial = ui.seg('#dial', { options: BITS.map(b => [b, String(b)]), value: S.
 const cost = ui.readout('#cost', [['less', 'times smaller'], ['good', 'letters readable'], ['num', 'error of a number'], ['dirt', 'error of a pixel']]);
 const viewSeg = ui.seg(viewBar, { options: [['letters', 'the letters'], ['sizes', 'every size']], value: S.view, onChange: v => { S.view = v; S.walk = null; story.hush(); transport.pause(); transport.rearm(); show(); } });
 const rulerCard = stageCard('#ruler', 'the ruler'), rowBtns = rulerCard.head.appendChild(make('div', 'qz-rows')), rulerHost = rulerCard.body.appendChild(make('div', 'lab-plot'));
-const turnRow = d => { const n = S.rows.length, [a, b] = S.rows[(rowOf(S.num) + d + n) % n]; S.num = a + Math.min(colOf(S.num), b - a - 1); story.hush(); show(); };
+const turnRow = d => { if (!S.rows) return; const n = S.rows.length, [a, b] = S.rows[(rowOf(S.num) + d + n) % n]; S.num = a + Math.min(colOf(S.num), b - a - 1); story.hush(); show(); };
 const key = ui.legend(rulerCard.head, [['first table', BLUE], ['second table', AQUA], ['letter in hand', () => theme.c('--gilt')]]); key.classList.add('qz-key');
 ui.button(rowBtns, { label: 'row before', onClick: () => turnRow(-1) }); ui.button(rowBtns, { label: 'next row', onClick: () => turnRow(1) });
 const story = storyCard('#story');
