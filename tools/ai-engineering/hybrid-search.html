@@ -86,7 +86,7 @@ body.lab .hy-say { font-size: 13px; line-height: 18px; color: var(--ink-muted); 
     <h2>The second look</h2>
     <p>Both searches score a note without reading it beside the question. A second look does, and is too slow for every note, so it gets only the few that were found. It is called <b>reranking</b>. Real systems use a trained language model for it, often a <b>cross-encoder</b>.</p>
     <p>There is no such model in this page. The rule here takes each sentence of a note, with the title in front, and asks how much of the question that one sentence covers: 1 for the same word, the likeness for a word whose likeness is <span data-fill="near">high</span> or more, 0 otherwise. The best sentence counts. The order of the words does not, so "dog bites man" and "man bites dog" are the same to it.</p>
-    <p>Its settings were chosen by trying them on these thirty questions, which flatters its result. Judge a search on questions you did not tune it with.</p>
+    <p>Its settings were chosen by trying them on these thirty questions, which flatters its result. Judge a search on questions you did not tune it with. How such a judgement is made is a page of its own: <a href="retrieval-metrics.html">grading a search</a>.</p>
   </div>
 </section>
 

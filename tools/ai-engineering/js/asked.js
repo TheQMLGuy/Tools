@@ -39,3 +39,18 @@ export const ASKED = [
   Q('thread', 'which animal makes the strongest thread', ['Spiders']),
   Q('fly', 'how do planes and birds fly', ['Aeroplanes'], ['Migrating birds']),
 ];
+
+// Ten more, each with several notes that belong to the answer, for the page about grading: with one right note only, every measure
+// follows its place and they can hardly disagree. Written and marked in the same way, before any search was run on them.
+export const MANY = [
+  Q('sea animals', 'animals that live in the sea', ['Whales', 'The octopus', 'Coral reefs'], ['The deep sea']),
+  Q('doctor', 'when should I see a doctor', ['Fever'], ['Broken bones', 'The heart', 'Antibiotics']),
+  Q('strings', 'which instruments have strings', ['The guitar', 'The violin', 'The piano']),
+  Q('road safety', 'what keeps people safe on the road', ['Bicycles', 'Cars'], ['Traffic lights']),
+  Q('storms', 'what happens in a storm', ['Hurricanes', 'Lightning'], ['Rain']),
+  Q('finding the way', 'how do animals find their way', ['Migrating birds', 'Honey bees'], ['Cats']),
+  Q('steel', 'what is made of steel', ['The piano', 'Trains', 'Ships']),
+  Q('the Sun', 'what does the Sun do for us', ['The Sun'], ['Seasons', 'Rainbows', 'Tides']),
+  Q('milk', 'what is made from milk', ['Cheese'], ['Chocolate']),
+  Q('storing', 'how does a computer store things', ['Bits and bytes', 'Databases'], ['Passwords']),
+];
