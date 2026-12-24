@@ -1,0 +1,32 @@
+/* What the pages about chunking and RAG share: the marked test questions and the text with its cuts. Load after aie.css.
+   --ck-tall sets the height of the text's box. */
+
+/* the ten test questions under the question box, each with its mark, and the tally beside the box */
+.ck-ask.aie-ask { grid-template-columns: auto minmax(0, 1fr) auto; }
+.ck-tally { display: flex; gap: 12px; font-size: 13px; line-height: 18px; font-weight: 640; white-space: nowrap; }
+.ck-tally b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ck-tally i, .ck-q i { font-style: normal; font-weight: 800; color: var(--c); }
+.ck-q { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font: 600 12.5px/18px var(--font-sans); color: var(--ink); background: var(--ground-sunk); border: 1.5px solid var(--line); border-radius: var(--radius-1); cursor: pointer; }
+.ck-q:hover { background: var(--gilt-wash); }
+.ck-q[aria-pressed="true"] { border-color: var(--gilt); background: var(--gilt-wash); }
+.ck-q.is-wait { opacity: 0.45; }
+/* the text with its cuts: pieces on two grounds by turns, words that are in two pieces in a stronger colour, a number where each piece starts */
+.ck-text { position: relative; height: var(--ck-tall, 262px); overflow-y: auto; overscroll-behavior: contain; padding-right: 8px; font-family: var(--font-serif); font-size: 15px; line-height: 24px; font-variation-settings: 'opsz' 14; white-space: pre-line; cursor: pointer; }
+.ck-r { padding: 2px 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ck-r.is-a { background: color-mix(in srgb, var(--s1) 20%, transparent); }
+.ck-r.is-b { background: color-mix(in srgb, var(--s7) 24%, transparent); }
+.ck-r.is-both { background: color-mix(in srgb, color-mix(in srgb, var(--s1), var(--s7)) 52%, transparent); }
+.ck-r.is-top { box-shadow: inset 0 -2px 0 var(--gilt), inset 0 2px 0 var(--gilt); }
+.ck-r.is-top.is-a:not(.is-ans), .ck-r.is-top.is-b:not(.is-ans) { background: var(--gilt-wash); }
+u.ck-r { text-decoration: none; }
+.ck-r.is-head { font-weight: 720; }
+.ck-r.is-ans { font-weight: 700; background: var(--gilt); color: var(--on-gilt); border-radius: 2px; }
+.ck-bar { position: absolute; width: 2px; background: var(--gilt); pointer-events: none; }
+.ck-n { font: 700 10px/1 var(--font-mono); color: var(--ink-muted); vertical-align: 5px; margin: 0 2px 0 1px; user-select: none; -webkit-user-select: none; }
+.ck-n.is-snip { font-size: 14px; vertical-align: 0; color: var(--s8); margin: 0 3px; }
+.ck-edit.aie-edit { height: var(--ck-tall, 262px); min-height: 0; resize: none; font-size: 14px; line-height: 21px; }
+@media (max-width: 640px) {
+  .ck-ask.aie-ask { grid-template-columns: minmax(0, 1fr); }
+  .ck-text, .ck-edit.aie-edit { height: 320px; }
+  .ck-q { padding: 5px 9px; }
+}
