@@ -1,664 +1,368 @@
-/**
- * Matrix Visualizer - Canvas-based Matrix Rendering with Animation
- * Renders matrices, vectors, and step-by-step multiplication animations
- */
+/* Operators as matrices: drawing.
+   The equation is built from ordinary elements, not painted on a canvas: every number is real text in
+   the design system's inks, so it follows the theme switch, stays sharp at any size and can be read
+   by a test. Three things live here: the stepping equation, the small picture of a point on a plane,
+   and the static equation in letters used by the idea panel. */
+(function (root) {
+  'use strict';
 
-class MatrixVisualizer {
-    constructor(canvasId) {
-        this.canvas = document.getElementById(canvasId);
-        this.ctx = this.canvas.getContext('2d');
+  const E = root.OperatorEngine;
 
-        // Display dimensions
-        this.width = 0;
-        this.height = 0;
+  function el(tag, cls, html) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html !== undefined && html !== null) n.innerHTML = html;
+    return n;
+  }
 
-        // Colors
-        this.colors = {
-            background: '#0a0a0f',
-            text: '#ffffff',
-            textMuted: '#606070',
-            bracket: '#a0a0b0',
-            positive: '#10b981',
-            negative: '#ef4444',
-            highlight: '#ffc832',
-            active: '#00ffff',
-            accent: '#6366f1',
-            zero: '#404050',
-            one: '#10b981',
-            operator: '#8b5cf6'
-        };
+  /** Build matrix x vector (+ constant) = result out of elements. Cells hold HTML strings. */
+  function buildEquation(spec) {
+    const eq = el('div', 'mx-eq');
+    const cells = { matrix: [], vector: [], constant: [], result: [] };
 
-        // Font settings
-        this.fonts = {
-            matrix: '16px "Fira Code", monospace',
-            matrixLarge: '20px "Fira Code", monospace',
-            label: '12px "Inter", sans-serif',
-            symbol: '24px "Inter", sans-serif',
-            bits: '14px "Fira Code", monospace'
-        };
-
-        // Animation state
-        this.animationStep = 0;
-        this.totalSteps = 0;
-        this.currentData = null;
-        this.animationFrame = null;
-
-        // Layout settings
-        this.cellSize = 40;
-        this.cellPadding = 8;
-        this.bracketWidth = 8;
-        this.matrixGap = 60;
-
-        this.setupResize();
-    }
-
-    setupResize() {
-        const observer = new ResizeObserver(() => this.resize());
-        observer.observe(this.canvas.parentElement);
-        this.resize();
-    }
-
-    resize() {
-        const rect = this.canvas.parentElement.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
-
-        this.canvas.width = rect.width * dpr;
-        this.canvas.height = rect.height * dpr;
-        this.canvas.style.width = rect.width + 'px';
-        this.canvas.style.height = rect.height + 'px';
-
-        this.ctx.scale(dpr, dpr);
-        this.width = rect.width;
-        this.height = rect.height;
-
-        // Adjust cell size based on canvas size
-        this.cellSize = Math.min(40, Math.max(28, this.width / 20));
-
-        this.render();
-    }
-
-    // ========================================
-    // Core Rendering Methods
-    // ========================================
-
-    clear() {
-        this.ctx.fillStyle = this.colors.background;
-        this.ctx.fillRect(0, 0, this.width, this.height);
-    }
-
-    render() {
-        this.clear();
-
-        if (!this.currentData) {
-            this.renderPlaceholder();
-            return;
-        }
-
-        if (this.currentData.isPointwise) {
-            this.renderPointwiseOperation();
-        } else if (this.currentData.isComposed) {
-            this.renderComposedOperation();
-        } else if (this.currentData.steps) {
-            this.renderMultiStepOperation();
-        } else if (this.currentData.isAffine) {
-            this.renderAffineOperation();
-        } else {
-            this.renderMatrixMultiplication();
-        }
-    }
-
-    renderPlaceholder() {
-        this.ctx.fillStyle = this.colors.textMuted;
-        this.ctx.font = this.fonts.label;
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'middle';
-        this.ctx.fillText('Select an operator to visualize', this.width / 2, this.height / 2);
-    }
-
-    // ========================================
-    // Matrix Multiplication Rendering
-    // ========================================
-
-    renderMatrixMultiplication() {
-        const { matrix, vector, result } = this.currentData;
-
-        const rows = matrix.length;
-        const cols = matrix[0].length;
-        const vecRows = vector.length;
-
-        // Calculate dimensions
-        const matrixWidth = cols * this.cellSize + this.bracketWidth * 2;
-        const matrixHeight = rows * this.cellSize;
-        const vectorWidth = this.cellSize + this.bracketWidth * 2;
-        const vectorHeight = vecRows * this.cellSize;
-        const resultWidth = this.cellSize + this.bracketWidth * 2;
-        const resultHeight = rows * this.cellSize;
-
-        // Calculate total width and center position
-        const totalWidth = matrixWidth + this.matrixGap + vectorWidth + this.matrixGap + resultWidth;
-        const startX = (this.width - totalWidth) / 2;
-        const centerY = this.height / 2;
-
-        // Determine which row/col is active based on animation step
-        const activeRow = this.animationStep > 0 ? Math.min(this.animationStep - 1, rows - 1) : -1;
-        const showResult = this.animationStep > rows;
-
-        // Draw matrix
-        this.drawMatrix(matrix, startX, centerY - matrixHeight / 2, {
-            highlightRow: activeRow,
-            label: 'Matrix'
+    const part = function (name, caption) {
+      const p = el('div', 'mx-part');
+      p.dataset.part = name;
+      p.appendChild(el('div', 'mx-cap', caption));
+      const row = el('div', 'mx-body');
+      const br = el('div', 'mx-br');
+      const grid = el('div', 'mx-grid');
+      br.appendChild(grid); row.appendChild(br); p.appendChild(row);
+      return { root: p, row: row, grid: grid };
+    };
+    const column = function (name, caption, values, labels, split) {
+      const p = part(name, caption);
+      p.grid.style.gridTemplateColumns = 'auto';
+      values.forEach(function (v, i) {
+        const c = el('span', 'mx-cell', v);
+        c.dataset.r = i;
+        if (split !== null && split !== undefined && i === split) c.classList.add('has-rule-top');
+        p.grid.appendChild(c);
+        cells[name].push(c);
+      });
+      if (labels) {
+        const lab = el('div', 'mx-labels');
+        labels.forEach(function (t, i) {
+          const s = el('span', 'mx-label', t);
+          if (String(t).replace(/<[^>]+>/g, '').length > 7) s.classList.add('is-long');
+          if (split !== null && split !== undefined && i === split) s.classList.add('has-rule-top');
+          lab.appendChild(s);
         });
+        p.row.appendChild(lab);
+      }
+      return p.root;
+    };
 
-        // Draw multiplication symbol
-        const symbolX = startX + matrixWidth + this.matrixGap / 2;
-        this.ctx.fillStyle = this.colors.operator;
-        this.ctx.font = this.fonts.symbol;
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'middle';
-        this.ctx.fillText('×', symbolX, centerY);
+    // the matrix
+    const rows = spec.matrix.length, cols = spec.matrix[0].length;
+    const mp = part('matrix', spec.captions === false ? '' : 'matrix <span>' + rows + ' × ' + cols + '</span>');
+    mp.grid.style.gridTemplateColumns = 'repeat(' + cols + ', auto)';
+    for (let r = 0; r < rows; r++) {
+      cells.matrix.push([]);
+      for (let c = 0; c < cols; c++) {
+        const cell = el('span', 'mx-cell', spec.matrix[r][c]);
+        cell.dataset.r = r; cell.dataset.c = c;
+        if (spec.colSplit !== null && spec.colSplit !== undefined && c === spec.colSplit) cell.classList.add('has-rule-left');
+        if (spec.vecSplit !== null && spec.vecSplit !== undefined && r === spec.vecSplit) cell.classList.add('has-rule-top');
+        mp.grid.appendChild(cell);
+        cells.matrix[r].push(cell);
+      }
+    }
+    eq.appendChild(mp.root);
+    eq.appendChild(el('div', 'mx-op', '×'));
+    eq.appendChild(column('vector', spec.captions === false ? '' : 'vector', spec.vector, spec.vectorLabels, spec.vecSplit));
+    if (spec.constant) {
+      eq.appendChild(el('div', 'mx-op', '+'));
+      eq.appendChild(column('constant', spec.captions === false ? '' : 'constant', spec.constant, null, null));
+    }
+    eq.appendChild(el('div', 'mx-op', '='));
+    const sameShape = spec.result.length === spec.vector.length;
+    eq.appendChild(column('result', spec.captions === false ? '' : 'result', spec.result, spec.resultLabels, sameShape ? spec.vecSplit : null));
+    return { root: eq, cells: cells };
+  }
 
-        // Draw vector
-        const vectorX = startX + matrixWidth + this.matrixGap;
-        this.drawVector(vector, vectorX, centerY - vectorHeight / 2, {
-            highlightAll: activeRow >= 0,
-            label: 'Vector'
-        });
+  // ---------------------------------------------------------------- the stepping equation
 
-        // Draw equals symbol
-        const equalsX = vectorX + vectorWidth + this.matrixGap / 2;
-        this.ctx.fillStyle = this.colors.operator;
-        this.ctx.font = this.fonts.symbol;
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'middle';
-        this.ctx.fillText('=', equalsX, centerY);
+  class MatrixVisualizer {
+    /** host: the element that holds the equation. box: the element whose size the equation must fit. */
+    constructor(host, box) {
+      this.host = host;
+      this.box = box;
+      this.model = null;
+      this.step = 0;
+      this.built = null;
+      this.onFit = null;
+      const self = this;
+      let pending = 0;
+      this.observer = new ResizeObserver(function () {
+        cancelAnimationFrame(pending);
+        pending = requestAnimationFrame(function () { self.fit(); });
+      });
+      this.observer.observe(box);
+    }
 
-        // Draw result
-        const resultX = vectorX + vectorWidth + this.matrixGap;
-        this.drawVector(result, resultX, centerY - resultHeight / 2, {
-            highlightRow: activeRow,
-            showUpTo: showResult ? rows : activeRow + 1,
-            isResult: true,
-            label: 'Result'
-        });
+    /** Show a new model. The step is kept when the walk-through has the same length, so that editing a number updates the row you are looking at. */
+    setData(model, keepStep) {
+      const sameWalk = this.model && E.stepsOf(this.model) === E.stepsOf(model) && !!this.model.blocked === !!model.blocked;
+      this.model = model;
+      this.step = keepStep && sameWalk ? Math.min(this.step, E.stepsOf(model)) : 0;
+      const f = function (v) { return E.fmt(v); };
+      this.built = buildEquation({
+        matrix: model.matrix.map(function (row) { return row.map(f); }),
+        vector: model.vector.map(f), vectorLabels: model.vectorLabels,
+        constant: model.constant ? model.constant.map(f) : null,
+        result: model.result.map(f), resultLabels: model.resultLabels,
+        colSplit: model.colSplit, vecSplit: model.vecSplit,
+      });
+      this.host.innerHTML = '';
+      this.host.appendChild(this.built.root);
+      this.host.classList.toggle('is-bits', model.field === 'GF2');
+      this.fit();
+      this.paint();
+      return E.stepsOf(model);
+    }
 
-        // Draw computation annotation
-        if (activeRow >= 0 && activeRow < rows) {
-            this.drawComputation(matrix[activeRow], vector, result[activeRow], centerY + matrixHeight / 2 + 40);
+    current() { return E.describe(this.model, this.step); }
+
+    /** Light the active row, show as much of the result as has been worked out. */
+    paint() {
+      const m = this.model, b = this.built;
+      if (!m || !b) return;
+      const d = this.current();
+      const f = function (v) { return E.fmt(v); };
+      for (let r = 0; r < m.matrix.length; r++) {
+        for (let c = 0; c < m.matrix[r].length; c++) {
+          const cell = b.cells.matrix[r][c];
+          cell.classList.toggle('is-zero', m.matrix[r][c] === 0);
+          cell.classList.toggle('is-on', r === d.activeRow);
         }
+      }
+      m.vector.forEach(function (v, j) {
+        const cell = b.cells.vector[j];
+        const missing = Number.isNaN(v);
+        cell.textContent = !d.vectorShown ? '?' : missing ? 'not defined' : f(v);
+        cell.classList.toggle('is-pending', !d.vectorShown);
+        cell.classList.toggle('is-bad', d.vectorShown && missing);
+        cell.classList.toggle('is-zero', d.vectorShown && v === 0);
+        cell.classList.toggle('is-used', d.activeRow >= 0 && m.matrix[d.activeRow][j] !== 0);
+      });
+      if (m.constant) m.constant.forEach(function (v, i) {
+        const cell = b.cells.constant[i];
+        cell.classList.toggle('is-zero', v === 0);
+        cell.classList.toggle('is-used', i === d.activeRow);
+      });
+      m.result.forEach(function (v, i) {
+        const cell = b.cells.result[i];
+        const known = i < d.revealed;
+        cell.textContent = known ? f(v) : '?';
+        cell.classList.toggle('is-pending', !known);
+        cell.classList.toggle('is-zero', known && v === 0);
+        cell.classList.toggle('is-on', i === d.activeRow);
+      });
+      b.root.classList.toggle('is-done', d.done && !m.blocked);
+      b.root.classList.toggle('is-blocked', !!m.blocked && d.step >= 1);
+      // revealed result entries can be wider than the pending marks they replace: size the equation again
+      this.fit();
     }
 
-    drawMatrix(matrix, x, y, options = {}) {
-        const rows = matrix.length;
-        const cols = matrix[0].length;
-        const width = cols * this.cellSize;
-        const height = rows * this.cellSize;
-
-        // Draw brackets
-        this.drawBrackets(x, y, width + this.bracketWidth * 2, height);
-
-        // Draw cells
-        const contentX = x + this.bracketWidth;
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                const cellX = contentX + c * this.cellSize + this.cellSize / 2;
-                const cellY = y + r * this.cellSize + this.cellSize / 2;
-                const value = matrix[r][c];
-
-                const isHighlighted = options.highlightRow === r;
-                this.drawCell(cellX, cellY, value, isHighlighted);
-            }
+    /** Choose the largest cell size at which the whole equation fits its box. */
+    fit() {
+      if (!this.built) return;
+      const eq = this.built.root, box = this.box;
+      const cs = getComputedStyle(box);
+      const free = cs.overflowY === 'visible' || box.dataset.fit === 'width';   // the box grows with its content: only the width limits
+      const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (this.reserve ? this.reserve() : 0);
+      const H = free ? Infinity : box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const MIN = 12, MAX = 46;
+      eq.classList.remove('no-long-labels');
+      const attempt = function () {
+        let cell = MAX;
+        for (let k = 0; k < 8; k++) {
+          eq.style.setProperty('--cell', cell + 'px');
+          const w = Math.max(eq.offsetWidth, eq.scrollWidth), h = Math.max(eq.offsetHeight, eq.scrollHeight);
+          if ((w <= W && h <= H) || cell <= MIN) break;
+          let next = Math.floor(cell * Math.min(W / w, H / h));
+          if (next >= cell) next = cell - 1;
+          cell = Math.max(MIN, next);
         }
+        return Math.max(eq.offsetWidth, eq.scrollWidth) <= W && Math.max(eq.offsetHeight, eq.scrollHeight) <= H;
+      };
+      let fits = attempt();
+      if (!fits && eq.querySelector('.mx-label.is-long')) { eq.classList.add('no-long-labels'); fits = attempt(); }
+      box.classList.toggle('is-scrolling', !fits);
+      if (this.onFit) this.onFit(fits);
+    }
 
-        // Draw label
-        if (options.label) {
-            this.ctx.fillStyle = this.colors.textMuted;
-            this.ctx.font = this.fonts.label;
-            this.ctx.textAlign = 'center';
-            this.ctx.fillText(options.label, x + (width + this.bracketWidth * 2) / 2, y - 15);
+    setStep(s) { this.step = Math.max(0, Math.min(s, this.getTotalSteps())); this.paint(); return this.step; }
+    nextStep() { return this.setStep(this.step + 1); }
+    prevStep() { return this.setStep(this.step - 1); }
+    reset() { return this.setStep(0); }
+    getStep() { return this.step; }
+    getTotalSteps() { return this.model ? E.stepsOf(this.model) : 0; }
+  }
+
+  // ---------------------------------------------------------------- the equation in letters (idea panel)
+
+  function renderSymbolic(host, s) {
+    host.innerHTML = '';
+    if (!s) return;
+    if (s.pre) host.appendChild(el('p', 'mx-side-note', s.pre));
+    const b = buildEquation({ matrix: s.matrix, vector: s.vector, constant: s.constant || null, result: s.result, colSplit: s.colSplit, vecSplit: s.vecSplit, captions: false });
+    b.root.classList.add('is-mini');
+    host.appendChild(b.root);
+    if (s.post) host.appendChild(el('p', 'mx-side-note', s.post));
+    if (s.note) host.appendChild(el('p', 'mx-side-note is-faint', s.note));
+  }
+
+  // ---------------------------------------------------------------- a point on a plane
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  let clipCount = 0;
+
+  /** Where the point was (open dot, drag it) and where the matrix sent it (gold dot). y points up. */
+  class PlanePicture {
+    constructor(host, onMove) {
+      this.host = host;
+      this.onMove = onMove;
+      this.pic = null;
+      this.R = 5;
+      this.dragging = false;
+      this.S = 240; this.C = 120; this.L = 100;   // size, centre, half-length of an axis in drawing units
+      host.innerHTML = '';
+      this.svg = svg('svg', { viewBox: '0 0 240 240', class: 'pl-svg', role: 'img' });
+      this.legend = el('div', 'pl-legend');
+      host.appendChild(this.svg);
+      host.appendChild(this.legend);
+      const self = this;
+      const at = function (e) {
+        const r = self.svg.getBoundingClientRect();
+        const ux = (e.clientX - r.left) / r.width * self.S, uy = (e.clientY - r.top) / r.height * self.S;
+        const snap = self.tick() / 10;
+        const fix = function (v) { return +(Math.round(v / snap) * snap).toFixed(6) + 0; };
+        return { x: fix((ux - self.C) / self.L * self.R), y: fix((self.C - uy) / self.L * self.R) };
+      };
+      this.svg.addEventListener('pointerdown', function (e) {
+        if (!self.pic) return;
+        self.dragging = true;
+        self.svg.setPointerCapture(e.pointerId);
+        self.onMove(at(e), self.pic);
+        e.preventDefault();
+      });
+      this.svg.addEventListener('pointermove', function (e) { if (self.dragging) self.onMove(at(e), self.pic); });
+      const stop = function () { if (!self.dragging) return; self.dragging = false; self.set(self.pic); };
+      this.svg.addEventListener('pointerup', stop);
+      this.svg.addEventListener('pointercancel', stop);
+    }
+
+    /** A round number a little beyond the farthest thing to draw. Frozen while a drag is in progress. */
+    range(pic) {
+      let far = 1;
+      [pic.from, pic.to].forEach(function (p) { far = Math.max(far, Math.abs(p[0]), Math.abs(p[1])); });
+      if (pic.mode === 'line') far = Math.max(far, Math.abs(pic.intercept));
+      if (!Number.isFinite(far)) return 10;
+      const v = far * 1.2, k = Math.pow(10, Math.floor(Math.log10(v))), base = v / k;
+      const nice = [1, 1.5, 2, 3, 4, 5, 6, 8, 10];
+      for (let i = 0; i < nice.length; i++) if (nice[i] >= base - 1e-9) return nice[i] * k;
+      return 10 * k;
+    }
+
+    /** Spacing of the grid lines: 1, 2 or 5 times a power of ten, about five to a side. */
+    tick() {
+      const raw = this.R / 5, k = Math.pow(10, Math.floor(Math.log10(raw))), b = raw / k;
+      return (b <= 1 ? 1 : b <= 2 ? 2 : b <= 5 ? 5 : 10) * k;
+    }
+
+    px(x) { return this.C + x / this.R * this.L; }
+    py(y) { return this.C - y / this.R * this.L; }
+
+    set(pic) {
+      this.pic = pic;
+      this.host.hidden = !pic;
+      if (!pic) return;
+      if (!this.dragging) this.R = this.range(pic);
+      this.draw();
+    }
+
+    draw() {
+      const s = this.svg, pic = this.pic, self = this;
+      while (s.firstChild) s.removeChild(s.firstChild);
+      const lo = this.C - this.L - 14, size = 2 * (this.L + 14);
+      const id = 'pl-clip-' + (++clipCount);
+      const clip = svg('clipPath', { id: id });
+      clip.appendChild(svg('rect', { x: lo, y: lo, width: size, height: size }));
+      const defs = svg('defs', {}); defs.appendChild(clip); s.appendChild(defs);
+      s.appendChild(svg('rect', { x: lo, y: lo, width: size, height: size, rx: 4, class: 'pl-bg' }));
+      const g = svg('g', { 'clip-path': 'url(#' + id + ')' });
+      s.appendChild(g);
+      const line = function (x1, y1, x2, y2, cls) { const n = svg('line', { x1: self.px(x1), y1: self.py(y1), x2: self.px(x2), y2: self.py(y2), class: cls }); g.appendChild(n); return n; };
+      const R = this.R, t = this.tick(), edge = R * 1.14;
+      for (let k = Math.ceil(-edge / t); k * t <= edge; k++) {
+        if (k === 0) continue;
+        line(k * t, -edge, k * t, edge, 'pl-grid');
+        line(-edge, k * t, edge, k * t, 'pl-grid');
+      }
+      line(-edge, 0, edge, 0, 'pl-axis');
+      line(0, -edge, 0, edge, 'pl-axis');
+      const text = function (x, y, str, anchor) { const n = svg('text', { x: x, y: y, class: 'pl-text', 'text-anchor': anchor || 'middle' }); n.textContent = str; s.appendChild(n); };
+      const last = Math.floor(R / t) * t;
+      text(this.px(last), this.py(0) + 13, E.fmt(last));
+      text(this.px(-last), this.py(0) + 13, E.fmt(-last));
+      text(this.px(0) - 5, this.py(last) + 4, E.fmt(last), 'end');
+      text(this.px(0) - 5, this.py(-last) + 4, E.fmt(-last), 'end');
+      text(this.C + this.L + 8, this.py(0) - 5, 'x', 'end');
+      text(this.px(0) + 6, this.C - this.L - 4, 'y', 'start');
+
+      const a = pic.from, b = pic.to;
+      if (pic.mode === 'line') {
+        line(-edge, pic.slope * -edge + pic.intercept, edge, pic.slope * edge + pic.intercept, 'pl-curve');
+        line(a[0], a[1], b[0], b[1], 'pl-drop');
+        line(0, b[1], b[0], b[1], 'pl-drop');
+      } else if (pic.mode === 'turn') {
+        line(0, 0, a[0], a[1], 'pl-spoke');
+        line(0, 0, b[0], b[1], 'pl-spoke is-after');
+        const r = Math.hypot(a[0], a[1]);
+        if (r > 0 && pic.angle !== 0) {
+          const a0 = Math.atan2(a[1], a[0]), sweep = pic.angle * Math.PI / 180;
+          const n = Math.min(720, Math.max(8, Math.ceil(Math.abs(pic.angle) / 3)));
+          let dpath = '';
+          for (let i = 0; i <= n; i++) {
+            const ang = a0 + sweep * i / n;
+            dpath += (i ? ' L' : 'M') + this.px(r * Math.cos(ang)).toFixed(2) + ' ' + this.py(r * Math.sin(ang)).toFixed(2);
+          }
+          g.appendChild(svg('path', { d: dpath, class: 'pl-arc' }));
         }
-    }
-
-    drawVector(vector, x, y, options = {}) {
-        const rows = vector.length;
-        const width = this.cellSize;
-        const height = rows * this.cellSize;
-
-        // Draw brackets
-        this.drawBrackets(x, y, width + this.bracketWidth * 2, height);
-
-        // Draw cells
-        const contentX = x + this.bracketWidth + this.cellSize / 2;
-        for (let r = 0; r < rows; r++) {
-            const cellY = y + r * this.cellSize + this.cellSize / 2;
-            const value = vector[r][0];
-
-            const showThisCell = options.showUpTo === undefined || r < options.showUpTo;
-            const isHighlighted = options.highlightAll || options.highlightRow === r;
-
-            if (showThisCell) {
-                this.drawCell(contentX, cellY, value, isHighlighted, options.isResult);
-            } else {
-                this.drawCell(contentX, cellY, '?', false, false, true);
-            }
+      } else {
+        line(a[0], a[1], b[0], b[1], 'pl-move');
+      }
+      // an arrowhead where the point arrives (not for the line graph, where the dot sits on the line)
+      if (pic.mode !== 'line') {
+        let dx, dy;
+        if (pic.mode === 'turn') { const sgn = pic.angle >= 0 ? 1 : -1; dx = -b[1] * sgn; dy = b[0] * sgn; } else { dx = b[0] - a[0]; dy = b[1] - a[1]; }
+        const len = Math.hypot(dx, dy);
+        if (len > 0 && (a[0] !== b[0] || a[1] !== b[1])) {
+          const ux = dx / len, uy = -dy / len;   // drawing units: y runs down
+          const tipx = this.px(b[0]) - ux * 7, tipy = this.py(b[1]) - uy * 7;
+          const bx = tipx - ux * 9, by = tipy - uy * 9;
+          g.appendChild(svg('path', { d: 'M' + tipx + ' ' + tipy + ' L' + (bx - uy * 4.5) + ' ' + (by + ux * 4.5) + ' L' + (bx + uy * 4.5) + ' ' + (by - ux * 4.5) + ' Z', class: 'pl-head' }));
         }
+      }
+      g.appendChild(svg('circle', { cx: this.px(a[0]), cy: this.py(a[1]), r: 6.5, class: 'pl-from' }));
+      g.appendChild(svg('circle', { cx: this.px(b[0]), cy: this.py(b[1]), r: 5.5, class: 'pl-to' }));
 
-        // Draw label
-        if (options.label) {
-            this.ctx.fillStyle = this.colors.textMuted;
-            this.ctx.font = this.fonts.label;
-            this.ctx.textAlign = 'center';
-            this.ctx.fillText(options.label, x + (width + this.bracketWidth * 2) / 2, y - 15);
-        }
+      const one = pic.axis === 'x';
+      const name = function (p) { return one && pic.mode !== 'line' ? E.fmt(p[0]) : '(' + E.fmt(p[0]) + ', ' + E.fmt(p[1]) + ')'; };
+      const before = pic.mode === 'line' ? 'x = ' + E.fmt(a[0]) : name(a);
+      s.setAttribute('aria-label', 'The input ' + before + ' and where the matrix sends it, ' + name(b) + '.');
+      this.legend.innerHTML = '<span><i class="pl-key is-from"></i>in: <b>' + before + '</b></span><span><i class="pl-key is-to"></i>out: <b>' + name(b) + '</b></span>';
     }
-
-    drawBrackets(x, y, width, height) {
-        this.ctx.strokeStyle = this.colors.bracket;
-        this.ctx.lineWidth = 2;
-        this.ctx.lineCap = 'round';
-
-        const bw = this.bracketWidth;
-        const padding = 4;
-
-        // Left bracket
-        this.ctx.beginPath();
-        this.ctx.moveTo(x + bw, y - padding);
-        this.ctx.lineTo(x + 2, y - padding);
-        this.ctx.lineTo(x + 2, y + height + padding);
-        this.ctx.lineTo(x + bw, y + height + padding);
-        this.ctx.stroke();
-
-        // Right bracket
-        this.ctx.beginPath();
-        this.ctx.moveTo(x + width - bw, y - padding);
-        this.ctx.lineTo(x + width - 2, y - padding);
-        this.ctx.lineTo(x + width - 2, y + height + padding);
-        this.ctx.lineTo(x + width - bw, y + height + padding);
-        this.ctx.stroke();
-    }
-
-    drawCell(x, y, value, isHighlighted = false, isResult = false, isPlaceholder = false) {
-        const radius = this.cellSize / 2 - 4;
-
-        // Draw highlight glow
-        if (isHighlighted && !isPlaceholder) {
-            this.ctx.shadowColor = this.colors.active;
-            this.ctx.shadowBlur = 15;
-            this.ctx.fillStyle = 'rgba(0, 255, 255, 0.2)';
-            this.ctx.beginPath();
-            this.ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
-            this.ctx.fill();
-            this.ctx.shadowBlur = 0;
-        }
-
-        // Draw result glow
-        if (isResult && !isPlaceholder) {
-            this.ctx.shadowColor = this.colors.positive;
-            this.ctx.shadowBlur = 10;
-        }
-
-        // Determine color based on value
-        let color = this.colors.text;
-        if (isPlaceholder) {
-            color = this.colors.textMuted;
-        } else if (typeof value === 'number') {
-            if (value > 0) color = this.colors.positive;
-            else if (value < 0) color = this.colors.negative;
-            else color = this.colors.textMuted;
-        }
-
-        // Draw value
-        this.ctx.fillStyle = color;
-        this.ctx.font = this.fonts.matrix;
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'middle';
-
-        let displayValue = value;
-        if (typeof value === 'number') {
-            displayValue = OperatorEngine.formatNumber(value, 2);
-        }
-
-        this.ctx.fillText(displayValue, x, y);
-        this.ctx.shadowBlur = 0;
-    }
-
-    drawComputation(row, vector, result, y) {
-        const parts = [];
-        for (let i = 0; i < row.length; i++) {
-            const coef = row[i];
-            const val = vector[i][0];
-            const product = coef * val;
-
-            if (i > 0) parts.push(' + ');
-            parts.push(`(${OperatorEngine.formatNumber(coef)} × ${OperatorEngine.formatNumber(val)})`);
-        }
-        parts.push(` = ${OperatorEngine.formatNumber(result[0])}`);
-
-        const text = parts.join('');
-
-        this.ctx.fillStyle = this.colors.highlight;
-        this.ctx.font = this.fonts.label;
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText(text, this.width / 2, y);
-    }
-
-    // ========================================
-    // Binary/Bitwise Rendering
-    // ========================================
-
-    renderPointwiseOperation() {
-        const { aBits, bBits, resultBits, operation, bitWidth } = this.currentData;
-
-        const bitSize = Math.min(32, (this.width - 200) / bitWidth);
-        const gapY = 50;
-        const startY = this.height / 2 - gapY * 1.5;
-
-        // Draw header
-        this.ctx.fillStyle = this.colors.textMuted;
-        this.ctx.font = this.fonts.label;
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText(`Pointwise ${operation} (GF(2) Multiplication - NOT Linear)`, this.width / 2, startY - 40);
-
-        // Draw bit rows
-        const startX = (this.width - bitWidth * bitSize) / 2;
-
-        this.drawBitRow(aBits, startX, startY, bitSize, 'a', this.colors.active);
-        this.drawOperatorRow(operation, startX, startY + gapY, bitSize, bitWidth);
-        this.drawBitRow(bBits, startX, startY + gapY * 1.3, bitSize, 'b', this.colors.highlight);
-
-        // Equals line
-        this.ctx.strokeStyle = this.colors.bracket;
-        this.ctx.lineWidth = 2;
-        this.ctx.beginPath();
-        this.ctx.moveTo(startX, startY + gapY * 2.2);
-        this.ctx.lineTo(startX + bitWidth * bitSize, startY + gapY * 2.2);
-        this.ctx.stroke();
-
-        this.drawBitRow(resultBits, startX, startY + gapY * 2.6, bitSize, 'result', this.colors.positive);
-    }
-
-    renderComposedOperation() {
-        const { aBits, bBits, xorBits, andBits, resultBits, bitWidth, steps } = this.currentData;
-
-        const bitSize = Math.min(28, (this.width - 250) / bitWidth);
-        const gapY = 36;
-        const startY = 60;
-
-        // Draw header
-        this.ctx.fillStyle = this.colors.textMuted;
-        this.ctx.font = this.fonts.label;
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText('OR = (a XOR b) XOR (a AND b) — Composed Operations', this.width / 2, 30);
-
-        const startX = (this.width - bitWidth * bitSize) / 2;
-        let currentY = startY;
-
-        // Input rows
-        this.drawBitRow(aBits, startX, currentY, bitSize, 'a', this.colors.active);
-        currentY += gapY;
-        this.drawBitRow(bBits, startX, currentY, bitSize, 'b', this.colors.highlight);
-        currentY += gapY * 1.2;
-
-        // Step 1: XOR
-        this.ctx.fillStyle = this.colors.positive;
-        this.ctx.font = this.fonts.label;
-        this.ctx.textAlign = 'left';
-        this.ctx.fillText('① a XOR b (linear)', startX - 80, currentY + bitSize / 2);
-        this.drawBitRow(xorBits, startX, currentY, bitSize, '', this.colors.positive);
-        currentY += gapY;
-
-        // Step 2: AND
-        this.ctx.fillStyle = this.colors.warning;
-        this.ctx.fillText('② a AND b (nonlinear)', startX - 80, currentY + bitSize / 2);
-        this.drawBitRow(andBits, startX, currentY, bitSize, '', this.colors.warning);
-        currentY += gapY * 1.2;
-
-        // Step 3: XOR again
-        this.ctx.strokeStyle = this.colors.bracket;
-        this.ctx.lineWidth = 2;
-        this.ctx.beginPath();
-        this.ctx.moveTo(startX, currentY - 10);
-        this.ctx.lineTo(startX + bitWidth * bitSize, currentY - 10);
-        this.ctx.stroke();
-
-        this.ctx.fillStyle = this.colors.accent;
-        this.ctx.fillText('③ ① XOR ② = result', startX - 80, currentY + bitSize / 2 + 10);
-        this.drawBitRow(resultBits, startX, currentY + 10, bitSize, 'a|b', this.colors.accent);
-    }
-
-    drawBitRow(bits, x, y, size, label, color) {
-        const reversed = [...bits].reverse();
-
-        for (let i = 0; i < reversed.length; i++) {
-            const bitX = x + i * size + size / 2;
-            const bitY = y + size / 2;
-            const value = reversed[i];
-
-            // Draw cell background
-            this.ctx.fillStyle = value === 1 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(64, 64, 80, 0.3)';
-            this.ctx.beginPath();
-            this.ctx.roundRect(x + i * size + 2, y + 2, size - 4, size - 4, 4);
-            this.ctx.fill();
-
-            // Draw value
-            this.ctx.fillStyle = value === 1 ? color : this.colors.textMuted;
-            this.ctx.font = this.fonts.bits;
-            this.ctx.textAlign = 'center';
-            this.ctx.textBaseline = 'middle';
-            this.ctx.fillText(value.toString(), bitX, bitY);
-        }
-
-        // Draw label
-        if (label) {
-            this.ctx.fillStyle = color;
-            this.ctx.font = this.fonts.label;
-            this.ctx.textAlign = 'right';
-            this.ctx.fillText(label, x - 10, y + size / 2);
-        }
-
-        // Draw bit position labels (for first row only)
-        if (label === 'a') {
-            this.ctx.fillStyle = this.colors.textMuted;
-            this.ctx.font = '10px "Fira Code", monospace';
-            this.ctx.textAlign = 'center';
-            for (let i = 0; i < reversed.length; i++) {
-                const bitX = x + i * size + size / 2;
-                this.ctx.fillText((reversed.length - 1 - i).toString(), bitX, y - 8);
-            }
-        }
-    }
-
-    drawOperatorRow(op, x, y, size, count) {
-        this.ctx.fillStyle = this.colors.operator;
-        this.ctx.font = this.fonts.bits;
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'middle';
-
-        for (let i = 0; i < count; i++) {
-            const opX = x + i * size + size / 2;
-            this.ctx.fillText(op, opX, y);
-        }
-    }
-
-    // ========================================
-    // Affine Transformation Rendering
-    // ========================================
-
-    renderAffineOperation() {
-        const { matrix, vector, result, constant, bitWidth } = this.currentData;
-
-        // Simplified rendering showing the affine form
-        const bitSize = Math.min(32, (this.width - 300) / bitWidth);
-        const gapY = 45;
-        const startY = this.height / 2 - gapY * 2;
-
-        this.ctx.fillStyle = this.colors.textMuted;
-        this.ctx.font = this.fonts.label;
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText('NOT is Affine: ~a = I×a + 1 (mod 2)', this.width / 2, startY - 40);
-
-        const startX = (this.width - bitWidth * bitSize) / 2;
-
-        // Draw input
-        const inputBits = vector.map(v => v[0]);
-        this.drawBitRow(inputBits, startX, startY, bitSize, 'a', this.colors.active);
-
-        // Draw XOR 1
-        this.ctx.fillStyle = this.colors.operator;
-        this.ctx.font = this.fonts.label;
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText('XOR 1 (each bit)', this.width / 2, startY + gapY);
-
-        // Draw constant
-        this.drawBitRow(constant, startX, startY + gapY + 15, bitSize, '+1', this.colors.highlight);
-
-        // Draw result
-        const resultBits = result.map(r => r[0]);
-
-        this.ctx.strokeStyle = this.colors.bracket;
-        this.ctx.lineWidth = 2;
-        this.ctx.beginPath();
-        this.ctx.moveTo(startX, startY + gapY * 2.5);
-        this.ctx.lineTo(startX + bitWidth * bitSize, startY + gapY * 2.5);
-        this.ctx.stroke();
-
-        this.drawBitRow(resultBits, startX, startY + gapY * 2.8, bitSize, '~a', this.colors.positive);
-    }
-
-    // ========================================
-    // Multi-step Operation Rendering (Log transforms)
-    // ========================================
-
-    renderMultiStepOperation() {
-        const { steps, actualResult } = this.currentData;
-
-        const stepHeight = 80;
-        const startY = (this.height - steps.length * stepHeight) / 2;
-
-        steps.forEach((step, index) => {
-            const y = startY + index * stepHeight;
-            const isActive = this.animationStep > index;
-            const isCurrent = this.animationStep === index + 1;
-
-            // Draw step number
-            this.ctx.fillStyle = isCurrent ? this.colors.accent : (isActive ? this.colors.positive : this.colors.textMuted);
-            this.ctx.font = 'bold 14px "Inter", sans-serif';
-            this.ctx.textAlign = 'left';
-            this.ctx.fillText(`Step ${index + 1}:`, 40, y + 20);
-
-            // Draw step name
-            this.ctx.font = this.fonts.label;
-            this.ctx.fillText(step.name, 100, y + 20);
-
-            // Draw value if active
-            if (isActive) {
-                this.ctx.fillStyle = this.colors.positive;
-                this.ctx.font = 'bold 16px "Fira Code", monospace';
-                this.ctx.textAlign = 'left';
-                this.ctx.fillText(`= ${OperatorEngine.formatNumber(step.value, 6)}`, 100, y + 45);
-            }
-
-            // Draw mini matrix if available
-            if (step.matrix && isCurrent) {
-                this.drawMiniMatrix(step, this.width - 200, y);
-            }
-        });
-
-        // Draw final result
-        if (this.animationStep > steps.length) {
-            const y = startY + steps.length * stepHeight + 20;
-            this.ctx.fillStyle = this.colors.highlight;
-            this.ctx.font = 'bold 20px "Fira Code", monospace';
-            this.ctx.textAlign = 'center';
-            this.ctx.fillText(`Final Result: ${OperatorEngine.formatNumber(actualResult, 6)}`, this.width / 2, y);
-        }
-    }
-
-    drawMiniMatrix(step, x, y) {
-        const { matrix, vector, result } = step;
-        const size = 24;
-
-        // Draw matrix
-        this.ctx.font = '12px "Fira Code", monospace';
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'middle';
-
-        this.ctx.fillStyle = this.colors.text;
-        this.ctx.fillText(`[${matrix[0].join(' ')}]`, x, y + 20);
-
-        this.ctx.fillStyle = this.colors.operator;
-        this.ctx.fillText('×', x + 50, y + 20);
-
-        this.ctx.fillStyle = this.colors.active;
-        const vecStr = vector.map(v => OperatorEngine.formatNumber(v[0], 2)).join(', ');
-        this.ctx.fillText(`[${vecStr}]`, x + 100, y + 20);
-    }
-
-    // ========================================
-    // Animation Control
-    // ========================================
-
-    setData(data) {
-        this.currentData = data;
-        this.animationStep = 0;
-
-        // Calculate total steps
-        if (data) {
-            if (data.steps) {
-                this.totalSteps = data.steps.length + 1;
-            } else if (data.matrix) {
-                this.totalSteps = data.matrix.length + 1;
-            } else if (data.isPointwise || data.isComposed) {
-                this.totalSteps = 1;
-            } else {
-                this.totalSteps = 1;
-            }
-        } else {
-            this.totalSteps = 0;
-        }
-
-        this.render();
-        return this.totalSteps;
-    }
-
-    setStep(step) {
-        this.animationStep = Math.max(0, Math.min(step, this.totalSteps));
-        this.render();
-    }
-
-    nextStep() {
-        if (this.animationStep < this.totalSteps) {
-            this.animationStep++;
-            this.render();
-        }
-        return this.animationStep;
-    }
-
-    prevStep() {
-        if (this.animationStep > 0) {
-            this.animationStep--;
-            this.render();
-        }
-        return this.animationStep;
-    }
-
-    reset() {
-        this.animationStep = 0;
-        this.render();
-    }
-
-    complete() {
-        this.animationStep = this.totalSteps;
-        this.render();
-    }
-
-    getStep() {
-        return this.animationStep;
-    }
-
-    getTotalSteps() {
-        return this.totalSteps;
-    }
-}
-
-// Export
-window.MatrixVisualizer = MatrixVisualizer;
+  }
+
+  root.MatrixVisualizer = MatrixVisualizer;
+  root.PlanePicture = PlanePicture;
+  root.renderSymbolic = renderSymbolic;
+})(window);

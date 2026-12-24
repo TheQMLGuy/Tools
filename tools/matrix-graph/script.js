@@ -168,7 +168,7 @@ const chartHost = document.createElement('div'); chartHost.className = 'lab-char
 const walkChart = new Chart(chartHost, { series: [{ name: 'distance to the settled distribution', get color() { return theme.c('--gilt-ink'); } }], log: true, xLabel: 'step' });
 
 const readCard = ui.card(side, 'Read the matrix as');
-const viewSeg = ui.seg(readCard, { options: [['A', 'A'], ['A2', 'A²'], ['Ak', 'Aᵏ'], ['reach', 'who reaches whom'], ['P', 'random walk']], value: S.view, onChange: v => setView(v) });
+const viewSeg = ui.seg(readCard, { exact: true, options: [['A', 'A'], ['A2', 'A²'], ['Ak', 'Aᵏ'], ['reach', 'who reaches whom'], ['P', 'random walk']], value: S.view, onChange: v => setView(v) });
 const kSlider = ui.slider(readCard, { label: 'k, steps in a walk', min: 1, max: 7, step: 1, value: S.k, format: v => String(Math.round(v)), onInput: v => { S.k = Math.round(v); S.say = { kind: 'view' }; show(); } });
 const colSeg = ui.seg(readCard, { label: 'colour the nodes by', options: [['none', 'nothing'], ['weak', 'connected parts'], ['strong', 'strongly connected']], value: S.colourBy, onChange: v => { S.colourBy = v; S.say = { kind: 'parts' }; show(); } });
 

@@ -1,442 +1,436 @@
-/**
- * App Controller - Main Application Logic
- * Handles navigation, operator selection, parameter inputs, and animation control
- */
+/* Operators as matrices: the page.
+   Picks an operator, reads the inputs, asks the engine for the matrix product and walks through it.
+   The address remembers the choice: index.html#bitwise/xor opens on XOR. */
+(function () {
+  'use strict';
 
-class App {
+  const E = window.OperatorEngine;
+  const $ = function (id) { return document.getElementById(id); };
+  const el = function (tag, cls, html) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html !== undefined) n.innerHTML = html;
+    return n;
+  };
+
+  const KIND = {
+    linear: { text: 'linear', not: false },
+    affine: { text: 'affine: linear plus a constant', not: false },
+    nonlinear: { text: 'not linear', not: true },
+  };
+  const FIELD = { R: 'real numbers', GF2: 'bits, added mod 2' };
+
+  class App {
     constructor() {
-        // State
-        this.currentCategory = null;
-        this.currentOperator = null;
-        this.bitWidth = 8;
-        this.animationSpeed = 1;
-        this.isPlaying = false;
-        this.animationInterval = null;
+      this.catId = null;
+      this.op = null;
+      this.width = 8;
+      this.speed = 1.5;
+      this.values = {};
+      this.model = null;
+      this.timer = null;
+      this.expanded = false;
 
-        // DOM elements
-        this.landing = document.getElementById('landing');
-        this.app = document.getElementById('app');
-        this.operatorList = document.getElementById('operatorList');
-        this.theoryContent = document.getElementById('theoryContent');
-        this.inputParams = document.getElementById('inputParams');
-        this.resultDisplay = document.getElementById('resultDisplay');
-        this.equationDisplay = document.getElementById('equationDisplay');
-        this.vizTitle = document.getElementById('vizTitle');
-        this.fieldBadge = document.getElementById('fieldBadge');
+      this.viz = new window.MatrixVisualizer($('equationDisplay'), $('stageBox'));
+      this.viz.onFit = function (fits) { $('scrollHint').hidden = fits; };
+      this.plane = new window.PlanePicture($('picture'), this.movePoint.bind(this));
+      this.narrow = window.matchMedia('(max-width: 1020px)');
 
-        // Controls
-        this.playBtn = document.getElementById('playBtn');
-        this.playIcon = document.getElementById('playIcon');
-        this.playText = document.getElementById('playText');
-        this.resetBtn = document.getElementById('resetBtn');
-        this.prevStepBtn = document.getElementById('prevStepBtn');
-        this.nextStepBtn = document.getElementById('nextStepBtn');
-        this.currentStepSpan = document.getElementById('currentStep');
-        this.totalStepsSpan = document.getElementById('totalSteps');
-        this.speedSlider = document.getElementById('speedSlider');
-        this.speedValue = document.getElementById('speedValue');
-        this.bitWidthSelect = document.getElementById('bitWidthSelect');
-        this.backBtn = document.getElementById('backBtn');
-        this.fullscreenBtn = document.getElementById('fullscreenBtn');
-
-        // Initialize visualizer
-        this.visualizer = new MatrixVisualizer('matrixCanvas');
-
-        // Bind events
-        this.initEvents();
+      this.buildTabs();
+      this.bind();
+      this.syncLayout();
+      const start = this.fromHash() || { cat: 'arithmetic', op: 'addition' };
+      this.selectCategory(start.cat, start.op);
     }
 
-    initEvents() {
-        // Category cards
-        document.querySelectorAll('.category-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const category = card.dataset.category;
-                this.selectCategory(category);
-            });
-        });
+    // ---------------------------------------------------------------- wiring
 
-        // Back button
-        this.backBtn.addEventListener('click', () => this.goToLanding());
+    bind() {
+      const self = this;
+      $('nextStepBtn').addEventListener('click', function () { self.stop(); self.go(1); });
+      $('backBtn').addEventListener('click', function () { self.stop(); self.go(-1); });
+      $('resetBtn').addEventListener('click', function () { self.reset(); });
+      $('playBtn').addEventListener('click', function () { self.toggleRun(); });
+      $('fullscreenBtn').addEventListener('click', function () { self.toggleExpand(); });
+      $('speedSlider').addEventListener('input', function (e) { self.setSpeed(parseFloat(e.target.value)); });
+      $('bitWidthSelect').addEventListener('change', function (e) {
+        self.width = parseInt(e.target.value, 10);
+        self.stop();
+        self.buildBitToggles();
+        self.update(false);
+      });
+      const onLayout = function () { self.syncLayout(); self.viz.fit(); };
+      if (this.narrow.addEventListener) this.narrow.addEventListener('change', onLayout); else this.narrow.addListener(onLayout);
+      window.addEventListener('hashchange', function () {
+        const h = self.fromHash();
+        if (h && (h.cat !== self.catId || h.op !== self.op.id)) self.selectCategory(h.cat, h.op);
+      });
 
-        // Playback controls
-        this.playBtn.addEventListener('click', () => this.togglePlay());
-        this.resetBtn.addEventListener('click', () => this.reset());
-        this.prevStepBtn.addEventListener('click', () => this.prevStep());
-        this.nextStepBtn.addEventListener('click', () => this.nextStep());
-
-        // Settings
-        this.speedSlider.addEventListener('input', (e) => {
-            this.animationSpeed = parseFloat(e.target.value);
-            this.speedValue.textContent = `${this.animationSpeed}×`;
-        });
-
-        this.bitWidthSelect.addEventListener('change', (e) => {
-            this.bitWidth = parseInt(e.target.value);
-            if (this.currentOperator) {
-                this.updateVisualization();
-            }
-        });
-
-        // Fullscreen
-        this.fullscreenBtn.addEventListener('click', () => this.toggleFullscreen());
-
-        // Keyboard shortcuts
-        document.addEventListener('keydown', (e) => {
-            if (this.app.style.display === 'none') return;
-
-            switch (e.key) {
-                case ' ':
-                    e.preventDefault();
-                    this.togglePlay();
-                    break;
-                case 'ArrowRight':
-                    this.nextStep();
-                    break;
-                case 'ArrowLeft':
-                    this.prevStep();
-                    break;
-                case 'r':
-                    this.reset();
-                    break;
-                case 'Escape':
-                    if (this.isFullscreen) this.toggleFullscreen();
-                    else this.goToLanding();
-                    break;
-            }
-        });
+      // Keys work anywhere except while typing in a field. A focused button keeps its own space and enter.
+      document.addEventListener('keydown', function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const t = e.target, tag = t && t.tagName;
+        const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable);
+        if (e.key === 'Escape') { if (self.expanded) { self.toggleExpand(); e.preventDefault(); } return; }
+        if (typing) return;
+        const onButton = tag === 'BUTTON' || tag === 'A';
+        if (e.key === ' ' || e.key === 'Spacebar') { if (onButton) return; e.preventDefault(); self.toggleRun(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); self.stop(); self.go(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); self.stop(); self.go(-1); }
+        else if (e.key === 'r' || e.key === 'R') { self.reset(); }
+      });
     }
 
-    // ========================================
-    // Navigation
-    // ========================================
+    /** On a narrow screen the equation box grows with its content, so only its width limits the cell size. */
+    syncLayout() { $('stageBox').dataset.fit = this.narrow.matches ? 'width' : 'both'; }
 
-    selectCategory(categoryId) {
-        this.currentCategory = OperatorEngine.getCategory(categoryId);
-        if (!this.currentCategory) return;
+    fromHash() {
+      const m = /^#([a-z_0-9]+)\/([a-z_0-9]+)$/.exec(window.location.hash || '');
+      return m && E.getOperator(m[1], m[2]) ? { cat: m[1], op: m[2] } : null;
+    }
 
-        // Switch to app view
-        this.landing.style.display = 'none';
-        this.app.style.display = 'grid';
+    // ---------------------------------------------------------------- choosing
 
-        // Populate operator list
-        this.populateOperatorList();
+    buildTabs() {
+      const host = $('categoryTabs'), self = this;
+      host.innerHTML = '';
+      Object.values(E.OPERATORS).forEach(function (cat) {
+        const b = el('button', 'category-card om-tab', cat.name);
+        b.type = 'button';
+        b.dataset.category = cat.id;
+        b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', function () { self.selectCategory(cat.id); });
+        host.appendChild(b);
+      });
+    }
 
-        // Update field badge
-        this.fieldBadge.textContent = this.currentCategory.field;
-        this.fieldBadge.style.display = 'inline-block';
+    selectCategory(catId, opId) {
+      const cat = E.getCategory(catId);
+      if (!cat) return;
+      this.catId = catId;
+      $('categoryTabs').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.category === catId)); });
+      $('categoryBlurb').textContent = cat.blurb;
+      const host = $('operatorList'), self = this;
+      host.innerHTML = '';
+      Object.values(cat.operators).forEach(function (op) {
+        const b = el('button', 'operator-item',
+          '<span class="operator-symbol" aria-hidden="true"></span><span class="operator-info"><span class="operator-name"></span><span class="operator-formula"></span></span>');
+        b.type = 'button';
+        b.dataset.id = op.id;
+        b.querySelector('.operator-symbol').textContent = op.symbol;
+        b.querySelector('.operator-name').textContent = op.name;
+        b.querySelector('.operator-formula').textContent = op.formula;
+        b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', function () { self.selectOperator(op.id); });
+        host.appendChild(b);
+      });
+      this.selectOperator(opId && cat.operators[opId] ? opId : Object.keys(cat.operators)[0]);
+    }
 
-        // Select first operator
-        const operators = Object.values(this.currentCategory.operators);
-        if (operators.length > 0) {
-            this.selectOperator(operators[0].id);
+    selectOperator(opId) {
+      const op = E.getOperator(this.catId, opId);
+      if (!op) return;
+      this.stop();
+      this.op = op;
+      $('operatorList').querySelectorAll('.operator-item').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === opId)); });
+
+      $('vizTitle').textContent = op.name;
+      $('vizFormula').textContent = op.formula;
+      const kind = KIND[op.kind];
+      $('kindBadges').innerHTML =
+        '<span class="om-badge is-kind' + (kind.not ? ' is-not' : '') + '">' + kind.text + '</span>' +
+        '<span class="om-badge">' + op.how + '</span>' +
+        '<span class="om-badge">' + FIELD[op.field] + '</span>';
+
+      const idea = $('theoryContent');
+      idea.innerHTML = '<h2 class="om-idea-title"></h2><p></p><div class="om-symbolic"></div>';
+      idea.querySelector('h2').textContent = op.idea.title;
+      idea.querySelector('p').innerHTML = op.idea.html;
+      window.renderSymbolic(idea.querySelector('.om-symbolic'), op.idea.symbolic);
+
+      $('widthField').hidden = !op.usesWidth;
+      this.buildInputs();
+      this.buildTries();
+      this.update(false);
+
+      const hash = '#' + this.catId + '/' + op.id;
+      if (window.location.hash !== hash) {
+        try { history.replaceState(null, '', hash); } catch (e) { /* a file: page cannot rewrite its address; the tool works without it */ }
+      }
+    }
+
+    // ---------------------------------------------------------------- inputs
+
+    buildInputs() {
+      const host = $('inputParams'), self = this, op = this.op;
+      host.innerHTML = '';
+      this.values = {};
+      op.inputs.forEach(function (inp) {
+        self.values[inp.name] = inp.value;
+        const wide = inp.type === 'word' || inp.type === 'bit' || op.inputs.length === 1 || op.inputs.length === 3 && inp === op.inputs[2];
+        const f = el('div', 'lab-field om-field' + (wide ? ' is-wide' : ''));
+        const label = el('label', 'lab-field-head');
+        label.htmlFor = 'input-' + inp.name;
+        label.textContent = inp.label;
+        const input = el('input', 'lab-input is-mono');
+        input.type = 'number';
+        input.id = 'input-' + inp.name;
+        input.step = inp.type === 'real' ? 'any' : '1';
+        input.inputMode = inp.type === 'real' ? 'decimal' : 'numeric';
+        input.autocomplete = 'off';
+        input.value = String(inp.value);
+        input.addEventListener('input', function () { self.onInput(); });
+        f.appendChild(label);
+        f.appendChild(input);
+        if (inp.type === 'word' || inp.type === 'bit') {
+          const bits = el('div', 'om-bits');
+          bits.id = 'bits-' + inp.name;
+          bits.setAttribute('role', 'group');
+          bits.setAttribute('aria-label', 'The bits of ' + inp.name + ', highest first. Press one to flip it.');
+          f.appendChild(bits);
         }
-
-        // Trigger resize for canvas
-        setTimeout(() => this.visualizer.resize(), 100);
+        host.appendChild(f);
+      });
+      this.buildBitToggles();
     }
 
-    goToLanding() {
-        this.stop();
-        this.currentCategory = null;
-        this.currentOperator = null;
-        this.app.style.display = 'none';
-        this.landing.style.display = 'flex';
-    }
-
-    populateOperatorList() {
-        this.operatorList.innerHTML = '';
-
-        for (const op of Object.values(this.currentCategory.operators)) {
-            const item = document.createElement('div');
-            item.className = 'operator-item';
-            item.dataset.id = op.id;
-
-            item.innerHTML = `
-                <div class="operator-symbol">${op.symbol}</div>
-                <div class="operator-info">
-                    <div class="operator-name">${op.name}</div>
-                    <div class="operator-formula">${op.formula}</div>
-                </div>
-            `;
-
-            item.addEventListener('click', () => this.selectOperator(op.id));
-            this.operatorList.appendChild(item);
+    /** One small button per bit, highest bit first, in groups of four. Pressing one flips that bit of the number. */
+    buildBitToggles() {
+      const self = this, w = this.width;
+      this.op.inputs.forEach(function (inp) {
+        const input = $('input-' + inp.name);
+        if (inp.type === 'word') { input.min = '0'; input.max = String(Math.pow(2, w) - 1); }
+        if (inp.type === 'shift') { input.min = '0'; input.max = String(w); }
+        if (inp.type === 'bit') { input.min = '0'; input.max = '1'; }
+        const host = $('bits-' + inp.name);
+        if (!host) return;
+        host.innerHTML = '';
+        const n = inp.type === 'bit' ? 1 : w;
+        let group = null;
+        for (let i = n - 1; i >= 0; i--) {
+          if (!group || (i + 1) % 4 === 0) { group = el('span', 'om-bits-group'); host.appendChild(group); }
+          const b = el('button', 'om-bit', '0');
+          b.type = 'button';
+          b.dataset.bit = i;
+          b.title = n === 1 ? 'Flip the bit' : 'Bit ' + i + ', worth ' + Math.pow(2, i) + '. Press to flip it.';
+          b.setAttribute('aria-label', n === 1 ? 'the bit' : 'bit ' + i);
+          b.addEventListener('click', function () {
+            const now = self.coerced(inp);
+            const flipped = Math.floor(now / Math.pow(2, i)) % 2 ? now - Math.pow(2, i) : now + Math.pow(2, i);
+            self.setInput(inp.name, flipped);
+            self.onInput();
+          });
+          group.appendChild(b);
         }
+        if (n > 1) host.appendChild(el('span', 'om-bits-hint', 'bit ' + (n - 1) + ' on the left, bit 0 on the right: press a bit to flip it'));
+      });
     }
 
-    selectOperator(operatorId) {
-        this.stop();
-
-        const op = OperatorEngine.getOperator(this.currentCategory.id, operatorId);
-        if (!op) return;
-
-        this.currentOperator = op;
-
-        // Update active state
-        this.operatorList.querySelectorAll('.operator-item').forEach(item => {
-            item.classList.toggle('active', item.dataset.id === operatorId);
-        });
-
-        // Update title
-        this.vizTitle.textContent = `${op.name} — Matrix Form`;
-
-        // Update theory panel
-        this.updateTheoryPanel(op);
-
-        // Create input parameters
-        this.createInputParams(op);
-
-        // Update visualization
-        this.updateVisualization();
+    /** The whole number an input stands for after it has been fitted to the width. */
+    coerced(inp) {
+      const v = this.values[inp.name];
+      if (inp.type === 'word') return E.toWord(v, this.width, inp.name).value;
+      if (inp.type === 'bit') return E.toBit(v, inp.name).value;
+      return v;
     }
 
-    // ========================================
-    // Theory Panel
-    // ========================================
-
-    updateTheoryPanel(op) {
-        let linearBadge = op.isLinear
-            ? '<span class="linear-badge is-linear">✓ Linear</span>'
-            : op.isAffine
-                ? '<span class="linear-badge not-linear">⚠ Affine</span>'
-                : '<span class="linear-badge not-linear">✗ Nonlinear</span>';
-
-        // Add homogeneous badge if applicable
-        if (op.usesHomogeneous) {
-            linearBadge += '<span class="linear-badge is-linear" style="margin-left: 4px;">📐 Homogeneous</span>';
-        }
-
-        this.theoryContent.innerHTML = `
-            <h3>${op.theory.title} ${linearBadge}</h3>
-            <p>${op.theory.content}</p>
-            <div class="matrix-notation">${op.theory.matrixNotation}</div>
-        `;
+    setInput(name, value) {
+      const input = $('input-' + name);
+      if (input) input.value = String(value);
     }
 
-    // ========================================
-    // Input Parameters
-    // ========================================
-
-    createInputParams(op) {
-        this.inputParams.innerHTML = '';
-
-        for (const input of op.inputs) {
-            const group = document.createElement('div');
-            group.className = 'param-group';
-
-            const isBinary = input.isBinary && this.currentCategory.id === 'bitwise';
-
-            group.innerHTML = `
-                <label>${input.label}</label>
-                <div class="param-row">
-                    <input type="number" 
-                           class="input input-sm" 
-                           id="input-${input.name}"
-                           value="${input.default}"
-                           ${input.min !== undefined ? `min="${input.min}"` : ''}
-                           ${input.max !== undefined ? `max="${input.max}"` : ''}
-                           step="1">
-                    ${isBinary ? `<span class="binary-preview" id="binary-${input.name}"></span>` : ''}
-                </div>
-            `;
-
-            this.inputParams.appendChild(group);
-
-            // Add input listener
-            const inputEl = group.querySelector('input');
-            inputEl.addEventListener('input', () => {
-                if (isBinary) {
-                    this.updateBinaryPreview(input.name, parseInt(inputEl.value) || 0);
-                }
-                this.updateVisualization();
-            });
-
-            // Initial binary preview
-            if (isBinary) {
-                this.updateBinaryPreview(input.name, input.default);
-            }
-        }
-    }
-
-    updateBinaryPreview(name, value) {
-        const preview = document.getElementById(`binary-${name}`);
-        if (preview) {
-            const bits = OperatorEngine.numberToBits(value, this.bitWidth);
-            preview.textContent = OperatorEngine.formatBits(bits);
-            preview.style.fontFamily = 'var(--font-mono)';
-            preview.style.fontSize = '0.75rem';
-            preview.style.color = 'var(--text-muted)';
-        }
-    }
-
-    getInputValues() {
-        const values = {};
-        for (const input of this.currentOperator.inputs) {
-            const el = document.getElementById(`input-${input.name}`);
-            values[input.name] = parseFloat(el?.value) || input.default;
-        }
-        return values;
-    }
-
-    // ========================================
-    // Visualization
-    // ========================================
-
-    updateVisualization() {
-        if (!this.currentOperator) return;
-
-        const inputs = this.getInputValues();
-
-        // Get matrix form
-        const data = this.currentOperator.getMatrixForm(inputs, this.bitWidth);
-
-        // Compute result
-        const result = this.currentOperator.compute(inputs, this.bitWidth);
-
-        // Update result display
-        if (typeof result === 'number') {
-            const isBinary = this.currentCategory.id === 'bitwise' ||
-                (this.currentOperator.inputs[0]?.isBinary);
-
-            if (isBinary) {
-                const bits = OperatorEngine.numberToBits(result, this.bitWidth);
-                this.resultDisplay.innerHTML = `
-                    <div>${result}</div>
-                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
-                        ${OperatorEngine.formatBits(bits)}
-                    </div>
-                `;
-            } else {
-                this.resultDisplay.textContent = OperatorEngine.formatNumber(result, 6);
-            }
-        } else if (typeof result === 'object' && result !== null) {
-            // Handle 2D point results
-            if ('x' in result && 'y' in result) {
-                this.resultDisplay.innerHTML = `
-                    <div style="font-size: 1.1rem;">(${OperatorEngine.formatNumber(result.x, 4)}, ${OperatorEngine.formatNumber(result.y, 4)})</div>
-                `;
-            } else {
-                this.resultDisplay.textContent = JSON.stringify(result);
-            }
-        }
-
-        // Update equation display
-        this.updateEquationDisplay(data, inputs);
-
-        // Set visualizer data
-        const totalSteps = this.visualizer.setData(data);
-        this.totalStepsSpan.textContent = totalSteps;
-        this.updateStepDisplay();
-    }
-
-    updateEquationDisplay(data, inputs) {
-        if (data.isPointwise) {
-            this.equationDisplay.innerHTML = `
-                <span style="color: var(--warning);">⚠ No matrix form</span><br>
-                Pointwise: aᵢ × bᵢ
-            `;
-        } else if (data.isComposed) {
-            this.equationDisplay.innerHTML = `
-                <span style="color: var(--warning);">Composed:</span><br>
-                (a⊕b) ⊕ (a∧b)
-            `;
-        } else if (data.steps) {
-            this.equationDisplay.innerHTML = `
-                <span style="color: var(--accent-primary);">Log transform:</span><br>
-                [1 1]×[log values]
-            `;
-        } else if (data.matrix && data.vector) {
-            const matStr = data.matrix.map(row =>
-                row.map(v => OperatorEngine.formatNumber(v, 2)).join(' ')
-            ).join(']\n[');
-
-            const vecStr = data.vector.map(v =>
-                OperatorEngine.formatNumber(v[0], 2)
-            ).join('\n');
-
-            this.equationDisplay.innerHTML = `[${matStr}] × [${vecStr}]`;
-        }
-    }
-
-    // ========================================
-    // Animation Control
-    // ========================================
-
-    togglePlay() {
-        if (this.isPlaying) {
-            this.stop();
+    /** Read every field. A field that is empty or not a number keeps its last good value and says so. */
+    onInput() {
+      const self = this;
+      this.badFields = [];
+      this.op.inputs.forEach(function (inp) {
+        const input = $('input-' + inp.name);
+        const raw = input.value.trim();
+        const v = raw === '' ? NaN : Number(raw);
+        if (Number.isFinite(v)) {
+          self.values[inp.name] = v;
+          input.removeAttribute('aria-invalid');
         } else {
-            this.play();
+          input.setAttribute('aria-invalid', 'true');
+          self.badFields.push(inp.name + ' is not a number yet: still using ' + E.fmt(self.values[inp.name]) + '.');
         }
+      });
+      this.update(true);
     }
 
-    play() {
-        if (!this.currentOperator) return;
-
-        this.isPlaying = true;
-        this.playIcon.textContent = '⏸';
-        this.playText.textContent = 'Pause';
-
-        const interval = 1000 / this.animationSpeed;
-
-        this.animationInterval = setInterval(() => {
-            const step = this.visualizer.nextStep();
-            this.updateStepDisplay();
-
-            if (step >= this.visualizer.getTotalSteps()) {
-                this.stop();
-            }
-        }, interval);
+    buildTries() {
+      const host = $('tries'), self = this;
+      host.innerHTML = '';
+      (this.op.tries || []).forEach(function (t) {
+        const item = el('div', 'lab-try-item');
+        const h = el('h3'); h.textContent = t.title;
+        const p = el('p'); p.textContent = t.text;
+        const b = el('button', 'q-btn q-btn-plain q-btn-s', 'show me');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Show me: ' + t.title);
+        b.addEventListener('click', function () { self.applyTry(t); });
+        item.appendChild(h); item.appendChild(b); item.appendChild(p);
+        host.appendChild(item);
+      });
     }
 
-    stop() {
-        this.isPlaying = false;
-        this.playIcon.textContent = '▶';
-        this.playText.textContent = 'Animate';
+    /** Set an experiment up and run it. 'ones' means every bit set; 'width' means the number of bits. */
+    applyTry(t) {
+      const w = this.width;
+      this.stop();
+      for (const name in t.set) {
+        let v = t.set[name];
+        if (v === 'ones') v = Math.pow(2, w) - 1;
+        if (v === 'width') v = w;
+        this.setInput(name, v);
+      }
+      this.onInput();
+      this.viz.reset();
+      this.afterStep();
+      this.run();
+    }
 
-        if (this.animationInterval) {
-            clearInterval(this.animationInterval);
-            this.animationInterval = null;
-        }
+    movePoint(at, pic) {
+      this.stop();
+      this.setInput('x', at.x);
+      if (pic.axis !== 'x') this.setInput('y', at.y);
+      this.onInput();
+    }
+
+    // ---------------------------------------------------------------- compute and show
+
+    update(keepStep) {
+      const op = this.op, w = this.width;
+      const m = this.model = op.build(this.values, w);
+      this.viz.setData(m, keepStep);
+
+      // the bit buttons follow the numbers
+      const self = this;
+      op.inputs.forEach(function (inp) {
+        const host = $('bits-' + inp.name);
+        if (!host) return;
+        const now = self.coerced(inp);
+        host.querySelectorAll('.om-bit').forEach(function (b) {
+          const on = Math.floor(now / Math.pow(2, +b.dataset.bit)) % 2 === 1;
+          b.textContent = on ? '1' : '0';
+          b.setAttribute('aria-pressed', String(on));
+        });
+      });
+
+      const notes = (this.badFields || []).concat(m.notes);
+      $('inputNotes').innerHTML = '';
+      notes.forEach(function (n) { const p = el('p'); p.textContent = n; $('inputNotes').appendChild(p); });
+
+      const res = $('resultDisplay');
+      res.classList.toggle('is-plain', !!m.answer.plain);
+      res.innerHTML = '<div class="om-result-main"></div>' + (m.answer.sub ? '<div class="om-result-sub"></div>' : '');
+      res.querySelector('.om-result-main').textContent = m.answer.main;
+      if (m.answer.sub) res.querySelector('.om-result-sub').textContent = m.answer.sub;
+
+      this.plane.set(m.picture || null);
+      $('pictureHint').hidden = !m.picture;
+      this.renderLinearity();
+      this.afterStep();
+    }
+
+    renderLinearity() {
+      const op = this.op, t = E.linearityTest(op, this.values, this.width), host = $('linearity');
+      const bits = op.field === 'GF2';
+      let html = '<p>A map f is <b>linear</b> when f(u ' + (bits ? '⊕' : '+') + ' v) = f(u) ' + (bits ? '⊕' : '+') + ' f(v) for every u and v' +
+        (bits ? ', where ⊕ adds bits mod 2' : '') + '. Here ' + (t ? t.names : 'u is the input') + '.</p>';
+      if (!t) {
+        host.innerHTML = html + '<p class="om-verdict">The numbers on screen give no value to test.</p>';
+        return;
+      }
+      const s = t.show, p = ' ' + t.plus + ' ';
+      const arg = function (x) { const str = s(x); return str.charAt(0) === '(' ? str : '(' + str + ')'; };
+      html += '<pre class="lab-math">' +
+        'u = ' + s(t.u) + '   f(u) = ' + s(t.fu) + '\n' +
+        'v = ' + s(t.v) + '   f(v) = ' + s(t.fv) + '\n' +
+        'f(u' + p + 'v) = f' + arg(t.w) + ' = <em>' + s(t.fw) + '</em>\n' +
+        'f(u)' + p + 'f(v) = <em>' + s(t.sum) + '</em></pre>';
+      let verdict;
+      if (t.equal) {
+        if (op.kind === 'linear') verdict = '<b>Equal</b>, as it must be for every pair: a matrix times a sum is the sum of the two products.';
+        else if (op.kind === 'affine') verdict = '<b>Equal</b> for these numbers, because the constant being added is zero right now. With nothing added, the map is linear.';
+        else verdict = '<b>Equal</b> for this pair. One pair proves nothing: it has to hold for every pair.';
+      } else {
+        if (op.kind === 'affine') verdict = '<b>Not equal.</b> The two sides differ by the constant (' + t.constant + '): f(u) + f(v) adds it twice. Linear plus a constant is affine.';
+        else if (!t.yours && t.passedWithYours) verdict = '<b>Not equal.</b> The pairs made from the numbers on screen happen to pass, so here is one that does not. One failure is enough: no single matrix is this map.';
+        else if (!t.yours) verdict = '<b>Not equal.</b> The numbers on screen give no value to test, so here is another pair. One failure is enough: no single matrix is this map.';
+        else verdict = '<b>Not equal.</b> One failure is enough: no single matrix takes u and returns f(u).';
+      }
+      host.innerHTML = html + '<p class="om-verdict">' + verdict + '</p>';
+      host.dataset.equal = String(t.equal);
+    }
+
+    /** The story, the counters and the buttons, after the step changed. */
+    afterStep() {
+      const d = this.viz.current(), m = this.model;
+      let body = d.body;
+      if (d.step === 0 && m.notes.length) body += ' <b>Note:</b> ' + m.notes.join(' ');
+      const story = $('story');
+      story.innerHTML = '<div class="lab-story"><span class="lab-story-step"></span><div class="lab-story-title"></div><div class="lab-story-body"></div>' + (d.math ? '<pre class="lab-math"></pre>' : '') + '</div>';
+      story.querySelector('.lab-story-step').textContent = d.chip;
+      story.querySelector('.lab-story-title').innerHTML = d.title;
+      story.querySelector('.lab-story-body').innerHTML = body;
+      if (d.math) story.querySelector('.lab-math').innerHTML = d.math;
+      $('currentStep').textContent = d.step;
+      $('totalSteps').textContent = d.total;
+      $('backBtn').disabled = d.step === 0;
+      $('nextStepBtn').disabled = d.step >= d.total;
+    }
+
+    // ---------------------------------------------------------------- stepping
+
+    go(by) {
+      this.viz.setStep(this.viz.getStep() + by);
+      this.afterStep();
     }
 
     reset() {
-        this.stop();
-        this.visualizer.reset();
-        this.updateStepDisplay();
+      this.stop();
+      this.viz.reset();
+      this.afterStep();
     }
 
-    nextStep() {
-        this.stop();
-        this.visualizer.nextStep();
-        this.updateStepDisplay();
+    toggleRun() { if (this.timer) this.stop(); else this.run(); }
+
+    run() {
+      if (!this.op) return;
+      if (this.viz.getStep() >= this.viz.getTotalSteps()) this.viz.reset();
+      $('playBtn').textContent = 'pause';
+      const self = this;
+      const tick = function () {
+        self.go(1);
+        if (self.viz.getStep() >= self.viz.getTotalSteps()) { self.stop(); return; }
+        self.timer = setTimeout(tick, 1000 / self.speed);
+      };
+      this.timer = setTimeout(tick, 0);
     }
 
-    prevStep() {
-        this.stop();
-        this.visualizer.prevStep();
-        this.updateStepDisplay();
+    stop() {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      $('playBtn').textContent = 'run';
     }
 
-    updateStepDisplay() {
-        this.currentStepSpan.textContent = this.visualizer.getStep();
+    setSpeed(v) {
+      this.speed = v;
+      $('speedValue').textContent = E.fmt(v) + (v === 1 ? ' step a second' : ' steps a second');
     }
 
-    // ========================================
-    // Fullscreen
-    // ========================================
-
-    toggleFullscreen() {
-        const panel = document.querySelector('.visualization-panel');
-        panel.classList.toggle('fullscreen');
-        this.isFullscreen = panel.classList.contains('fullscreen');
-        this.fullscreenBtn.textContent = this.isFullscreen ? '✕' : '⛶';
-
-        setTimeout(() => this.visualizer.resize(), 100);
+    toggleExpand() {
+      this.expanded = !this.expanded;
+      $('stage').classList.toggle('is-expanded', this.expanded);
+      const b = $('fullscreenBtn');
+      b.textContent = this.expanded ? 'close' : 'expand';
+      b.setAttribute('aria-pressed', String(this.expanded));
+      b.title = this.expanded ? 'Back to the full page (Esc)' : 'Give the equation the whole window';
+      this.viz.fit();
     }
-}
+  }
 
-// Initialize app when DOM is ready
-document.addEventListener('DOMContentLoaded', () => {
-    window.app = new App();
-});
+  const start = function () { window.app = new App(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

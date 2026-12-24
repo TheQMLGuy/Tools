@@ -1,129 +1,56 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spectral graph theory &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Build a graph and read it through its Laplacian: the eigenvalues, each eigenvector drawn as node colours, the Fiedler vector that splits the graph in two against the best cut found by brute force, and power iteration finding an eigenvector one multiplication at a time.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spectral Graph Theory</title>
-    <meta name="description" content="Explore eigenvalues, Laplacian matrices, and spectral clustering of graphs.">
-    <link rel="stylesheet" href="../../styles/shared.css">
-    <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="style.css">
+<script src="/codex/codex.js"></script>
 </head>
+<body class="lab" data-lab-title="Spectral graph theory" data-lab-section="The math underneath" data-lab-section-id="math" data-lab-home="../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <div class="app-container">
-        <!-- Header -->
-        <header class="tool-header">
-            <div class="header-left">
-                <span class="header-icon">🌊</span>
-                <h1>Spectral Graph Theory</h1>
-            </div>
-        </header>
+<p class="lab-lede">Write a graph as a matrix, the <b>Laplacian</b> L = D &minus; A, and its eigenvalues and eigenvectors describe the graph's shape: how many pieces it has, where it is thinnest, and how to cut it in two.</p>
 
-        <main class="main-content">
-            <!-- Left Sidebar -->
-            <aside class="sidebar-left">
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Graph Input</h2>
-                    </div>
-                    <div class="panel-body">
-                        <div class="control-row">
-                            <label>Nodes:</label>
-                            <input type="number" id="matrixSize" min="2" max="8" value="4">
-                            <button id="randomizeBtn" class="btn btn-sm btn-secondary">🎲 Random</button>
-                        </div>
-                        <div id="matrixInputContainer" class="matrix-grid"></div>
-                        <div class="preset-buttons">
-                            <button id="presetCycleBtn" class="btn btn-sm btn-ghost">Cycle</button>
-                            <button id="presetCompleteBtn" class="btn btn-sm btn-ghost">Complete</button>
-                            <button id="presetPathBtn" class="btn btn-sm btn-ghost">Path</button>
-                            <button id="clearBtn" class="btn btn-sm btn-ghost">Clear</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Properties</h2>
-                    </div>
-                    <div class="panel-body" id="graphProperties"></div>
-                </div>
-            </aside>
-
-            <!-- Center: Visualization -->
-            <section class="visualization-area">
-                <div class="viz-tabs">
-                    <button class="viz-tab active" data-tab="graph">Graph</button>
-                    <button class="viz-tab" data-tab="laplacian">Laplacian</button>
-                    <button class="viz-tab" data-tab="spectrum">Spectrum</button>
-                    <button class="viz-tab" data-tab="eigenvector">Eigenvector</button>
-                </div>
-                <div class="canvas-container">
-                    <canvas id="mainCanvas"></canvas>
-                    <div id="spectrumContainer" class="overlay-container hidden">
-                        <canvas id="spectrumCanvas"></canvas>
-                    </div>
-                    <div id="laplacianContainer" class="overlay-container hidden">
-                        <div id="laplacianMatrix" class="laplacian-matrix"></div>
-                    </div>
-                    <div id="fiedlerContainer" class="overlay-container hidden">
-                        <canvas id="fiedlerCanvas"></canvas>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Right Sidebar -->
-            <aside class="sidebar-right">
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Laplacian Type</h2>
-                    </div>
-                    <div class="panel-body laplacian-options">
-                        <label class="radio-option">
-                            <input type="radio" name="laplacianType" value="combinatorial" checked>
-                            <span>L = D − A</span>
-                        </label>
-                        <label class="radio-option">
-                            <input type="radio" name="laplacianType" value="normalized">
-                            <span>L = I − D⁻½AD⁻½</span>
-                        </label>
-                        <label class="radio-option">
-                            <input type="radio" name="laplacianType" value="randomwalk">
-                            <span>L = I − D⁻¹A</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Eigenvalues</h2>
-                    </div>
-                    <div class="panel-body">
-                        <div id="eigenvalueList" class="eigenvalue-list"></div>
-                    </div>
-                </div>
-
-                <div class="panel">
-                    <div class="panel-header">
-                        <h2>Analysis</h2>
-                    </div>
-                    <div class="panel-body" id="spectralAnalysis"></div>
-                </div>
-            </aside>
-        </main>
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="lab-row sg-row">
+      <div class="sg-left">
+        <div class="lab-plot" id="plot"></div>
+      </div>
+      <div class="sg-col">
+        <div class="lab-plot" id="spec"></div>
+        <div class="lab-plot" id="emb"></div>
+      </div>
     </div>
+    <div class="sg-key" id="key"></div>
+    <p class="lab-hint" id="hint">Click empty ground to add a node. Tap a node, then another, to join or unjoin them. Drag to move. Click an eigenvalue in the spectrum to colour the nodes by its eigenvector.</p>
+    <div id="story"></div>
+  </section>
 
-    <script src="spectral-engine.js"></script>
-    <script src="script.js"></script>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>The Laplacian</h2>
+    <p><b>A</b> has a 1 for every edge, <b>D</b> holds each node's degree on its diagonal, and <b>L = D &minus; A</b>. For any numbers x placed on the nodes, x<sup>T</sup>Lx is the sum over edges of (x<sub>i</sub> &minus; x<sub>j</sub>)&sup2;: how much x changes across the edges. An eigenvector with a small eigenvalue is a way of putting numbers on the nodes that changes little along edges, a smooth pattern.</p>
+  </div>
+  <div>
+    <h2>Zeros count the pieces, the second one cuts</h2>
+    <p>A constant x gives x<sup>T</sup>Lx = 0, so 0 is always an eigenvalue; each separate piece of the graph gives one more, so <b>the number of zero eigenvalues is the number of connected parts</b>. The second smallest, &lambda;<sub>2</sub>, the <b>algebraic connectivity</b>, is 0 exactly when the graph falls apart and small when it nearly does. Its eigenvector, the <b>Fiedler vector</b>, is positive on one side of the narrowest place and negative on the other.</p>
+    <p>For every cut into S and the rest, &lambda;<sub>2</sub> &le; ratio cut = (edges cut) &middot; (1/|S| + 1/|rest|). Splitting by the sign of the Fiedler vector is the relaxed answer to finding the smallest ratio cut, which is hard in general; the page checks it against every cut on small graphs.</p>
+  </div>
+  <div>
+    <h2>Where AI uses it</h2>
+    <p><b>Spectral clustering</b> builds a graph of nearest neighbours between data points and places each point by the first few Laplacian eigenvectors, the spectral embedding on the right, then clusters there. <b>Graph neural networks</b> began as filters on the Laplacian's eigenvectors (graph Fourier modes), and their message passing is a cheap stand-in for it. <b>Laplacian eigenmaps</b> embed data for visualisation the same way.</p>
+  </div>
+</section>
+
+<script type="module" src="script.js"></script>
 </body>
-
 </html>

@@ -137,7 +137,7 @@ const gSlider = ui.slider(mainCard, {
   label: 'gamma, how local an RBF bump is', min: 0.02, max: 30, value: S.gamma, log: true, format: v => nice(+v.toPrecision(3)),
   onInput: v => { S.gamma = +v.toPrecision(3); changed(); },
 });
-const modeSeg = ui.seg(mainCard, { label: 'who draws the line', options: [['smo', 'SMO finds it'], ['hand', 'I draw it']], value: S.mode, onChange: v => { S.mode = v; if (v === 'hand') handStart(); syncControls(); show(); } });
+const modeSeg = ui.seg(mainCard, { exact: true, label: 'who draws the line', options: [['smo', 'SMO finds it'], ['hand', 'I draw it']], value: S.mode, onChange: v => { S.mode = v; if (v === 'hand') handStart(); syncControls(); show(); } });
 const handRow = ui.row(mainCard);
 ui.button(handRow, { label: 'snap to the best line', kind: 'act', onClick: () => { handSnap(); show(); } });
 ui.button(handRow, { label: 'start again', kind: 'ghost', onClick: () => { handStart(); show(); } });

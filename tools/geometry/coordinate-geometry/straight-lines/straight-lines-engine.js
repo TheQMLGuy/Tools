@@ -1,370 +1,188 @@
 /**
- * Straight Lines Engine - Comprehensive Coordinate Geometry
- * 
- * Features:
- * - Multiple equation forms (slope-intercept, point-slope, two-point, intercept, normal, general)
- * - Two-line operations (angle, intersection, bisectors)
- * - Triangle centers (centroid, incentre, orthocentre, circumcentre)
- * - Family of lines through intersection
- * - Pair of straight lines from second-degree equations
+ * Straight lines engine.
+ *
+ * - A line from any of its forms: slope-intercept, point-slope, two points, intercepts, normal form, general form,
+ *   or typed as an equation ("y - 2 = 3(x - 1)", "x/3 + y/4 = 1", "3x = 6")
+ * - Two lines: where they meet, the angle between them, parallel / perpendicular, distance apart, angle bisectors
+ * - The family L1 + λL2 = 0 of lines through the meeting point
+ * - Triangle: area, centroid, incentre, circumcentre, orthocentre, medians, altitudes, angle bisectors, Euler line
+ * - A second-degree equation that splits into a pair of straight lines
+ *
+ * Every line is stored in general form Ax + By + C = 0, so a vertical line is no special case.
  */
-
-class StraightLinesEngine {
-    constructor() {
-        this.lines = [];
-        this.points = [];
-        this.activeLine = null;
-    }
-
-    // =====================================================
-    // LINE CLASS
-    // =====================================================
-
-    /**
-     * Create a line from slope-intercept form: y = mx + c
-     */
-    static fromSlopeIntercept(m, c) {
-        return new Line({ type: 'slope-intercept', m, c });
-    }
-
-    /**
-     * Create a line from point-slope form: y - y1 = m(x - x1)
-     */
-    static fromPointSlope(x1, y1, m) {
-        const c = y1 - m * x1;
-        return new Line({ type: 'point-slope', m, c, point: { x: x1, y: y1 } });
-    }
-
-    /**
-     * Create a line from two points
-     */
-    static fromTwoPoints(x1, y1, x2, y2) {
-        if (Math.abs(x2 - x1) < 0.0001) {
-            return new Line({ type: 'vertical', x: x1 });
-        }
-        const m = (y2 - y1) / (x2 - x1);
-        const c = y1 - m * x1;
-        return new Line({ type: 'two-point', m, c, points: [{ x: x1, y: y1 }, { x: x2, y: y2 }] });
-    }
-
-    /**
-     * Create a line from intercept form: x/a + y/b = 1
-     */
-    static fromIntercepts(a, b) {
-        if (Math.abs(a) < 0.0001 || Math.abs(b) < 0.0001) {
-            return { error: 'Intercepts cannot be zero' };
-        }
-        // Convert to general: bx + ay = ab → bx + ay - ab = 0
-        return new Line({ type: 'intercept', A: b, B: a, C: -a * b, xInt: a, yInt: b });
-    }
-
-    /**
-     * Create a line from normal form: x cos α + y sin α = p
-     */
-    static fromNormalForm(alpha, p) {
-        const cosA = Math.cos(alpha);
-        const sinA = Math.sin(alpha);
-        return new Line({ type: 'normal', A: cosA, B: sinA, C: -p, alpha, p });
-    }
-
-    /**
-     * Create a line from general form: Ax + By + C = 0
-     */
-    static fromGeneral(A, B, C) {
-        return new Line({ type: 'general', A, B, C });
-    }
-
-    /**
-     * Parse equation string
-     */
-    static parseEquation(equation) {
-        let eq = equation.replace(/\s+/g, '').toLowerCase();
-
-        // y = mx + c
-        let match = eq.match(/y=([+-]?[\d.]*)?x([+-][\d.]+)?$/);
-        if (match) {
-            const m = match[1] === '' || match[1] === '+' ? 1 : match[1] === '-' ? -1 : parseFloat(match[1]);
-            const c = match[2] ? parseFloat(match[2]) : 0;
-            return StraightLinesEngine.fromSlopeIntercept(m, c);
-        }
-
-        // y = c (horizontal)
-        match = eq.match(/y=([+-]?[\d.]+)$/);
-        if (match) {
-            return new Line({ type: 'horizontal', y: parseFloat(match[1]) });
-        }
-
-        // x = a (vertical)
-        match = eq.match(/x=([+-]?[\d.]+)$/);
-        if (match) {
-            return new Line({ type: 'vertical', x: parseFloat(match[1]) });
-        }
-
-        // x/a + y/b = 1
-        match = eq.match(/x\/([+-]?[\d.]+)\+y\/([+-]?[\d.]+)=1/);
-        if (match) {
-            return StraightLinesEngine.fromIntercepts(parseFloat(match[1]), parseFloat(match[2]));
-        }
-
-        // Ax + By + C = 0 or Ax + By = C
-        match = eq.match(/([+-]?[\d.]*)x([+-][\d.]*)y([+-][\d.]+)?=([+-]?[\d.]+)?/);
-        if (match) {
-            const A = match[1] === '' || match[1] === '+' ? 1 : match[1] === '-' ? -1 : parseFloat(match[1]);
-            const B = match[2] === '+' ? 1 : match[2] === '-' ? -1 : parseFloat(match[2]);
-            const C = (match[3] ? parseFloat(match[3]) : 0) - (match[4] ? parseFloat(match[4]) : 0);
-            return StraightLinesEngine.fromGeneral(A, B, C);
-        }
-
-        return { error: 'Could not parse equation' };
-    }
-}
+var CGcore = typeof CG !== 'undefined' ? CG : require('../conic-core.js');
 
 // =====================================================
-// LINE CLASS
+// ONE LINE
 // =====================================================
 
 class Line {
-    constructor(params) {
-        Object.assign(this, params);
+    /** new Line(A, B, C, extra)  or  new Line({ type: 'slope-intercept', m, c }) and the other forms used below. */
+    constructor(A, B, C, extra) {
+        if (typeof A === 'object' && A !== null) {
+            const p = A;
+            if (p.A !== undefined && p.B !== undefined) { A = p.A; B = p.B; C = p.C || 0; }
+            else if (p.type === 'vertical') { A = 1; B = 0; C = -p.x; }
+            else if (p.type === 'horizontal') { A = 0; B = 1; C = -p.y; }
+            else { A = p.m; B = -1; C = p.c; }                      // y = mx + c  →  mx - y + c = 0
+            extra = p;
+        }
+        Object.assign(this, extra || {});
+        this.A = A; this.B = B; this.C = C;
         this._normalize();
     }
 
     _normalize() {
-        // Ensure we have A, B, C for general form
-        if (this.type === 'slope-intercept' || this.type === 'point-slope' || this.type === 'two-point') {
-            // y = mx + c → mx - y + c = 0
-            this.A = this.m;
-            this.B = -1;
-            this.C = this.c;
-        } else if (this.type === 'horizontal') {
-            // y = k → 0x + 1y - k = 0
-            this.A = 0;
-            this.B = 1;
-            this.C = -this.y;
-            this.m = 0;
-            this.c = this.y;
-        } else if (this.type === 'vertical') {
-            // x = k → 1x + 0y - k = 0
-            this.A = 1;
-            this.B = 0;
-            this.C = -this.x;
-            this.m = Infinity;
-        }
-
-        // Calculate slope and intercept from general form if not already set
-        if (this.m === undefined && this.B !== 0) {
-            this.m = -this.A / this.B;
-            this.c = -this.C / this.B;
-        }
-
-        // Calculate intercepts
-        if (this.xInt === undefined) {
-            this.xInt = this.A !== 0 ? -this.C / this.A : null;
-        }
-        if (this.yInt === undefined) {
-            this.yInt = this.B !== 0 ? -this.C / this.B : null;
-        }
+        const { A, B, C } = this, n = Math.hypot(A, B);
+        this.valid = n > 0 && isFinite(n) && isFinite(C);
+        const vertical = Math.abs(B) < 1e-12 * n, level = Math.abs(A) < 1e-12 * n;
+        this.isVertical = vertical; this.isHorizontal = level;
+        this.m = vertical ? Infinity : level ? 0 : -A / B;         // slope
+        this.c = vertical ? null : -C / B;                         // y-intercept
+        this.xInt = level ? null : -C / A;
+        this.yInt = vertical ? null : -C / B;
+        this.inclination = vertical ? 90 : ((Math.atan(this.m) * 180 / Math.PI) + 180) % 180;      // angle with the x direction, 0 to 180
+        this.equation = CGcore.lineText(this);
+        if (!this.type) this.type = 'general';
     }
 
-    /**
-     * Get y value for given x
-     */
-    getY(x) {
-        if (this.type === 'vertical') return null;
-        if (this.type === 'horizontal') return this.y;
-        return this.m * x + this.c;
-    }
+    getY(x) { return this.isVertical ? null : (-this.C - this.A * x) / this.B; }
+    getX(y) { return this.isHorizontal ? null : (-this.C - this.B * y) / this.A; }
+    containsPoint(x, y) { return this.distanceFromPoint(x, y) < 1e-9; }
+    /** |Ax + By + C| / √(A² + B²) */
+    distanceFromPoint(x, y) { return Math.abs(this.A * x + this.B * y + this.C) / Math.hypot(this.A, this.B); }
+    /** Foot of the perpendicular dropped from a point onto this line. */
+    getPerpendicularFoot(px, py) { return CGcore.footOnLine(this, { x: px, y: py }); }
+    /** Same direction, through the point: Ax + By = A·px + B·py. */
+    getParallelThrough(px, py) { return new Line(this.A, this.B, -(this.A * px + this.B * py), { type: 'parallel' }); }
+    /** At right angles, through the point: Bx - Ay = B·px - A·py. */
+    getPerpendicularThrough(px, py) { return new Line(this.B, -this.A, -(this.B * px - this.A * py), { type: 'perpendicular' }); }
 
-    /**
-     * Get x value for given y
-     */
-    getX(y) {
-        if (this.type === 'horizontal') return null;
-        if (this.type === 'vertical') return this.x;
-        return (y - this.c) / this.m;
-    }
-
-    /**
-     * Check if point is on line
-     */
-    containsPoint(x, y) {
-        return Math.abs(this.A * x + this.B * y + this.C) < 0.0001;
-    }
-
-    /**
-     * Get distance from point to line
-     */
-    distanceFromPoint(x, y) {
-        const num = Math.abs(this.A * x + this.B * y + this.C);
-        const den = Math.sqrt(this.A * this.A + this.B * this.B);
-        return num / den;
-    }
-
-    /**
-     * Get perpendicular foot from point to line
-     */
-    getPerpendicularFoot(px, py) {
-        const A = this.A, B = this.B, C = this.C;
-        const denom = A * A + B * B;
-        const x = (B * B * px - A * B * py - A * C) / denom;
-        const y = (A * A * py - A * B * px - B * C) / denom;
-        return { x, y };
-    }
-
-    /**
-     * Get parallel line through point
-     */
-    getParallelThrough(px, py) {
-        // Ax + By + C' = 0 where C' = -Ax - By
-        const C = -(this.A * px + this.B * py);
-        return new Line({ type: 'general', A: this.A, B: this.B, C });
-    }
-
-    /**
-     * Get perpendicular line through point
-     */
-    getPerpendicularThrough(px, py) {
-        // Bx - Ay + C' = 0 where C' = -Bx + Ay
-        const C = -(this.B * px - this.A * py);
-        return new Line({ type: 'general', A: this.B, B: -this.A, C });
-    }
-
-    /**
-     * Get equation strings
-     */
+    /** The same line written in each form that exists for it. */
     getEquations() {
-        const fmt = (n) => {
-            if (Number.isInteger(n)) return n.toString();
-            return n.toFixed(3).replace(/\.?0+$/, '');
-        };
+        const f = n => CGcore.fmt(n), out = {};
+        if (!this.isVertical) out.slopeIntercept = this.equation;
+        const g = Line.tidy(this.A, this.B, this.C);
+        out.general = CGcore.generalText(g);
+        if (this.xInt !== null && this.yInt !== null && Math.abs(this.xInt) > 1e-9 && Math.abs(this.yInt) > 1e-9) out.intercept = `x/${f(this.xInt)} + y/${f(this.yInt)} = 1`;
+        // normal form x cos α + y sin α = p: p is the distance from the origin, α the direction of the perpendicular from the origin
+        const n = Math.hypot(this.A, this.B), sign = this.C > 0 ? -1 : 1, p = Math.abs(this.C) / n;
+        const alpha = ((Math.atan2(sign * this.B, sign * this.A) * 180 / Math.PI) + 360) % 360;
+        out.normal = `x cos ${f(alpha)}° + y sin ${f(alpha)}° = ${f(p)}`;
+        return out;
+    }
 
-        const fmtCoef = (n, isFirst = false) => {
-            if (Math.abs(n) < 0.0001) return '';
-            if (n === 1) return isFirst ? '' : '+';
-            if (n === -1) return '-';
-            return (n > 0 && !isFirst ? '+' : '') + fmt(n);
-        };
-
-        const equations = {};
-
-        // Slope-intercept form
-        if (this.m !== undefined && this.m !== Infinity) {
-            if (Math.abs(this.c) < 0.0001) {
-                equations.slopeIntercept = `y = ${fmt(this.m)}x`;
-            } else if (this.c > 0) {
-                equations.slopeIntercept = `y = ${fmt(this.m)}x + ${fmt(this.c)}`;
-            } else {
-                equations.slopeIntercept = `y = ${fmt(this.m)}x - ${fmt(Math.abs(this.c))}`;
+    /** Multiply through so the coefficients are whole numbers when that is possible: x/3 + y/4 = 1 → 4x + 3y - 12 = 0. */
+    static tidy(A, B, C) {
+        for (let k = 1; k <= 360; k++) {
+            const v = [A * k, B * k, C * k];
+            if (v.every(x => Math.abs(x - Math.round(x)) < 1e-9)) {
+                const r = v.map(Math.round), gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a)), d = gcd(gcd(r[0], r[1]), r[2]) || 1;
+                return { A: r[0] / d, B: r[1] / d, C: r[2] / d };
             }
         }
-
-        // General form
-        let gen = '';
-        if (Math.abs(this.A) > 0.0001) gen += `${fmtCoef(this.A, true)}x`;
-        if (Math.abs(this.B) > 0.0001) gen += ` ${fmtCoef(this.B)}y`;
-        if (Math.abs(this.C) > 0.0001) gen += ` ${fmtCoef(this.C)}`;
-        equations.general = gen.trim() + ' = 0';
-
-        // Intercept form (if both intercepts exist and non-zero)
-        if (this.xInt && this.yInt && Math.abs(this.xInt) > 0.0001 && Math.abs(this.yInt) > 0.0001) {
-            equations.intercept = `x/${fmt(this.xInt)} + y/${fmt(this.yInt)} = 1`;
-        }
-
-        return equations;
+        return { A, B, C };
     }
 }
 
 // =====================================================
-// TWO-LINE OPERATIONS
+// MAKING LINES
+// =====================================================
+
+class StraightLinesEngine {
+    constructor() { this.lines = []; this.points = []; this.activeLine = null; }
+
+    /** y = mx + c */
+    static fromSlopeIntercept(m, c) {
+        if (!isFinite(m) || !isFinite(c)) return { error: 'The slope and the intercept must be numbers.' };
+        return new Line(m, -1, c, { type: 'slope-intercept' });
+    }
+    /** y - y1 = m(x - x1) */
+    static fromPointSlope(x1, y1, m) {
+        if (![x1, y1, m].every(isFinite)) return { error: 'The point and the slope must be numbers.' };
+        return new Line(m, -1, y1 - m * x1, { type: 'point-slope', point: { x: x1, y: y1 } });
+    }
+    /** Through (x1, y1) and (x2, y2): (y2 - y1)x - (x2 - x1)y + (x2 y1 - x1 y2) = 0 */
+    static fromTwoPoints(x1, y1, x2, y2) {
+        if (![x1, y1, x2, y2].every(isFinite)) return { error: 'The points must be numbers.' };
+        if (Math.hypot(x2 - x1, y2 - y1) < 1e-12) return { error: 'The two points are the same, so they do not fix a line.' };
+        return new Line(y2 - y1, -(x2 - x1), x2 * y1 - x1 * y2, { type: 'two-point', points: [{ x: x1, y: y1 }, { x: x2, y: y2 }] });
+    }
+    /** x/a + y/b = 1 */
+    static fromIntercepts(a, b) {
+        if (!isFinite(a) || !isFinite(b) || Math.abs(a) < 1e-12 || Math.abs(b) < 1e-12) return { error: 'Neither intercept can be zero in this form.' };
+        return new Line(b, a, -a * b, { type: 'intercept' });
+    }
+    /** x cos α + y sin α = p, with α in radians */
+    static fromNormalForm(alpha, p) {
+        if (!isFinite(alpha) || !isFinite(p)) return { error: 'The angle and the distance must be numbers.' };
+        const c = Math.cos(alpha), s = Math.sin(alpha);
+        return new Line(Math.abs(c) < 1e-12 ? 0 : c, Math.abs(s) < 1e-12 ? 0 : s, -p, { type: 'normal', alpha, p });
+    }
+    /** Ax + By + C = 0 */
+    static fromGeneral(A, B, C) {
+        if (![A, B, C].every(isFinite) || (Math.abs(A) < 1e-12 && Math.abs(B) < 1e-12)) return { error: 'A and B cannot both be zero.' };
+        return new Line(A, B, C, { type: 'general' });
+    }
+
+    /** Read a typed equation of a line. */
+    static parseEquation(equation) {
+        const q = CGcore.parseEquation(equation);
+        if (q.error) return { error: q.error };
+        if (q.A || q.B || q.C) return { error: 'That has x², y² or xy in it, so it is not a single straight line.', secondDegree: q };
+        if (!q.D && !q.E) return { error: 'There is no x or y left in that equation.' };
+        return new Line(q.D, q.E, q.F, { type: 'general' });
+    }
+}
+
+// =====================================================
+// TWO LINES
 // =====================================================
 
 class TwoLineOperations {
-    /**
-     * Get angle between two lines (in radians)
-     */
+    /** The acute angle between the lines, in radians (0 to π/2). cos θ = |A1A2 + B1B2| / (|n1||n2|). */
     static angleBetween(line1, line2) {
-        if (line1.m === Infinity || line2.m === Infinity) {
-            // One vertical line
-            const other = line1.m === Infinity ? line2 : line1;
-            return Math.abs(Math.atan(other.m) - Math.PI / 2);
-        }
-
-        const tanTheta = Math.abs((line1.m - line2.m) / (1 + line1.m * line2.m));
-        return Math.atan(tanTheta);
+        const cos = Math.abs(line1.A * line2.A + line1.B * line2.B) / (Math.hypot(line1.A, line1.B) * Math.hypot(line2.A, line2.B));
+        return Math.acos(Math.min(1, cos));
     }
-
-    /**
-     * Check if lines are parallel
-     */
     static areParallel(line1, line2) {
-        return Math.abs(line1.A * line2.B - line2.A * line1.B) < 0.0001;
+        return Math.abs(line1.A * line2.B - line2.A * line1.B) < 1e-9 * Math.hypot(line1.A, line1.B) * Math.hypot(line2.A, line2.B);
     }
-
-    /**
-     * Check if lines are perpendicular
-     */
     static arePerpendicular(line1, line2) {
-        return Math.abs(line1.A * line2.A + line1.B * line2.B) < 0.0001;
+        return Math.abs(line1.A * line2.A + line1.B * line2.B) < 1e-9 * Math.hypot(line1.A, line1.B) * Math.hypot(line2.A, line2.B);
     }
+    static areCoincident(line1, line2) { return this.areParallel(line1, line2) && this.distanceBetweenParallel(line1, line2) < 1e-9; }
 
-    /**
-     * Get intersection point
-     */
-    static getIntersection(line1, line2) {
-        const det = line1.A * line2.B - line2.A * line1.B;
-        if (Math.abs(det) < 0.0001) {
-            return null; // Parallel lines
-        }
-        const x = (line1.B * line2.C - line2.B * line1.C) / det;
-        const y = (line2.A * line1.C - line1.A * line2.C) / det;
-        return { x: -x, y: -y };
-    }
+    /** Solve the two equations together (Cramer's rule). null when the lines are parallel. */
+    static getIntersection(line1, line2) { return CGcore.intersect(line1, line2); }
 
-    /**
-     * Get distance between parallel lines
-     */
+    /** |C1 - C2| / √(A² + B²), after scaling both lines to the same A and B. */
     static distanceBetweenParallel(line1, line2) {
         if (!this.areParallel(line1, line2)) return null;
-        const num = Math.abs(line1.C - line2.C);
-        const den = Math.sqrt(line1.A * line1.A + line1.B * line1.B);
-        return num / den;
+        const n1 = Math.hypot(line1.A, line1.B), n2 = Math.hypot(line2.A, line2.B);
+        const same = line1.A * line2.A + line1.B * line2.B > 0 ? 1 : -1;            // do the two normals point the same way?
+        return Math.abs(line1.C / n1 - same * line2.C / n2);
     }
 
-    /**
-     * Get angle bisectors
-     */
+    /** The two bisectors: points equally far from both lines. Each says which angle it halves: 'acute', 'obtuse' or 'right'. */
     static getAngleBisectors(line1, line2) {
-        const norm1 = Math.sqrt(line1.A ** 2 + line1.B ** 2);
-        const norm2 = Math.sqrt(line2.A ** 2 + line2.B ** 2);
-
-        // (A1x + B1y + C1)/√(A1² + B1²) = ±(A2x + B2y + C2)/√(A2² + B2²)
-        // Bisector 1: (A1/n1 - A2/n2)x + (B1/n1 - B2/n2)y + (C1/n1 - C2/n2) = 0
-        // Bisector 2: (A1/n1 + A2/n2)x + (B1/n1 + B2/n2)y + (C1/n1 + C2/n2) = 0
-
-        const A1 = line1.A / norm1, B1 = line1.B / norm1, C1 = line1.C / norm1;
-        const A2 = line2.A / norm2, B2 = line2.B / norm2, C2 = line2.C / norm2;
-
-        const bisector1 = new Line({ type: 'general', A: A1 - A2, B: B1 - B2, C: C1 - C2 });
-        const bisector2 = new Line({ type: 'general', A: A1 + A2, B: B1 + B2, C: C1 + C2 });
-
-        return [bisector1, bisector2];
+        const n1 = Math.hypot(line1.A, line1.B), n2 = Math.hypot(line2.A, line2.B);
+        const A1 = line1.A / n1, B1 = line1.B / n1, C1 = line1.C / n1, A2 = line2.A / n2, B2 = line2.B / n2, C2 = line2.C / n2;
+        const right = this.arePerpendicular(line1, line2);
+        return [new Line(A1 - A2, B1 - B2, C1 - C2, { type: 'bisector' }), new Line(A1 + A2, B1 + B2, C1 + C2, { type: 'bisector' })].map(b => {
+            b.bisects = right ? 'right' : this.angleBetween(b, line1) < Math.PI / 4 ? 'acute' : 'obtuse';
+            return b;
+        });
     }
 
-    /**
-     * Get family of lines through intersection: L1 + kL2 = 0
-     */
+    /** A member of the family through the meeting point: L1 + k L2 = 0. */
     static getFamilyLine(line1, line2, k) {
-        return new Line({
-            type: 'general',
-            A: line1.A + k * line2.A,
-            B: line1.B + k * line2.B,
-            C: line1.C + k * line2.C
-        });
+        return new Line(line1.A + k * line2.A, line1.B + k * line2.B, line1.C + k * line2.C, { type: 'family', lambda: k });
     }
 }
 
 // =====================================================
-// TRIANGLE OPERATIONS
+// TRIANGLE
 // =====================================================
 
 class TriangleOperations {
@@ -373,173 +191,110 @@ class TriangleOperations {
         this.sides = this._calculateSides();
     }
 
+    /** a is the side opposite A (that is BC), b opposite B, c opposite C. */
     _calculateSides() {
         const [A, B, C] = this.vertices;
-        return {
-            a: Math.sqrt((B.x - C.x) ** 2 + (B.y - C.y) ** 2), // BC
-            b: Math.sqrt((A.x - C.x) ** 2 + (A.y - C.y) ** 2), // AC
-            c: Math.sqrt((A.x - B.x) ** 2 + (A.y - B.y) ** 2)  // AB
-        };
+        return { a: Math.hypot(B.x - C.x, B.y - C.y), b: Math.hypot(A.x - C.x, A.y - C.y), c: Math.hypot(A.x - B.x, A.y - B.y) };
     }
 
-    /**
-     * Get area using shoelace formula
-     */
+    /** Shoelace formula. */
     getArea() {
         const [A, B, C] = this.vertices;
         return Math.abs(A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y)) / 2;
     }
+    getPerimeter() { const { a, b, c } = this.sides; return a + b + c; }
+    isDegenerate() { const { a, b, c } = this.sides; return this.getArea() < 1e-9 * Math.max(a, b, c, 1e-12) ** 2; }
+    /** Angles at A, B, C in degrees (cosine rule). */
+    getAngles() {
+        const { a, b, c } = this.sides, ang = (opp, s1, s2) => Math.acos(Math.max(-1, Math.min(1, (s1 * s1 + s2 * s2 - opp * opp) / (2 * s1 * s2)))) * 180 / Math.PI;
+        return { A: ang(a, b, c), B: ang(b, a, c), C: ang(c, a, b) };
+    }
 
-    /**
-     * Get centroid (intersection of medians)
-     */
+    /** Where the medians meet: the average of the corners. */
     getCentroid() {
         const [A, B, C] = this.vertices;
-        return {
-            x: (A.x + B.x + C.x) / 3,
-            y: (A.y + B.y + C.y) / 3,
-            name: 'Centroid'
-        };
+        return { x: (A.x + B.x + C.x) / 3, y: (A.y + B.y + C.y) / 3, name: 'Centroid' };
     }
-
-    /**
-     * Get incentre (intersection of angle bisectors)
-     */
+    /** Where the angle bisectors meet: the corners weighted by the opposite sides. */
     getIncentre() {
-        const [A, B, C] = this.vertices;
-        const { a, b, c } = this.sides;
-        const perimeter = a + b + c;
-        return {
-            x: (a * A.x + b * B.x + c * C.x) / perimeter,
-            y: (a * A.y + b * B.y + c * C.y) / perimeter,
-            name: 'Incentre'
-        };
+        const [A, B, C] = this.vertices, { a, b, c } = this.sides, p = a + b + c;
+        return { x: (a * A.x + b * B.x + c * C.x) / p, y: (a * A.y + b * B.y + c * C.y) / p, name: 'Incentre' };
     }
-
-    /**
-     * Get circumcentre (intersection of perpendicular bisectors)
-     */
+    /** Where the perpendicular bisectors of the sides meet; equally far from all three corners. */
     getCircumcentre() {
+        if (this.isDegenerate()) return null;
         const [A, B, C] = this.vertices;
         const d = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y));
-        if (Math.abs(d) < 0.0001) return null; // Collinear
-
-        const ux = ((A.x ** 2 + A.y ** 2) * (B.y - C.y) + (B.x ** 2 + B.y ** 2) * (C.y - A.y) + (C.x ** 2 + C.y ** 2) * (A.y - B.y)) / d;
-        const uy = ((A.x ** 2 + A.y ** 2) * (C.x - B.x) + (B.x ** 2 + B.y ** 2) * (A.x - C.x) + (C.x ** 2 + C.y ** 2) * (B.x - A.x)) / d;
-
-        return { x: ux, y: uy, name: 'Circumcentre' };
+        const sA = A.x ** 2 + A.y ** 2, sB = B.x ** 2 + B.y ** 2, sC = C.x ** 2 + C.y ** 2;
+        return { x: (sA * (B.y - C.y) + sB * (C.y - A.y) + sC * (A.y - B.y)) / d, y: (sA * (C.x - B.x) + sB * (A.x - C.x) + sC * (B.x - A.x)) / d, name: 'Circumcentre' };
     }
-
-    /**
-     * Get orthocentre (intersection of altitudes)
-     */
+    /** Where the altitudes meet. */
     getOrthocentre() {
-        const [A, B, C] = this.vertices;
-
-        // Altitude from A to BC
-        const lineBC = StraightLinesEngine.fromTwoPoints(B.x, B.y, C.x, C.y);
-        const altA = lineBC.getPerpendicularThrough(A.x, A.y);
-
-        // Altitude from B to AC
-        const lineAC = StraightLinesEngine.fromTwoPoints(A.x, A.y, C.x, C.y);
-        const altB = lineAC.getPerpendicularThrough(B.x, B.y);
-
-        const H = TwoLineOperations.getIntersection(altA, altB);
+        if (this.isDegenerate()) return null;
+        const alt = this.getAltitudes(), H = TwoLineOperations.getIntersection(alt[0].line, alt[1].line);
         if (H) H.name = 'Orthocentre';
         return H;
     }
+    getInradius() { return this.getArea() / (this.getPerimeter() / 2); }
+    getCircumradius() { const { a, b, c } = this.sides, area = this.getArea(); return area > 0 ? (a * b * c) / (4 * area) : Infinity; }
 
-    /**
-     * Get all medians
-     */
+    /** Each median joins a corner to the middle of the opposite side. */
     getMedians() {
-        const [A, B, C] = this.vertices;
-        return [
-            { from: A, to: { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 }, name: 'Median from A' },
-            { from: B, to: { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 }, name: 'Median from B' },
-            { from: C, to: { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }, name: 'Median from C' }
-        ];
+        const [A, B, C] = this.vertices, mid = (P, Q) => ({ x: (P.x + Q.x) / 2, y: (P.y + Q.y) / 2 });
+        return [{ from: A, to: mid(B, C), name: 'Median from A' }, { from: B, to: mid(A, C), name: 'Median from B' }, { from: C, to: mid(A, B), name: 'Median from C' }];
     }
-
-    /**
-     * Get all altitudes
-     */
+    /** Each altitude drops from a corner at right angles onto the opposite side (extended if need be). foot is where it lands. */
     getAltitudes() {
         const [A, B, C] = this.vertices;
-        const lineBC = StraightLinesEngine.fromTwoPoints(B.x, B.y, C.x, C.y);
-        const lineAC = StraightLinesEngine.fromTwoPoints(A.x, A.y, C.x, C.y);
-        const lineAB = StraightLinesEngine.fromTwoPoints(A.x, A.y, B.x, B.y);
-
-        return [
-            { from: A, line: lineBC.getPerpendicularThrough(A.x, A.y), name: 'Altitude from A' },
-            { from: B, line: lineAC.getPerpendicularThrough(B.x, B.y), name: 'Altitude from B' },
-            { from: C, line: lineAB.getPerpendicularThrough(C.x, C.y), name: 'Altitude from C' }
-        ];
+        const make = (P, Q, R, name) => {
+            const side = StraightLinesEngine.fromTwoPoints(Q.x, Q.y, R.x, R.y);
+            return { from: P, side, line: side.getPerpendicularThrough(P.x, P.y), foot: side.getPerpendicularFoot(P.x, P.y), name };
+        };
+        return [make(A, B, C, 'Altitude from A'), make(B, A, C, 'Altitude from B'), make(C, A, B, 'Altitude from C')];
+    }
+    /** Each angle bisector meets the opposite side at the point that divides it in the ratio of the two adjacent sides. */
+    getAngleBisectors() {
+        const [A, B, C] = this.vertices, { a, b, c } = this.sides;
+        const split = (P, Q, wP, wQ) => ({ x: (wP * P.x + wQ * Q.x) / (wP + wQ), y: (wP * P.y + wQ * Q.y) / (wP + wQ) });
+        return [{ from: A, to: split(B, C, b, c), name: 'Bisector from A' }, { from: B, to: split(A, C, a, c), name: 'Bisector from B' }, { from: C, to: split(A, B, a, b), name: 'Bisector from C' }];
+    }
+    /** The line through the circumcentre, centroid and orthocentre. null for an equilateral triangle, where they coincide. */
+    getEulerLine() {
+        const O = this.getCircumcentre(), H = this.getOrthocentre();
+        if (!O || !H || Math.hypot(O.x - H.x, O.y - H.y) < 1e-9) return null;
+        const L = StraightLinesEngine.fromTwoPoints(O.x, O.y, H.x, H.y);
+        L.type = 'Euler line';
+        return L;
     }
 }
 
 // =====================================================
-// PAIR OF STRAIGHT LINES
+// A SECOND-DEGREE EQUATION THAT IS REALLY TWO LINES
 // =====================================================
 
 class PairOfLines {
-    /**
-     * Parse homogeneous equation: ax² + 2hxy + by² = 0
-     * Returns two lines through origin
-     */
+    /** ax² + 2hxy + by² = 0: two lines through the origin when h² > ab, one doubled line when h² = ab. */
     static fromHomogeneous(a, h, b) {
-        // Lines: y/x = m where am² + 2hm + b = 0... wait, that's wrong
-        // Actually: y = mx where bm² + 2hm + a = 0 (divide by x²)
-        const disc = h * h - a * b;
-        if (disc < 0) return { error: 'No real lines (discriminant < 0)' };
-
-        const sqrtDisc = Math.sqrt(disc);
-        const m1 = (-h + sqrtDisc) / b;
-        const m2 = (-h - sqrtDisc) / b;
-
-        const line1 = StraightLinesEngine.fromSlopeIntercept(m1, 0);
-        const line2 = StraightLinesEngine.fromSlopeIntercept(m2, 0);
-
-        // Angle between lines
-        const tanAngle = Math.abs(2 * sqrtDisc / (a + b));
-        const angle = Math.atan(tanAngle);
-
-        return { line1, line2, angle, slopes: [m1, m2] };
+        const out = this.fromCoefficients({ A: a, B: 2 * h, C: b, D: 0, E: 0, F: 0 });
+        if (out.error) return { error: h * h - a * b < 0 ? 'No real lines: h² - ab is negative, so only the origin fits.' : out.error };
+        out.slopes = [out.line1.m, out.line2.m];
+        return out;
     }
 
-    /**
-     * Parse general second degree: ax² + 2hxy + by² + 2gx + 2fy + c = 0
-     * Condition: abc + 2fgh - af² - bg² - ch² = 0
-     */
+    /** ax² + 2hxy + by² + 2gx + 2fy + c = 0 is a pair of lines exactly when Δ = abc + 2fgh - af² - bg² - ch² = 0. */
     static fromGeneral(a, h, b, g, f, c) {
         const delta = a * b * c + 2 * f * g * h - a * f * f - b * g * g - c * h * h;
-        if (Math.abs(delta) > 0.01) {
-            return { error: 'Not a pair of lines (Δ ≠ 0)', delta };
-        }
+        const out = this.fromCoefficients({ A: a, B: 2 * h, C: b, D: 2 * g, E: 2 * f, F: c });
+        out.delta = delta;
+        return out;
+    }
 
-        // Find point of intersection
-        const det = a * b - h * h;
-        if (Math.abs(det) < 0.0001) {
-            return { error: 'Parallel lines or degenerate case' };
-        }
-
-        const x0 = (h * f - b * g) / det;
-        const y0 = (h * g - a * f) / det;
-
-        // Get slopes from homogeneous part
-        const homoResult = this.fromHomogeneous(a, h, b);
-        if (homoResult.error) return homoResult;
-
-        // Create lines through (x0, y0) with those slopes
-        const line1 = StraightLinesEngine.fromPointSlope(x0, y0, homoResult.slopes[0]);
-        const line2 = StraightLinesEngine.fromPointSlope(x0, y0, homoResult.slopes[1]);
-
-        return {
-            line1,
-            line2,
-            intersection: { x: x0, y: y0 },
-            angle: homoResult.angle
-        };
+    /** From the coefficients of A x² + B xy + C y² + D x + E y + F = 0. */
+    static fromCoefficients(q) {
+        const red = CGcore.reduceConic(q);
+        if (red.type !== 'lines') return { error: red.type === 'point' ? 'Only one point fits this equation, so there are no real lines.' : `Not a pair of lines (Δ ≠ 0): this is ${CGcore.conicName(red)}.`, kind: red.type };
+        const [l1, l2] = red.lines.map(l => new Line(l.A, l.B, l.C, { type: 'pair' }));
+        return { line1: l1, line2: l2, parallel: !!red.parallel, intersection: red.parallel ? null : red.centre, angle: TwoLineOperations.angleBetween(l1, l2) };
     }
 }
 
@@ -548,12 +303,12 @@ class PairOfLines {
 // =====================================================
 
 const STRAIGHT_LINE_PRESETS = [
-    { name: 'Slope-Intercept', equation: 'y = 2x + 3', description: 'm = 2, c = 3' },
-    { name: 'Horizontal', equation: 'y = 4', description: 'Parallel to x-axis' },
-    { name: 'Vertical', equation: 'x = 2', description: 'Parallel to y-axis' },
-    { name: 'Intercept Form', equation: 'x/3 + y/4 = 1', description: 'x-int=3, y-int=4' },
-    { name: 'Through Origin', equation: 'y = -x', description: '45° line, negative slope' },
-    { name: 'General Form', equation: '2x + 3y - 6 = 0', description: 'Standard form' }
+    { name: 'Slope-intercept', equation: 'y = 2x + 3', description: 'm = 2, c = 3' },
+    { name: 'General form', equation: '3x + 4y = 10', description: 'Slope -3/4' },
+    { name: 'Intercept form', equation: 'x/3 + y/4 = 1', description: 'Cuts the axes at 3 and 4' },
+    { name: 'Point-slope', equation: 'y - 2 = 3(x - 1)', description: 'Through (1, 2) with slope 3' },
+    { name: 'Vertical', equation: 'x = 2', description: 'Parallel to the y-axis: no slope' },
+    { name: 'Pair of lines', equation: 'x² - 5xy + 6y² = 0', description: 'Splits into x = 2y and x = 3y' },
 ];
 
 if (typeof module !== 'undefined' && module.exports) {

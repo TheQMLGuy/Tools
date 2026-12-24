@@ -1,441 +1,197 @@
 /**
- * Advanced Ellipse Engine - Comprehensive Coordinate Geometry
- * 
- * Features:
- * - Multiple forms: x²/a² + y²/b² = 1, shifted, general
- * - Parametric representation: (a cos θ, b sin θ)
- * - Tangent forms: point, parametric, slope
- * - Normal forms: point, parametric
- * - Director circle, chord of contact
+ * Ellipse engine.
+ *
+ * - Reads any ellipse equation: x²/a² + y²/b² = 1, shifted, expanded (4x² + 9y² - 8x = 32), or tilted (with an xy term)
+ * - Centre, semi-axes a ≥ b, foci, vertices, eccentricity, directrices, latus rectum, area, perimeter
+ * - Parametric point, tangent and normal at a point, tangents with a given slope, director circle
+ *
+ * The ellipse is stored as its centre (h, k), its semi-axes a ≥ b, and u, the unit vector along the major axis.
+ * Every line is returned in general form Ax + By + C = 0 (see conic-core.js).
  */
+var CGcore = typeof CG !== 'undefined' ? CG : require('../conic-core.js');
 
 class AdvancedEllipseEngine {
-    constructor() {
-        this.reset();
-    }
+    constructor() { this.reset(); }
 
     reset() {
-        this.h = 0;          // Center x
-        this.k = 0;          // Center y
-        this.a = 2;          // Semi-major axis
-        this.b = 1;          // Semi-minor axis
-        this.isHorizontal = true; // Major axis along x
-
+        this.h = 0; this.k = 0;        // centre
+        this.a = 5; this.b = 3;        // semi-major and semi-minor axis
+        this.u = { x: 1, y: 0 };       // direction of the major axis
         this.properties = null;
-        this.currentTheta = 0;
+        this.currentTheta = Math.PI / 3;
     }
 
-    // =====================================================
-    // BIDIRECTIONAL SETTERS
-    // =====================================================
+    /** Angle of the major axis in degrees: 0 lies along x, 90 stands upright. */
+    get tilt() { return CGcore.degOf(this.u); }
+    get isHorizontal() { return this.u.y === 0; }
+    get isVertical() { return this.u.x === 0; }
+
+    // ----------------------------------------------------- ways to define the ellipse
 
     setFromEquation(equation) {
-        let eq = equation.replace(/\s+/g, '').toLowerCase();
-        eq = eq.replace(/²/g, '^2');
-
-        // x²/a² + y²/b² = 1
-        let match = eq.match(/x\^2\/(\d+\.?\d*)\+y\^2\/(\d+\.?\d*)=1/);
-        if (match) {
-            const a2 = parseFloat(match[1]);
-            const b2 = parseFloat(match[2]);
-            this.h = 0; this.k = 0;
-            if (a2 >= b2) {
-                this.a = Math.sqrt(a2); this.b = Math.sqrt(b2); this.isHorizontal = true;
-            } else {
-                this.a = Math.sqrt(b2); this.b = Math.sqrt(a2); this.isHorizontal = false;
-            }
-            return this.calculate();
+        const q = CGcore.parseEquation(equation);
+        if (q.error) return { error: q.error };
+        const red = CGcore.reduceConic(q);
+        if (red.type === 'circle') { this.h = red.centre.x; this.k = red.centre.y; this.a = this.b = red.a; this.u = { x: 1, y: 0 }; return this.calculate(); }
+        if (red.type !== 'ellipse') {
+            if (red.type === 'nothing') return { error: red.note };
+            return { error: `That is ${CGcore.conicName(red)}, not an ellipse. An ellipse has x² and y² terms of the same sign (B² - 4AC < 0).` };
         }
-
-        // (x-h)²/a² + (y-k)²/b² = 1
-        match = eq.match(/\(x([+-][\d.]+)?\)\^2\/(\d+\.?\d*)\+\(y([+-][\d.]+)?\)\^2\/(\d+\.?\d*)=1/);
-        if (match) {
-            this.h = match[1] ? -parseFloat(match[1]) : 0;
-            this.k = match[3] ? -parseFloat(match[3]) : 0;
-            const a2 = parseFloat(match[2]);
-            const b2 = parseFloat(match[4]);
-            if (a2 >= b2) {
-                this.a = Math.sqrt(a2); this.b = Math.sqrt(b2); this.isHorizontal = true;
-            } else {
-                this.a = Math.sqrt(b2); this.b = Math.sqrt(a2); this.isHorizontal = false;
-            }
-            return this.calculate();
-        }
-
-        return { error: 'Could not parse ellipse equation' };
-    }
-
-    setFromParameters(a, b, h = 0, k = 0, isHorizontal = true) {
-        this.a = Math.max(a, b);
-        this.b = Math.min(a, b);
-        this.h = h;
-        this.k = k;
-        this.isHorizontal = isHorizontal;
+        this.h = red.centre.x; this.k = red.centre.y; this.a = red.a; this.b = red.b; this.u = red.u;
         return this.calculate();
     }
 
-    setFromFoci(f1, f2) {
-        // Foci determine center and c value
-        this.h = (f1.x + f2.x) / 2;
-        this.k = (f1.y + f2.y) / 2;
-        const c = Math.sqrt((f2.x - f1.x) ** 2 + (f2.y - f1.y) ** 2) / 2;
-        this.isHorizontal = Math.abs(f2.x - f1.x) > Math.abs(f2.y - f1.y);
-        // Need a to complete: b² = a² - c², so a must be set separately
-        // For now, set a = c * 1.5 as default
-        this.a = c * 1.5;
-        this.b = Math.sqrt(this.a * this.a - c * c);
+    /** orientation: true or 'horizontal' (major axis along x), false or 'vertical' (along y), or an angle in degrees. */
+    setFromParameters(a, b, h = 0, k = 0, orientation = true) {
+        if (!(a > 0) || !(b > 0)) return { error: 'Both semi-axes must be positive.' };
+        let deg = orientation === true || orientation === 'horizontal' ? 0 : orientation === false || orientation === 'vertical' ? 90 : Number(orientation);
+        if (!isFinite(deg)) deg = 0;
+        if (a < b) { [a, b] = [b, a]; deg += 90; }            // the longer one is the major axis
+        deg = ((deg % 180) + 180) % 180; if (deg > 90) deg -= 180;
+        this.a = a; this.b = b; this.h = h; this.k = k; this.u = CGcore.unitAt(deg);
         return this.calculate();
     }
 
-    setCenter(h, k) {
-        this.h = h;
-        this.k = k;
+    /** Two foci and the constant sum of distances 2a define an ellipse. */
+    setFromFoci(f1, f2, sum) {
+        const c = Math.hypot(f2.x - f1.x, f2.y - f1.y) / 2, a = (sum === undefined ? 3 * c : sum) / 2;
+        if (!(a > c)) return { error: 'The sum of the two distances must be more than the distance between the foci.' };
+        let u = c < 1e-12 ? { x: 1, y: 0 } : CGcore.snap({ x: f2.x - f1.x, y: f2.y - f1.y });
+        if (u.x < 0 || (u.x === 0 && u.y < 0)) u = { x: -u.x, y: -u.y };
+        this.h = (f1.x + f2.x) / 2; this.k = (f1.y + f2.y) / 2; this.a = a; this.b = Math.sqrt(a * a - c * c); this.u = u;
         return this.calculate();
     }
 
-    // =====================================================
-    // CALCULATE ALL PROPERTIES
-    // =====================================================
+    setCenter(h, k) { this.h = h; this.k = k; return this.calculate(); }
+
+    // ----------------------------------------------------- everything about the ellipse
 
     calculate() {
-        const { h, k, a, b, isHorizontal } = this;
+        const { h, k, a, b, u } = this, V = CGcore.V;
+        if (!(a > 0) || !(b > 0)) return { error: 'Both semi-axes must be positive.' };
+        if (a < b) return { error: 'a is the semi-major axis, so it cannot be shorter than b.' };
+        const center = { x: h, y: k }, v = V.rot90(u);
+        const c = Math.sqrt(Math.max(0, a * a - b * b)), e = c / a;
+        this.frame = CGcore.Central.fromAxis(center, u, a, b, +1);
+        this.p = 1 / Math.sqrt(this.frame.s1); this.q = 1 / Math.sqrt(this.frame.s2);     // semi-axes along the frame's X and Y
 
-        if (a <= 0 || b <= 0) return { error: 'Axes must be positive' };
-        if (a < b) return { error: 'a must be ≥ b for standard form' };
-
-        const c = Math.sqrt(a * a - b * b);
-        const e = c / a;
-
-        const center = { x: h, y: k };
-
-        // Foci
-        const foci = isHorizontal
-            ? [{ x: h - c, y: k }, { x: h + c, y: k }]
-            : [{ x: h, y: k - c }, { x: h, y: k + c }];
-
-        // Vertices (on major axis)
-        const vertices = isHorizontal
-            ? [{ x: h - a, y: k }, { x: h + a, y: k }]
-            : [{ x: h, y: k - a }, { x: h, y: k + a }];
-
-        // Co-vertices (on minor axis)
-        const coVertices = isHorizontal
-            ? [{ x: h, y: k - b }, { x: h, y: k + b }]
-            : [{ x: h - b, y: k }, { x: h + b, y: k }];
-
-        // Directrices
-        const directrices = isHorizontal
-            ? { type: 'vertical', values: [h - a / e, h + a / e] }
-            : { type: 'horizontal', values: [k - a / e, k + a / e] };
-
-        // Latus rectum
-        const latusRectum = (2 * b * b) / a;
-
-        // Area and perimeter (Ramanujan approximation)
-        const area = Math.PI * a * b;
-        const perimeter = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
-
-        // Intercepts
-        const xIntercepts = this._getXIntercepts();
-        const yIntercepts = this._getYIntercepts();
-
-        // Equations
-        const equations = this._getEquationForms();
-
-        // Director circle
-        const directorCircle = { center, radius: Math.sqrt(a * a + b * b) };
+        const foci = [V.add(center, u, -c), V.add(center, u, c)];
+        const along = V.dot(u, center);
+        const directrixLines = e > 1e-9 ? [-1, 1].map(sg => CGcore.line(u.x, u.y, -(along + sg * a / e), { type: 'directrix' })) : [];
+        const half = b * b / a;                                                            // half the latus rectum
+        const raw = this.frame.coefficients(), scale = a * a * b * b;
+        const general = { A: raw.A * scale, B: raw.B * scale, C: raw.C * scale, D: raw.D * scale, E: raw.E * scale, F: raw.F * scale };
+        const cuts = CGcore.axisIntercepts(general);
 
         this.properties = {
-            center,
-            semiMajor: a,
-            semiMinor: b,
+            center, semiMajor: a, semiMinor: b, c, eccentricity: e, tilt: this.tilt,
+            isHorizontal: this.isHorizontal, isVertical: this.isVertical, isCircle: e < 1e-9,
             foci,
-            vertices,
-            coVertices,
-            c,
-            eccentricity: e,
-            directrices,
-            latusRectum,
-            area,
-            perimeter,
-            xIntercepts,
-            yIntercepts,
-            equations,
-            directorCircle,
-            isHorizontal
+            vertices: [V.add(center, u, -a), V.add(center, u, a)],
+            coVertices: [V.add(center, v, -b), V.add(center, v, b)],
+            directrices: {
+                lines: directrixLines, distance: e > 1e-9 ? a / e : Infinity,
+                type: this.isHorizontal ? 'vertical' : this.isVertical ? 'horizontal' : 'tilted',
+                values: e > 1e-9 ? [-1, 1].map(sg => (this.isVertical ? k : h) + sg * a / e) : [],
+            },
+            latusRectum: 2 * half,
+            latusRectumEnds: foci.map(f => [V.add(f, v, -half), V.add(f, v, half)]),
+            area: Math.PI * a * b,
+            perimeter: Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))),     // Ramanujan's approximation
+            xIntercepts: cuts.x, yIntercepts: cuts.y,
+            general,
+            directorCircle: { center, radius: Math.sqrt(a * a + b * b) },
         };
-
+        this.properties.equations = this._getEquationForms();
         return this.properties;
     }
 
-    _getXIntercepts() {
-        const { h, k, a, b, isHorizontal } = this;
-        const intercepts = [];
-
-        // At y = 0: check if ellipse intersects x-axis
-        if (isHorizontal) {
-            const disc = 1 - (k * k) / (b * b);
-            if (disc >= 0) {
-                const xOffset = a * Math.sqrt(disc);
-                intercepts.push({ x: h + xOffset, y: 0 });
-                if (xOffset > 0.0001) intercepts.push({ x: h - xOffset, y: 0 });
-            }
-        } else {
-            const disc = 1 - (k * k) / (a * a);
-            if (disc >= 0) {
-                const xOffset = b * Math.sqrt(disc);
-                intercepts.push({ x: h + xOffset, y: 0 });
-                if (xOffset > 0.0001) intercepts.push({ x: h - xOffset, y: 0 });
-            }
-        }
-        return intercepts;
-    }
-
-    _getYIntercepts() {
-        const { h, k, a, b, isHorizontal } = this;
-        const intercepts = [];
-
-        if (isHorizontal) {
-            const disc = 1 - (h * h) / (a * a);
-            if (disc >= 0) {
-                const yOffset = b * Math.sqrt(disc);
-                intercepts.push({ x: 0, y: k + yOffset });
-                if (yOffset > 0.0001) intercepts.push({ x: 0, y: k - yOffset });
-            }
-        } else {
-            const disc = 1 - (h * h) / (b * b);
-            if (disc >= 0) {
-                const yOffset = a * Math.sqrt(disc);
-                intercepts.push({ x: 0, y: k + yOffset });
-                if (yOffset > 0.0001) intercepts.push({ x: 0, y: k - yOffset });
-            }
-        }
-        return intercepts;
-    }
-
     _getEquationForms() {
-        const { h, k, a, b, isHorizontal } = this;
-
-        let standard, parametric;
-
-        if (h === 0 && k === 0) {
-            standard = isHorizontal
-                ? `x²/${this._fmt(a * a)} + y²/${this._fmt(b * b)} = 1`
-                : `x²/${this._fmt(b * b)} + y²/${this._fmt(a * a)} = 1`;
-        } else {
-            standard = isHorizontal
-                ? `(x ${this._fmtOff(-h)})²/${this._fmt(a * a)} + (y ${this._fmtOff(-k)})²/${this._fmt(b * b)} = 1`
-                : `(x ${this._fmtOff(-h)})²/${this._fmt(b * b)} + (y ${this._fmtOff(-k)})²/${this._fmt(a * a)} = 1`;
-        }
-
-        if (isHorizontal) {
-            parametric = h === 0 && k === 0
-                ? `x = ${this._fmt(a)}cos(θ), y = ${this._fmt(b)}sin(θ)`
-                : `x = ${this._fmt(h)} + ${this._fmt(a)}cos(θ), y = ${this._fmt(k)} + ${this._fmt(b)}sin(θ)`;
-        } else {
-            parametric = h === 0 && k === 0
-                ? `x = ${this._fmt(b)}cos(θ), y = ${this._fmt(a)}sin(θ)`
-                : `x = ${this._fmt(h)} + ${this._fmt(b)}cos(θ), y = ${this._fmt(k)} + ${this._fmt(a)}sin(θ)`;
-        }
-
-        return { standard, parametric };
-    }
-
-    // =====================================================
-    // PARAMETRIC REPRESENTATION
-    // =====================================================
-
-    getParametricPoint(theta) {
-        const { h, k, a, b, isHorizontal } = this;
-        if (isHorizontal) {
-            return { x: h + a * Math.cos(theta), y: k + b * Math.sin(theta), theta };
-        } else {
-            return { x: h + b * Math.cos(theta), y: k + a * Math.sin(theta), theta };
-        }
-    }
-
-    getAngleFromPoint(x, y) {
-        const { h, k, a, b, isHorizontal } = this;
-        if (isHorizontal) {
-            return Math.atan2((y - k) / b, (x - h) / a);
-        } else {
-            return Math.atan2((y - k) / a, (x - h) / b);
-        }
-    }
-
-    // =====================================================
-    // LINE TOOLS: TANGENT, NORMAL
-    // =====================================================
-
-    /**
-     * Tangent at parametric point θ
-     * For x²/a² + y²/b² = 1, tangent at (a cos θ, b sin θ):
-     * (x cos θ)/a + (y sin θ)/b = 1
-     */
-    getTangentAt(theta) {
-        const { h, k, a, b, isHorizontal } = this;
-        const point = this.getParametricPoint(theta);
-        const cosT = Math.cos(theta), sinT = Math.sin(theta);
-
-        // Coefficients for Ax + By + C = 0
-        let A, B, C;
-        if (isHorizontal) {
-            A = cosT / a;
-            B = sinT / b;
-            C = -(A * h + B * k + 1);
-        } else {
-            A = cosT / b;
-            B = sinT / a;
-            C = -(A * h + B * k + 1);
-        }
-
-        // Convert to y = mx + c if not vertical
-        if (Math.abs(B) < 0.0001) {
+        const { h, k, p, q } = this, f = n => CGcore.fmt(n);
+        const sq = (v, c) => (f(c) === '0' ? `${v}²` : `(${v} ${c > 0 ? '-' : '+'} ${f(Math.abs(c))})²`);
+        const shift = (c, body) => (f(c) === '0' ? body : `${f(c)} + ${body}`);
+        const general = CGcore.polyText(this.properties.general);
+        if (this.isHorizontal || this.isVertical) {
             return {
-                type: 'tangent', point, theta,
-                isVertical: true, equation: `x = ${this._fmt(point.x)}`
+                standard: `${sq('x', h)}/${f(p * p)} + ${sq('y', k)}/${f(q * q)} = 1`,
+                parametric: `x = ${shift(h, f(p) + ' cos θ')},  y = ${shift(k, f(q) + ' sin θ')}`,
+                general,
             };
         }
-
-        const m = -A / B;
-        const c = -C / B;
-
+        const turn = f(CGcore.degOf(this.frame.e1));
         return {
-            type: 'tangent', point, theta,
-            slope: m,
-            equation: this._formatLineEquation(m, c),
-            getY: (x) => m * x + c
+            standard: `X²/${f(p * p)} + Y²/${f(q * q)} = 1,  in axes turned ${turn}° about (${f(h)}, ${f(k)})`,
+            parametric: `X = ${f(p)} cos θ,  Y = ${f(q)} sin θ  (same turned axes)`,
+            general,
         };
     }
 
-    /**
-     * Tangent by slope m
-     * y = mx ± √(a²m² + b²)
-     */
-    getTangentBySlope(m) {
-        const { h, k, a, b, isHorizontal } = this;
-        const a2 = isHorizontal ? a : b;
-        const b2 = isHorizontal ? b : a;
-
-        const offset = Math.sqrt(a2 * a2 * m * m + b2 * b2);
-        const c1 = k - m * h + offset;
-        const c2 = k - m * h - offset;
-
-        return [
-            { type: 'tangent', slope: m, equation: this._formatLineEquation(m, c1), getY: (x) => m * x + c1 },
-            { type: 'tangent', slope: m, equation: this._formatLineEquation(m, c2), getY: (x) => m * x + c2 }
+    /** The arithmetic behind the main numbers. */
+    getSteps() {
+        const { a, b } = this, P = this.properties, f = n => CGcore.fmt(n);
+        const steps = [
+            `a² = ${f(a * a)}, b² = ${f(b * b)}  (the larger one belongs to the major axis)`,
+            `c = √(a² - b²) = √(${f(a * a)} - ${f(b * b)}) = ${f(P.c)}   (centre to each focus)`,
+            `e = c / a = ${f(P.c)} / ${f(a)} = ${f(P.eccentricity)}`,
         ];
+        if (!P.isCircle) steps.push(`Directrices sit a / e = ${f(a)} / ${f(P.eccentricity)} = ${f(a / P.eccentricity)} from the centre`);
+        steps.push(`Latus rectum = 2b² / a = ${f(P.latusRectum)}`);
+        if (!this.isHorizontal && !this.isVertical) steps.push(`The xy term turns the axes: the major axis points ${f(this.tilt)}° from x`);
+        return steps;
     }
 
-    /**
-     * Normal at parametric point θ
-     */
-    getNormalAt(theta) {
-        const { h, k, a, b, isHorizontal } = this;
+    // ----------------------------------------------------- points on the ellipse
+
+    /** The point at eccentric angle θ. For an upright or level ellipse this is the textbook (h + p cos θ, k + q sin θ). */
+    getParametricPoint(theta) { const w = this.frame.world(this.p * Math.cos(theta), this.q * Math.sin(theta)); w.theta = theta; return w; }
+
+    getAngleFromPoint(x, y) { const l = this.frame.local({ x, y }); return Math.atan2(l.Y / this.q, l.X / this.p); }
+
+    // ----------------------------------------------------- tangent and normal
+
+    /** Tangent at θ: it runs along the derivative (-p sin θ, q cos θ) of the parametric point. */
+    getTangentAt(theta) {
         const point = this.getParametricPoint(theta);
-        const cosT = Math.cos(theta), sinT = Math.sin(theta);
-
-        // Normal: ax/cos θ - by/sin θ = a² - b²
-        if (Math.abs(sinT) < 0.0001) {
-            // At ends of major axis, normal is vertical
-            return {
-                type: 'normal', point, theta,
-                isVertical: true, equation: `x = ${this._fmt(point.x)}`
-            };
-        }
-        if (Math.abs(cosT) < 0.0001) {
-            // At ends of minor axis, normal is horizontal
-            return {
-                type: 'normal', point, theta,
-                isHorizontal: true, equation: `y = ${this._fmt(point.y)}`,
-                getY: () => point.y
-            };
-        }
-
-        const a2 = isHorizontal ? a : b;
-        const b2 = isHorizontal ? b : a;
-
-        const m = (a2 * sinT) / (b2 * cosT);
-        const c = point.y - m * point.x;
-
-        return {
-            type: 'normal', point, theta,
-            slope: m,
-            equation: this._formatLineEquation(m, c),
-            getY: (x) => m * x + c
-        };
+        return CGcore.lineThrough(point, this.frame.dir(-this.p * Math.sin(theta), this.q * Math.cos(theta)), { type: 'tangent', point, theta });
     }
 
-    /**
-     * Check if point is inside, on, or outside ellipse
-     */
+    /** Normal at θ: through the same point, at right angles to the tangent. */
+    getNormalAt(theta) {
+        const point = this.getParametricPoint(theta);
+        return CGcore.lineThrough(point, CGcore.V.rot90(this.frame.dir(-this.p * Math.sin(theta), this.q * Math.cos(theta))), { type: 'normal', point, theta });
+    }
+
+    /** The two tangents with slope m. For x²/a² + y²/b² = 1 these are y = mx ± √(a²m² + b²). */
+    getTangentBySlope(m) { return this.frame.tangentsAlong({ x: 1, y: m }); }
+
+    /** 'inside', 'on' or 'outside'. */
     getPointPosition(px, py) {
-        const { h, k, a, b, isHorizontal } = this;
-        const a2 = isHorizontal ? a : b;
-        const b2 = isHorizontal ? b : a;
-
-        const value = ((px - h) ** 2) / (a2 ** 2) + ((py - k) ** 2) / (b2 ** 2);
-
-        if (Math.abs(value - 1) < 0.01) return 'on';
-        if (value < 1) return 'inside';
-        return 'outside';
+        const l = this.frame.local({ x: px, y: py }), value = this.frame.s1 * l.X * l.X + this.frame.s2 * l.Y * l.Y;
+        return Math.abs(value - 1) < 1e-9 ? 'on' : value < 1 ? 'inside' : 'outside';
     }
 
-    // =====================================================
-    // PLOTTING
-    // =====================================================
+    // ----------------------------------------------------- plotting
 
-    generatePlotPoints(steps = 100) {
+    generatePlotPoints(steps = 180) {
         const points = [];
-        const dTheta = (2 * Math.PI) / steps;
-        for (let i = 0; i <= steps; i++) {
-            points.push(this.getParametricPoint(i * dTheta));
-        }
+        for (let i = 0; i <= steps; i++) points.push(this.getParametricPoint(i * 2 * Math.PI / steps));
         return points;
     }
 
     getViewBounds(padding = 1) {
-        const { h, k, a, b } = this;
-        const maxAxis = Math.max(a, b);
-        return {
-            minX: h - maxAxis - padding,
-            maxX: h + maxAxis + padding,
-            minY: k - maxAxis - padding,
-            maxY: k + maxAxis + padding
-        };
-    }
-
-    // =====================================================
-    // FORMATTING HELPERS
-    // =====================================================
-
-    _fmt(n) {
-        if (Number.isInteger(n)) return n.toString();
-        if (Math.abs(n) < 0.0001) return '0';
-        return n.toFixed(3).replace(/\.?0+$/, '');
-    }
-
-    _fmtOff(n) {
-        if (Math.abs(n) < 0.0001) return '';
-        return n > 0 ? `+ ${this._fmt(n)}` : `- ${this._fmt(Math.abs(n))}`;
-    }
-
-    _formatLineEquation(m, c) {
-        if (Math.abs(m) < 0.0001) return `y = ${this._fmt(c)}`;
-        if (Math.abs(c) < 0.0001) return `y = ${this._fmt(m)}x`;
-        return c > 0 ? `y = ${this._fmt(m)}x + ${this._fmt(c)}` : `y = ${this._fmt(m)}x - ${this._fmt(Math.abs(c))}`;
+        const { h, k, a, b, u } = this;
+        const wx = Math.sqrt(a * a * u.x * u.x + b * b * u.y * u.y), wy = Math.sqrt(a * a * u.y * u.y + b * b * u.x * u.x);
+        return CGcore.box([{ x: h - wx, y: k - wy }, { x: h + wx, y: k + wy }], 0.25 * padding);
     }
 }
 
 const ELLIPSE_PRESETS = [
-    { name: 'Standard', equation: 'x²/9 + y²/4 = 1', description: 'a=3, b=2, horizontal' },
-    { name: 'Vertical', equation: 'x²/4 + y²/9 = 1', description: 'a=3, b=2, vertical' },
-    { name: 'Circle-like', equation: 'x²/4 + y²/3 = 1', description: 'e ≈ 0.5' },
-    { name: 'Elongated', equation: 'x²/25 + y²/4 = 1', description: 'e ≈ 0.92' },
-    { name: 'Shifted', equation: '(x-2)²/9 + (y-1)²/4 = 1', description: 'Center (2,1)' },
-    { name: 'Unit Circle', equation: 'x²/1 + y²/1 = 1', description: 'Circle, e=0' }
+    { name: 'Level', equation: 'x²/25 + y²/9 = 1', description: 'a = 5, b = 3, foci (±4, 0), e = 0.8' },
+    { name: 'Upright', equation: 'x²/4 + y²/9 = 1', description: 'a = 3 along y, b = 2' },
+    { name: 'Shifted', equation: '(x - 2)²/9 + (y - 1)²/4 = 1', description: 'Centre (2, 1)' },
+    { name: 'Expanded', equation: '4x² + 9y² - 16x + 18y = 11', description: 'Complete the square: centre (2, -1), a = 3, b = 2' },
+    { name: 'Tilted', equation: '5x² + 4xy + 8y² = 36', description: 'An xy term turns the axes; a = 3, b = 2' },
+    { name: 'Nearly round', equation: 'x²/4 + y²/3 = 1', description: 'e = 0.5' },
 ];
 
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { AdvancedEllipseEngine, ELLIPSE_PRESETS };
-}
+if (typeof module !== 'undefined' && module.exports) module.exports = { AdvancedEllipseEngine, ELLIPSE_PRESETS };

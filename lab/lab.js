@@ -181,7 +181,7 @@ const $ = x => (typeof x === 'string' ? document.querySelector(x) : x);
 export class Plot {
   constructor(host, opts = {}) {
     this.host = $(host);
-    this.o = Object.assign({ x: [-4, 4], y: [-4, 4], equal: false, axes: true, grid: true, xLabel: '', yLabel: '', title: '', pad: null, draw: null }, opts);
+    this.o = Object.assign({ x: [-4, 4], y: [-4, 4], equal: false, axes: true, yTicks: true, grid: true, xLabel: '', yLabel: '', title: '', pad: null, avoid: false, draw: null }, opts);
     this.canvas = el('canvas');
     this.host.appendChild(this.canvas);
     if (this.o.title) this.host.appendChild(el('div', 'lab-plot-title', this.o.title));
@@ -226,6 +226,7 @@ export class Plot {
     if (!this.host.isConnected) return;
     this._layout();
     const { g, w, h, rect: r, view: v } = this;
+    this._boxes = [];
     g.clearRect(0, 0, w, h);
     g.fillStyle = theme.c('--plot-ground'); g.fillRect(0, 0, w, h);
     const xt = ticks(v.x[0], v.x[1], Math.max(3, Math.round(r.W / 90))), yt = ticks(v.y[0], v.y[1], Math.max(3, Math.round(r.H / 60)));
@@ -242,7 +243,7 @@ export class Plot {
       g.fillStyle = theme.c('--plot-axis'); g.font = '500 11px ' + theme.c('--font-mono'); g.textBaseline = 'top'; g.textAlign = 'center';
       for (const t of xt) g.fillText(tickText(t), this.px(t, 0)[0], r.T + r.H + 6);
       g.textAlign = 'right'; g.textBaseline = 'middle';
-      for (const t of yt) g.fillText(tickText(t), r.L - 7, this.px(0, t)[1]);
+      if (this.o.yTicks) for (const t of yt) g.fillText(tickText(t), r.L - 7, this.px(0, t)[1]);
       g.fillStyle = theme.c('--ink-muted'); g.font = '600 12px ' + theme.c('--font-sans');
       if (this.o.xLabel) { g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText(this.o.xLabel, r.L + r.W / 2, h - 5); }
       if (this.o.yLabel) { g.save(); g.translate(13, r.T + r.H / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(this.o.yLabel, 0, 0); g.restore(); }
@@ -318,11 +319,13 @@ export class Plot {
     g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] - s * Math.cos(ang - 0.4), b[1] - s * Math.sin(ang - 0.4)); g.lineTo(b[0] - s * Math.cos(ang + 0.4), b[1] - s * Math.sin(ang + 0.4)); g.closePath();
     g.fillStyle = o.color || theme.c('--ink'); g.globalAlpha = o.alpha ?? 1; g.fill(); g.globalAlpha = 1;
   }
-  /** Text at a world point. o: color, size, align, baseline, dx, dy (px), bg (true puts a ground-coloured plate behind it), weight, mono. */
+  /** Text at a world point. o: color, size, align, baseline, dx, dy (px), bg (true puts a ground-coloured plate behind it), weight, mono,
+      avoid (true: step aside from the labels drawn before it and stay inside the frame; new Plot(host, { avoid: true }) turns it on for every label with bg). */
   text(x, y, str, o = {}) {
-    const g = this.g, q = this.px(x, y), X = q[0] + (o.dx || 0), Y = q[1] + (o.dy || 0);
+    const g = this.g, q = this.px(x, y); let X = q[0] + (o.dx || 0), Y = q[1] + (o.dy || 0);
     g.font = `${o.weight || 600} ${o.size || 12}px ${theme.c(o.mono ? '--font-mono' : '--font-sans')}`;
     g.textAlign = o.align || 'left'; g.textBaseline = o.baseline || 'middle';
+    if (o.avoid ?? (this.o.avoid && o.bg)) [X, Y] = this._aside(q, str, o);
     if (o.bg) {
       const m = g.measureText(str), wd = m.width + 8, hh = (o.size || 12) + 6;
       const bx = g.textAlign === 'center' ? X - wd / 2 : g.textAlign === 'right' ? X - wd + 4 : X - 4;
@@ -330,6 +333,22 @@ export class Plot {
       g.fillStyle = alpha(theme.c('--plot-ground'), 0.86); g.fillRect(bx, by, wd, hh);
     }
     g.fillStyle = o.color || theme.c('--ink'); g.fillText(str, X, Y);
+  }
+  /** Where a label can go without covering an earlier one: its own place, else mirrored about its point, else a line or two up or down. */
+  _aside(q, str, o) {
+    const g = this.g, r = this.rect, size = o.size || 12, wd = g.measureText(str).width + 8, hh = size + 6, dx = o.dx || 0, dy = o.dy || 0, al = g.textAlign, mid = g.textBaseline === 'top' ? hh / 2 - 3 : g.textBaseline === 'bottom' ? 3 - hh / 2 : 0;
+    const left = (X, a) => (a === 'center' ? X - wd / 2 : a === 'right' ? X - wd + 4 : X - 4), flip = al === 'left' ? 'right' : al === 'right' ? 'left' : 'center';
+    // a label whose point is outside the frame is left alone: moving it in would name an empty place
+    if (q[0] < r.L - 2 || q[0] > r.L + r.W + 2 || q[1] < r.T - 2 || q[1] > r.T + r.H + 2) return [q[0] + dx, q[1] + dy];
+    let best = null;
+    const side = dy < 0 ? -1 : 1, up = hh + 1, tries = [[dx, dy, al], [dx, -dy, al], [-dx, dy, flip], [-dx, -dy, flip], ...[1, -1, 2, -2, 3, -3].flatMap(k => [[dx, dy + k * side * up, al], [-dx, dy + k * side * up, flip]])];
+    for (let i = 0; i < tries.length && (!best || best.hit > 0); i++) {
+      const [tx, ty, a] = tries[i], bx = clamp(left(q[0] + tx, a), r.L + 2, Math.max(r.L + 2, r.L + r.W - wd - 2)), by = clamp(q[1] + ty + mid - hh / 2, r.T + 2, Math.max(r.T + 2, r.T + r.H - hh - 2));
+      let hit = 0; for (const b of this._boxes) hit += Math.max(0, Math.min(bx + wd, b[0] + b[2]) - Math.max(bx, b[0])) * Math.max(0, Math.min(by + hh, b[1] + b[3]) - Math.max(by, b[1]));
+      if (!best || hit < best.hit) best = { hit, bx, by };
+    }
+    this._boxes.push([best.bx, best.by, wd, hh]);
+    return [best.bx + (al === 'center' ? wd / 2 : al === 'right' ? wd - 4 : 4), best.by + hh / 2 - mid];
   }
   /** Colour every cell of the view by f(x, y) → CSS colour (or null to skip). `res` is the cell size in px. */
   heat(f, { res = 6 } = {}) {
@@ -491,6 +510,8 @@ export class Chart {
 }
 
 /* ---------- controls ---------- */
+// Read-out labels are set in capitals, which would turn a symbol into another one (πr² into ΠR², k into K). Labels with symbols keep their case.
+const exact = text => /[\u0370-\u03ff²³₀-₉|=÷√∂′½]/.test(text) || /(^|[\s(])[b-zB-Z](?=$|[\s),-])/.test(text);
 export const ui = {
   /** A titled card inside `parent`; returns the element to put things in. */
   card(parent, title) {
@@ -516,10 +537,10 @@ export const ui = {
     return api;
   },
   /** A small set of choices shown as buttons. options: [[value, label], …]. Returns { value, set(v) }. */
-  seg(parent, { label = '', options, value, onChange }) {
+  seg(parent, { label = '', options, value, onChange, exact = false }) {
     const f = el('div', 'lab-field');
     if (label) f.appendChild(el('div', 'lab-field-head', `<span>${label}</span>`));
-    const row = el('div', 'lab-seg'); row.setAttribute('role', 'group'); if (label) row.setAttribute('aria-label', label);
+    const row = el('div', 'lab-seg' + (exact ? ' is-exact' : '')); row.setAttribute('role', 'group'); if (label) row.setAttribute('aria-label', label);
     let cur = value;
     const btns = options.map(([v, text]) => { const b = el('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', String(v === cur)); b.addEventListener('click', () => api.set(v)); row.appendChild(b); return [v, b]; });
     f.appendChild(row); $(parent).appendChild(f);
@@ -552,7 +573,7 @@ export const ui = {
   /** Named numbers. items: [[key, label], …]. Returns { set(key, text, gilt?) }. */
   readout(parent, items) {
     const dl = el('dl', 'lab-read'), cells = {};
-    items.forEach(([k, text]) => { const d = el('div'), dd = el('dd'); d.append(el('dt', '', text), dd); dd.textContent = '—'; cells[k] = dd; dl.appendChild(d); });
+    items.forEach(([k, text]) => { const d = el('div'), dd = el('dd'); d.append(el('dt', exact(text) ? 'is-exact' : '', text), dd); dd.textContent = '—'; cells[k] = dd; dl.appendChild(d); });
     $(parent).appendChild(dl);
     return { el: dl, set(k, text, gilt) { if (cells[k]) { cells[k].textContent = text; cells[k].classList.toggle('is-gilt', !!gilt); } } };
   },

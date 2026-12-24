@@ -1,425 +1,210 @@
 /**
- * Advanced Hyperbola Engine - Comprehensive Coordinate Geometry
- * 
- * Features:
- * - Multiple forms: x²/a² - y²/b² = 1, y²/a² - x²/b² = 1, shifted, rectangular
- * - Parametric representation: (a sec θ, b tan θ)
- * - Tangent and normal forms
- * - Asymptotes, conjugate hyperbola
- * - Director circle (when a > b)
+ * Hyperbola engine.
+ *
+ * - Reads any hyperbola equation: x²/a² - y²/b² = 1, y²/a² - x²/b² = 1, shifted, expanded, or turned (xy = 4)
+ * - Centre, a, b, foci, vertices, eccentricity, directrices, asymptotes, latus rectum, conjugate hyperbola
+ * - Parametric point (a sec θ, b tan θ), tangent and normal at a point, tangents with a given slope
+ *
+ * The hyperbola is stored as its centre (h, k), a (centre to vertex), b, and u, the unit vector along the
+ * transverse axis (the one through the vertices and foci). Lines come back in general form Ax + By + C = 0.
  */
+var CGcore = typeof CG !== 'undefined' ? CG : require('../conic-core.js');
 
 class AdvancedHyperbolaEngine {
-    constructor() {
-        this.reset();
-    }
+    constructor() { this.reset(); }
 
     reset() {
-        this.h = 0;          // Center x
-        this.k = 0;          // Center y
-        this.a = 2;          // Transverse semi-axis
-        this.b = 1;          // Conjugate semi-axis
-        this.isHorizontal = true;  // x²/a² - y²/b² = 1 (opens left/right)
-
+        this.h = 0; this.k = 0;
+        this.a = 4; this.b = 3;
+        this.u = { x: 1, y: 0 };
         this.properties = null;
-        this.currentTheta = Math.PI / 4;  // Default 45°
+        this.currentTheta = Math.PI / 4;
     }
 
-    // =====================================================
-    // BIDIRECTIONAL SETTERS
-    // =====================================================
+    /** Angle of the transverse axis in degrees: 0 opens left and right, 90 opens up and down. */
+    get tilt() { return CGcore.degOf(this.u); }
+    get isHorizontal() { return this.u.y === 0; }
+    get isVertical() { return this.u.x === 0; }
+
+    // ----------------------------------------------------- ways to define the hyperbola
 
     setFromEquation(equation) {
-        let eq = equation.replace(/\s+/g, '').toLowerCase();
-        eq = eq.replace(/²/g, '^2');
-
-        // x²/a² - y²/b² = 1
-        let match = eq.match(/x\^2\/(\d+\.?\d*)-y\^2\/(\d+\.?\d*)=1/);
-        if (match) {
-            this.h = 0; this.k = 0;
-            this.a = Math.sqrt(parseFloat(match[1]));
-            this.b = Math.sqrt(parseFloat(match[2]));
-            this.isHorizontal = true;
-            return this.calculate();
+        const q = CGcore.parseEquation(equation);
+        if (q.error) return { error: q.error };
+        const red = CGcore.reduceConic(q);
+        if (red.type !== 'hyperbola') {
+            if (red.type === 'nothing') return { error: red.note };
+            if (red.type === 'lines' && !red.parallel) return { error: `The right side works out to 0, so the hyperbola collapses onto its two asymptotes: ${red.lines.map(l => l.equation).join(' and ')}.` };
+            return { error: `That is ${CGcore.conicName(red)}, not a hyperbola. A hyperbola has x² and y² terms of opposite sign, or an xy term (B² - 4AC > 0).` };
         }
-
-        // y²/a² - x²/b² = 1
-        match = eq.match(/y\^2\/(\d+\.?\d*)-x\^2\/(\d+\.?\d*)=1/);
-        if (match) {
-            this.h = 0; this.k = 0;
-            this.a = Math.sqrt(parseFloat(match[1]));
-            this.b = Math.sqrt(parseFloat(match[2]));
-            this.isHorizontal = false;
-            return this.calculate();
-        }
-
-        // (x-h)²/a² - (y-k)²/b² = 1
-        match = eq.match(/\(x([+-][\d.]+)?\)\^2\/(\d+\.?\d*)-\(y([+-][\d.]+)?\)\^2\/(\d+\.?\d*)=1/);
-        if (match) {
-            this.h = match[1] ? -parseFloat(match[1]) : 0;
-            this.k = match[3] ? -parseFloat(match[3]) : 0;
-            this.a = Math.sqrt(parseFloat(match[2]));
-            this.b = Math.sqrt(parseFloat(match[4]));
-            this.isHorizontal = true;
-            return this.calculate();
-        }
-
-        // xy = c² (rectangular hyperbola)
-        match = eq.match(/xy=(\d+\.?\d*)/);
-        if (match) {
-            const c = Math.sqrt(parseFloat(match[1]));
-            this.h = 0; this.k = 0;
-            this.a = c * Math.sqrt(2);
-            this.b = c * Math.sqrt(2);
-            this.isHorizontal = true;  // We'll handle this specially
-            this.isRectangular = true;
-            return this.calculate();
-        }
-
-        return { error: 'Could not parse hyperbola equation' };
-    }
-
-    setFromParameters(a, b, h = 0, k = 0, isHorizontal = true) {
-        this.a = a;
-        this.b = b;
-        this.h = h;
-        this.k = k;
-        this.isHorizontal = isHorizontal;
+        this.h = red.centre.x; this.k = red.centre.y; this.a = red.a; this.b = red.b; this.u = red.u;
         return this.calculate();
     }
 
-    setCenter(h, k) {
-        this.h = h;
-        this.k = k;
+    /** orientation: true or 'horizontal' (opens left and right), false or 'vertical' (up and down), or an angle in degrees. */
+    setFromParameters(a, b, h = 0, k = 0, orientation = true) {
+        if (!(a > 0) || !(b > 0)) return { error: 'a and b must both be positive.' };
+        let deg = orientation === true || orientation === 'horizontal' ? 0 : orientation === false || orientation === 'vertical' ? 90 : Number(orientation);
+        if (!isFinite(deg)) deg = 0;
+        deg = ((deg % 180) + 180) % 180; if (deg > 90) deg -= 180;
+        this.a = a; this.b = b; this.h = h; this.k = k; this.u = CGcore.unitAt(deg);
         return this.calculate();
     }
 
-    // =====================================================
-    // CALCULATE ALL PROPERTIES
-    // =====================================================
+    setCenter(h, k) { this.h = h; this.k = k; return this.calculate(); }
+
+    // ----------------------------------------------------- everything about the hyperbola
 
     calculate() {
-        const { h, k, a, b, isHorizontal } = this;
+        const { h, k, a, b, u } = this, V = CGcore.V;
+        if (!(a > 0) || !(b > 0)) return { error: 'a and b must both be positive.' };
+        const center = { x: h, y: k }, v = V.rot90(u);
+        const c = Math.sqrt(a * a + b * b), e = c / a;
+        this.frame = CGcore.Central.fromAxis(center, u, a, b, -1);
+        this.onX = this.frame.s1 > 0;                 // the transverse axis is the frame's X axis
 
-        if (a <= 0 || b <= 0) return { error: 'Axes must be positive' };
-
-        const c = Math.sqrt(a * a + b * b);
-        const e = c / a;
-
-        const center = { x: h, y: k };
-
-        // Foci
-        const foci = isHorizontal
-            ? [{ x: h - c, y: k }, { x: h + c, y: k }]
-            : [{ x: h, y: k - c }, { x: h, y: k + c }];
-
-        // Vertices (on transverse axis)
-        const vertices = isHorizontal
-            ? [{ x: h - a, y: k }, { x: h + a, y: k }]
-            : [{ x: h, y: k - a }, { x: h, y: k + a }];
-
-        // Directrices
-        const directrices = isHorizontal
-            ? { type: 'vertical', values: [h - a / e, h + a / e] }
-            : { type: 'horizontal', values: [k - a / e, k + a / e] };
-
-        // Asymptotes: y - k = ±(b/a)(x - h) for horizontal
-        const asymptotes = isHorizontal
-            ? [
-                { slope: b / a, intercept: k - (b / a) * h },
-                { slope: -b / a, intercept: k + (b / a) * h }
-            ]
-            : [
-                { slope: a / b, intercept: k - (a / b) * h },
-                { slope: -a / b, intercept: k + (a / b) * h }
-            ];
-
-        // Latus rectum
-        const latusRectum = (2 * b * b) / a;
-
-        // Equations
-        const equations = this._getEquationForms();
-
-        // Director circle (only exists if a > b)
-        let directorCircle = null;
-        if (a > b) {
-            directorCircle = { center, radius: Math.sqrt(a * a - b * b) };
-        }
-
-        // Conjugate hyperbola
-        const conjugate = isHorizontal
-            ? `-x²/${this._fmt(a * a)} + y²/${this._fmt(b * b)} = 1`
-            : `x²/${this._fmt(b * b)} - y²/${this._fmt(a * a)} = 1`;
-
-        // Is rectangular?
-        const isRectangular = Math.abs(a - b) < 0.01;
+        const foci = [V.add(center, u, -c), V.add(center, u, c)];
+        const along = V.dot(u, center);
+        const half = b * b / a;
+        const raw = this.frame.coefficients(), scale = a * a * b * b;
+        const general = { A: raw.A * scale, B: raw.B * scale, C: raw.C * scale, D: raw.D * scale, E: raw.E * scale, F: raw.F * scale };
+        const cuts = CGcore.axisIntercepts(general);
+        // An asymptote runs through the centre along a·u ± b·v.
+        const asymptotes = [1, -1].map(sg => {
+            const L = CGcore.lineThrough(center, V.add(V.mul(u, a), v, sg * b), { type: 'asymptote' });
+            L.intercept = L.isVertical ? null : -L.C / L.B;
+            return L;
+        });
 
         this.properties = {
-            center,
-            transverseAxis: a,
-            conjugateAxis: b,
+            center, transverseAxis: a, conjugateAxis: b, c, eccentricity: e, tilt: this.tilt,
+            isHorizontal: this.isHorizontal, isVertical: this.isVertical, isRectangular: Math.abs(a - b) < 1e-9 * Math.max(a, b),
             foci,
-            vertices,
-            c,
-            eccentricity: e,
-            directrices,
+            vertices: [V.add(center, u, -a), V.add(center, u, a)],
+            coVertices: [V.add(center, v, -b), V.add(center, v, b)],
+            directrices: {
+                lines: [-1, 1].map(sg => CGcore.line(u.x, u.y, -(along + sg * a / e), { type: 'directrix' })), distance: a / e,
+                type: this.isHorizontal ? 'vertical' : this.isVertical ? 'horizontal' : 'tilted',
+                values: [-1, 1].map(sg => (this.isVertical ? k : h) + sg * a / e),
+            },
             asymptotes,
-            latusRectum,
-            equations,
-            directorCircle,
-            conjugate,
-            isHorizontal,
-            isRectangular
+            latusRectum: 2 * half,
+            latusRectumEnds: foci.map(f => [V.add(f, v, -half), V.add(f, v, half)]),
+            xIntercepts: cuts.x, yIntercepts: cuts.y,
+            general,
+            directorCircle: a > b ? { center, radius: Math.sqrt(a * a - b * b) } : null,
         };
-
+        const eq = this._getEquationForms();
+        this.properties.equations = eq;
+        this.properties.conjugate = eq.conjugate;
         return this.properties;
     }
 
     _getEquationForms() {
-        const { h, k, a, b, isHorizontal } = this;
-
-        let standard, parametric;
-
-        if (h === 0 && k === 0) {
-            standard = isHorizontal
-                ? `x²/${this._fmt(a * a)} - y²/${this._fmt(b * b)} = 1`
-                : `y²/${this._fmt(a * a)} - x²/${this._fmt(b * b)} = 1`;
+        const { h, k, a, b, onX } = this, f = n => CGcore.fmt(n), P = this.properties;
+        const sq = (v, c) => (f(c) === '0' ? `${v}²` : `(${v} ${c > 0 ? '-' : '+'} ${f(Math.abs(c))})²`);
+        const shift = (c, body) => (f(c) === '0' ? body : `${f(c)} + ${body}`);
+        const out = { general: CGcore.polyText(P.general), asymptote1: P.asymptotes[0].equation, asymptote2: P.asymptotes[1].equation };
+        const X = this.isHorizontal || this.isVertical ? sq('x', h) : 'X²', Y = this.isHorizontal || this.isVertical ? sq('y', k) : 'Y²';
+        const first = onX ? X : Y, second = onX ? Y : X;
+        out.standard = `${first}/${f(a * a)} - ${second}/${f(b * b)} = 1`;
+        out.conjugate = `${second}/${f(b * b)} - ${first}/${f(a * a)} = 1`;
+        if (this.isHorizontal || this.isVertical) {
+            out.parametric = onX ? `x = ${shift(h, f(a) + ' sec θ')},  y = ${shift(k, f(b) + ' tan θ')}` : `x = ${shift(h, f(b) + ' tan θ')},  y = ${shift(k, f(a) + ' sec θ')}`;
         } else {
-            standard = isHorizontal
-                ? `(x ${this._fmtOff(-h)})²/${this._fmt(a * a)} - (y ${this._fmtOff(-k)})²/${this._fmt(b * b)} = 1`
-                : `(y ${this._fmtOff(-k)})²/${this._fmt(a * a)} - (x ${this._fmtOff(-h)})²/${this._fmt(b * b)} = 1`;
+            const where = `,  in axes turned ${f(CGcore.degOf(this.frame.e1))}° about (${f(h)}, ${f(k)})`;
+            out.standard += where; out.conjugate += '  (same turned axes)';
+            out.parametric = (onX ? `X = ${f(a)} sec θ,  Y = ${f(b)} tan θ` : `X = ${f(b)} tan θ,  Y = ${f(a)} sec θ`) + '  (same turned axes)';
         }
-
-        if (isHorizontal) {
-            parametric = h === 0 && k === 0
-                ? `x = ${this._fmt(a)}sec(θ), y = ${this._fmt(b)}tan(θ)`
-                : `x = ${this._fmt(h)} + ${this._fmt(a)}sec(θ), y = ${this._fmt(k)} + ${this._fmt(b)}tan(θ)`;
-        } else {
-            parametric = h === 0 && k === 0
-                ? `x = ${this._fmt(b)}tan(θ), y = ${this._fmt(a)}sec(θ)`
-                : `x = ${this._fmt(h)} + ${this._fmt(b)}tan(θ), y = ${this._fmt(k)} + ${this._fmt(a)}sec(θ)`;
-        }
-
-        const asymptote1 = isHorizontal
-            ? `y = ${this._fmt(b / a)}x` : `y = ${this._fmt(a / b)}x`;
-        const asymptote2 = isHorizontal
-            ? `y = ${this._fmt(-b / a)}x` : `y = ${this._fmt(-a / b)}x`;
-
-        return { standard, parametric, asymptote1, asymptote2 };
+        return out;
     }
 
-    // =====================================================
-    // PARAMETRIC REPRESENTATION
-    // =====================================================
-
-    /**
-     * Get point on hyperbola at angle θ
-     * For x²/a² - y²/b² = 1: (a sec θ, b tan θ)
-     */
-    getParametricPoint(theta) {
-        const { h, k, a, b, isHorizontal } = this;
-        const secT = 1 / Math.cos(theta);
-        const tanT = Math.tan(theta);
-
-        if (isHorizontal) {
-            return { x: h + a * secT, y: k + b * tanT, theta };
-        } else {
-            return { x: h + b * tanT, y: k + a * secT, theta };
-        }
-    }
-
-    /**
-     * Check which branch point is on: right (+1), left (-1)
-     */
-    getPointBranch(theta) {
-        const cosT = Math.cos(theta);
-        return cosT >= 0 ? 1 : -1;
-    }
-
-    // =====================================================
-    // LINE TOOLS: TANGENT, NORMAL
-    // =====================================================
-
-    /**
-     * Tangent at parametric point θ
-     * For x²/a² - y²/b² = 1, tangent at (a sec θ, b tan θ):
-     * (x sec θ)/a - (y tan θ)/b = 1
-     */
-    getTangentAt(theta) {
-        const { h, k, a, b, isHorizontal } = this;
-        const point = this.getParametricPoint(theta);
-        const secT = 1 / Math.cos(theta);
-        const tanT = Math.tan(theta);
-
-        let A, B, C;
-        if (isHorizontal) {
-            A = secT / a;
-            B = -tanT / b;
-            C = -(A * h + B * k + 1);
-        } else {
-            A = -tanT / b;
-            B = secT / a;
-            C = -(A * h + B * k + 1);
-        }
-
-        if (Math.abs(B) < 0.0001) {
-            return {
-                type: 'tangent', point, theta,
-                isVertical: true, equation: `x = ${this._fmt(point.x)}`
-            };
-        }
-
-        const m = -A / B;
-        const c = -C / B;
-
-        return {
-            type: 'tangent', point, theta,
-            slope: m,
-            equation: this._formatLineEquation(m, c),
-            getY: (x) => m * x + c
-        };
-    }
-
-    /**
-     * Tangent by slope m
-     * y = mx ± √(a²m² - b²) (only if a²m² > b²)
-     */
-    getTangentBySlope(m) {
-        const { h, k, a, b, isHorizontal } = this;
-        const a2 = isHorizontal ? a : b;
-        const b2 = isHorizontal ? b : a;
-
-        const disc = a2 * a2 * m * m - b2 * b2;
-        if (disc < 0) return { error: 'No real tangent for this slope' };
-
-        const offset = Math.sqrt(disc);
-        const c1 = k - m * h + offset;
-        const c2 = k - m * h - offset;
-
-        return [
-            { type: 'tangent', slope: m, equation: this._formatLineEquation(m, c1), getY: (x) => m * x + c1 },
-            { type: 'tangent', slope: m, equation: this._formatLineEquation(m, c2), getY: (x) => m * x + c2 }
+    /** The arithmetic behind the main numbers. */
+    getSteps() {
+        const { a, b } = this, P = this.properties, f = n => CGcore.fmt(n);
+        const steps = [
+            `a² = ${f(a * a)} is under the positive term, b² = ${f(b * b)} under the negative one`,
+            `c = √(a² + b²) = √(${f(a * a)} + ${f(b * b)}) = ${f(P.c)}   (centre to each focus)`,
+            `e = c / a = ${f(P.c)} / ${f(a)} = ${f(P.eccentricity)}   (always more than 1)`,
+            `Asymptotes leave the centre with slope ±b/a = ±${f(b / a)} measured from the transverse axis`,
+            `Directrices sit a / e = ${f(a / P.eccentricity)} from the centre`,
+            `Latus rectum = 2b² / a = ${f(P.latusRectum)}`,
         ];
+        if (!this.isHorizontal && !this.isVertical) steps.push(`The xy term turns the axes: the transverse axis points ${f(this.tilt)}° from x`);
+        return steps;
     }
 
-    /**
-     * Normal at parametric point θ
-     */
-    getNormalAt(theta) {
-        const { h, k, a, b, isHorizontal } = this;
+    // ----------------------------------------------------- points on the hyperbola
+
+    /** The point at θ: (a sec θ, b tan θ) along the transverse and conjugate axes. cos θ > 0 is one branch, cos θ < 0 the other. */
+    getParametricPoint(theta) {
+        const sec = 1 / Math.cos(theta), tan = Math.tan(theta);
+        const w = this.onX ? this.frame.world(this.a * sec, this.b * tan) : this.frame.world(this.b * tan, this.a * sec);
+        w.theta = theta;
+        return w;
+    }
+
+    getPointBranch(theta) { return Math.cos(theta) >= 0 ? 1 : -1; }
+
+    // ----------------------------------------------------- tangent and normal
+
+    _tangentDir(theta) {
+        // derivative of (a sec θ, b tan θ) is (a sec θ tan θ, b sec² θ); times cos² θ it is (a sin θ, b), which never vanishes
+        const s = Math.sin(theta);
+        return this.onX ? this.frame.dir(this.a * s, this.b) : this.frame.dir(this.b, this.a * s);
+    }
+
+    /** Tangent at θ. For x²/a² - y²/b² = 1 this is (x sec θ)/a - (y tan θ)/b = 1. */
+    getTangentAt(theta) {
         const point = this.getParametricPoint(theta);
-        const secT = 1 / Math.cos(theta);
-        const tanT = Math.tan(theta);
-
-        if (Math.abs(tanT) < 0.0001) {
-            return {
-                type: 'normal', point, theta,
-                isHorizontal: true, equation: `y = ${this._fmt(point.y)}`,
-                getY: () => point.y
-            };
-        }
-
-        const a2 = isHorizontal ? a : b;
-        const b2 = isHorizontal ? b : a;
-
-        const m = (a2 * tanT) / (b2 * secT);
-        const c = point.y - m * point.x;
-
-        return {
-            type: 'normal', point, theta,
-            slope: m,
-            equation: this._formatLineEquation(m, c),
-            getY: (x) => m * x + c
-        };
+        return CGcore.lineThrough(point, this._tangentDir(theta), { type: 'tangent', point, theta });
     }
 
-    /**
-     * Check if point is inside, on, or outside hyperbola region
-     */
+    getNormalAt(theta) {
+        const point = this.getParametricPoint(theta);
+        return CGcore.lineThrough(point, CGcore.V.rot90(this._tangentDir(theta)), { type: 'normal', point, theta });
+    }
+
+    /** The two tangents with slope m:  y = mx ± √(a²m² - b²). Slopes flatter than the asymptotes have none. */
+    getTangentBySlope(m) {
+        const lines = this.frame.tangentsAlong({ x: 1, y: m });
+        return lines.length ? lines : { error: 'No tangent has this slope: it is flatter than the asymptotes (it needs a²m² > b²).' };
+    }
+
+    /** 'on', 'inside' (in the cup of a branch, around a focus) or 'outside' (between the branches). */
     getPointPosition(px, py) {
-        const { h, k, a, b, isHorizontal } = this;
-
-        let value;
-        if (isHorizontal) {
-            value = ((px - h) ** 2) / (a ** 2) - ((py - k) ** 2) / (b ** 2);
-        } else {
-            value = ((py - k) ** 2) / (a ** 2) - ((px - h) ** 2) / (b ** 2);
-        }
-
-        if (Math.abs(value - 1) < 0.01) return 'on';
-        if (value > 1) return 'outside (hyperbola region)';
-        return 'inside (between branches)';
+        const l = this.frame.local({ x: px, y: py }), value = this.frame.s1 * l.X * l.X + this.frame.s2 * l.Y * l.Y;
+        return Math.abs(value - 1) < 1e-9 ? 'on' : value > 1 ? 'inside' : 'outside';
     }
 
-    // =====================================================
-    // PLOTTING
-    // =====================================================
+    // ----------------------------------------------------- plotting
 
-    generatePlotPoints(steps = 60, branch = 1) {
-        const points = [];
-        const { a, b, isHorizontal } = this;
-
-        // Parametric: use t from -limit to +limit, avoiding asymptotes
-        const limit = 1.3;  // Limits how far the curve extends
-        const dt = (2 * limit) / steps;
-
+    /** One branch (branch = 1 or -1), drawn out to about `reach` units from the centre. */
+    generatePlotPoints(steps = 160, branch = 1, reach = null) {
+        const { a, b } = this, points = [];
+        const tMax = reach ? Math.min(14, Math.asinh(reach / Math.min(a, b)) + 0.3) : 1.6;
         for (let i = 0; i <= steps; i++) {
-            const t = -limit + i * dt;
-            const tanT = Math.sinh(t);  // Use sinh for smooth parametrization
-            const secT = Math.cosh(t) * branch;  // cosh for sec (always positive), branch for direction
-
-            if (isHorizontal) {
-                points.push({ x: this.h + a * secT, y: this.k + b * tanT });
-            } else {
-                points.push({ x: this.h + b * tanT, y: this.k + a * secT });
-            }
+            const t = -tMax + (2 * tMax * i) / steps, along = branch * a * Math.cosh(t), across = b * Math.sinh(t);
+            points.push(this.onX ? this.frame.world(along, across) : this.frame.world(across, along));
         }
-
         return points;
     }
 
     getViewBounds(padding = 1) {
-        const { h, k, a, b, c } = this;
-        const maxVal = Math.max(a, b, c || a) + padding;
-        return {
-            minX: h - maxVal - padding,
-            maxX: h + maxVal + padding,
-            minY: k - maxVal - padding,
-            maxY: k + maxVal + padding
-        };
-    }
-
-    // =====================================================
-    // FORMATTING HELPERS
-    // =====================================================
-
-    _fmt(n) {
-        if (Number.isInteger(n)) return n.toString();
-        if (Math.abs(n) < 0.0001) return '0';
-        return n.toFixed(3).replace(/\.?0+$/, '');
-    }
-
-    _fmtOff(n) {
-        if (Math.abs(n) < 0.0001) return '';
-        return n > 0 ? `+ ${this._fmt(n)}` : `- ${this._fmt(Math.abs(n))}`;
-    }
-
-    _formatLineEquation(m, c) {
-        if (Math.abs(m) < 0.0001) return `y = ${this._fmt(c)}`;
-        if (Math.abs(c) < 0.0001) return `y = ${this._fmt(m)}x`;
-        return c > 0 ? `y = ${this._fmt(m)}x + ${this._fmt(c)}` : `y = ${this._fmt(m)}x - ${this._fmt(Math.abs(c))}`;
+        const P = this.properties, V = CGcore.V, v = V.rot90(this.u), r = 1.5 * this.b;
+        const pts = [];
+        P.foci.forEach(f => { pts.push(V.add(f, v, r), V.add(f, v, -r)); });
+        return CGcore.box(pts, 0.2 * padding);
     }
 }
 
 const HYPERBOLA_PRESETS = [
-    { name: 'Standard', equation: 'x²/4 - y²/1 = 1', description: 'a=2, b=1, horizontal' },
-    { name: 'Vertical', equation: 'y²/4 - x²/1 = 1', description: 'a=2, b=1, vertical' },
-    { name: 'Rectangular', equation: 'x²/4 - y²/4 = 1', description: 'a=b=2, e=√2' },
-    { name: 'Elongated', equation: 'x²/9 - y²/4 = 1', description: 'a=3, b=2' },
-    { name: 'Shifted', equation: '(x-1)²/4 - (y-2)²/1 = 1', description: 'Center (1,2)' },
-    { name: 'xy = 4', equation: 'xy=4', description: 'Rectangular hyperbola' }
+    { name: 'Left and right', equation: 'x²/16 - y²/9 = 1', description: 'a = 4, b = 3, foci (±5, 0), e = 1.25' },
+    { name: 'Up and down', equation: 'y²/4 - x² = 1', description: 'a = 2 along y, b = 1' },
+    { name: 'Rectangular', equation: 'x² - y² = 4', description: 'a = b = 2, e = √2, asymptotes at right angles' },
+    { name: 'Shifted', equation: '(x - 1)²/4 - (y - 2)² = 1', description: 'Centre (1, 2)' },
+    { name: 'Expanded', equation: '9x² - 16y² - 18x - 64y = 199', description: 'Complete the square: centre (1, -2), a = 4, b = 3' },
+    { name: 'xy = 4', equation: 'xy = 4', description: 'Turned 45°: the x and y axes are its asymptotes' },
 ];
 
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { AdvancedHyperbolaEngine, HYPERBOLA_PRESETS };
-}
+if (typeof module !== 'undefined' && module.exports) module.exports = { AdvancedHyperbolaEngine, HYPERBOLA_PRESETS };

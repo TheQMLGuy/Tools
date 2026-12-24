@@ -1,334 +1,48 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-codex-lock="dark">
-
+<html lang="en" data-theme="dark">
 <head>
-<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parabola &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A parabola you can drag and type: vertex, focus, directrix and the axis of symmetry, with a point that walks along it staying as far from the focus as from the directrix, tangents, chords and lines.">
 <meta name="theme-color" content="#19050f">
-<script src="/codex/codex.js"></script>
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
 <link rel="stylesheet" href="/codex/codex.css">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parabola Analyzer - Advanced Coordinate Geometry</title>
-    <meta name="description"
-        content="Comprehensive parabola analysis: y²=4ax, parametric form, tangent, normal, chord, director circle.">
-    <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="../../../../codex/tools.css">
-<script>if (window.self !== window.top) document.documentElement.classList.add("in-frame");</script>
+<link rel="stylesheet" href="../../../../lab/lab.css">
+<link rel="stylesheet" href="../conic-page.css">
+<script src="/codex/codex.js"></script>
 </head>
+<body class="lab cg" data-lab-title="Parabola" data-lab-section="The math underneath" data-lab-section-id="math" data-lab-home="../../../../">
 
-<body>
-<div class="codex-bar"><a class="q-brand" href="../../../../index.html" aria-label="TheQMLGuy tools, home"><svg viewBox="-42.4 -172.8 299.7 209.5" aria-hidden="true" focusable="false"><rect x="-35.6" y="-166.0" width="27.0" height="196.0" rx="13.5" fill="currentColor"/><path d="M73.2 -142.0Q89.60000000000001 -142.0 103.05000000000001 -136.85000000000002Q116.5 -131.70000000000002 126.2 -122.30000000000001Q135.9 -112.9 141.15 -99.80000000000001Q146.4 -86.7 146.4 -70.9Q146.4 -54.6 141.4 -41.150000000000006Q136.4 -27.700000000000003 127.15 -18.1Q117.9 -8.5 105.10000000000001 -3.25Q92.30000000000001 2.0 76.60000000000001 2.0Q59.5 2.0 45.95 -3.0Q32.4 -8.0 22.85 -17.450000000000003Q13.3 -26.900000000000002 8.350000000000001 -40.35Q3.4000000000000004 -53.800000000000004 3.4000000000000004 -70.8Q3.4000000000000004 -86.4 8.55 -99.45Q13.700000000000001 -112.5 23.000000000000004 -122.0Q32.300000000000004 -131.5 45.10000000000001 -136.75Q57.900000000000006 -142.0 73.2 -142.0ZM105.4 -39.900000000000006Q105.4 -54.800000000000004 103.15 -69.30000000000001Q100.9 -83.80000000000001 96.9 -96.55000000000001Q92.9 -109.30000000000001 87.75 -119.10000000000001Q82.60000000000001 -128.9 76.65 -134.45Q70.7 -140.0 64.60000000000001 -140.0Q58.2 -140.0 53.650000000000006 -135.65Q49.1 -131.3 46.75 -122.80000000000001Q44.400000000000006 -114.30000000000001 44.400000000000006 -101.9Q44.400000000000006 -86.7 46.650000000000006 -71.85Q48.900000000000006 -57.0 52.85000000000001 -44.05Q56.800000000000004 -31.1 62.0 -21.200000000000003Q67.2 -11.3 73.1 -5.65Q79.0 0.0 85.2 0.0Q92.0 0.0 96.5 -4.2Q101.0 -8.4 103.2 -17.25Q105.4 -26.1 105.4 -39.900000000000006ZM80.2 -38.7Q80.10000000000001 -39.300000000000004 80.30000000000001 -39.75Q80.5 -40.2 80.80000000000001 -40.300000000000004Q81.2 -40.400000000000006 81.5 -39.95Q81.80000000000001 -39.5 81.9 -38.800000000000004Q85.5 -22.6 89.80000000000001 -12.600000000000001Q94.10000000000001 -2.6 99.70000000000002 2.6500000000000004Q105.30000000000001 7.9 112.55000000000001 9.8Q119.80000000000001 11.700000000000001 129.3 11.700000000000001Q135.3 11.700000000000001 138.75 11.100000000000001Q142.20000000000002 10.5 144.15 9.350000000000001Q146.1 8.200000000000001 147.0 6.9Q147.5 6.1000000000000005 148.10000000000002 5.9Q148.70000000000002 5.7 149.1 6.0Q149.6 6.300000000000001 149.6 6.950000000000001Q149.6 7.6000000000000005 148.9 8.700000000000001L137.70000000000002 27.8Q136.4 30.0 133.8 31.2Q131.20000000000002 32.4 127.30000000000001 32.4Q118.9 32.4 112.0 28.75Q105.10000000000001 25.1 99.4 16.8Q93.7 8.5 89.0 -5.15Q84.30000000000001 -18.8 80.2 -38.7Z" fill="currentColor"/><path d="M175.1 -152.5 L237.1 -68.0 L175.1 16.5" fill="none" stroke="currentColor" stroke-width="27.0" stroke-linecap="round" stroke-linejoin="round"/></svg></a><label class="q-qubit" title="Codex (dark) or Vellum (light)"><button type="button" role="switch" aria-checked="false" class="q-qubit-track" data-codex-toggle aria-label="Vellum theme"><span class="q-qubit-zero" aria-hidden="true">0</span><span class="q-qubit-one" aria-hidden="true">1</span><span class="q-qubit-knob" aria-hidden="true"></span></button><span class="q-qubit-label ui-s">vellum</span></label></div>
-    <!-- Landing Page -->
-    <div id="landing" class="landing">
-        <header class="landing-header">
-            <div class="logo"><span class="logo-icon">📍</span><span class="logo-text">Coordinate Geometry</span></div>
-        </header>
-        <main class="landing-main">
-            <h1 class="landing-title"><span class="gradient-text">Parabola Analyzer</span></h1>
-            <p class="landing-subtitle">Interactive parabola exploration with parametric points, tangents, normals, and
-                chords</p>
+<p class="lab-lede">A <b>parabola</b> is every point exactly as far from a point, the focus, as from a line, the directrix. Watch P keep the two distances equal as it walks.</p>
 
-            <div class="input-modes">
-                <h3>Define Parabola By:</h3>
-                <div class="mode-tabs">
-                    <button class="mode-tab active" data-mode="equation">Equation</button>
-                    <button class="mode-tab" data-mode="focus">Focus</button>
-                    <button class="mode-tab" data-mode="directrix">Directrix</button>
-                    <button class="mode-tab" data-mode="latus">Latus Rectum</button>
-                </div>
+<main class="lab-main is-wide-side">
+  <section class="lab-stage">
+    <div class="lab-plot" id="plot"></div>
+    <p class="lab-hint">Drag V to move the parabola, F to widen or turn it, D to move the directrix, P along the curve. Click anywhere to send P there.</p>
+    <div id="story"></div>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
 
-                <div class="mode-content active" data-mode="equation">
-                    <input type="text" id="inputEquation" class="equation-input"
-                        placeholder="y² = 4x, x² = 8y, y = x² - 4x + 3">
-                    <button class="btn btn-primary" id="analyzeEq">Analyze →</button>
-                </div>
+<section class="lab-notes">
+  <div>
+    <h2>Where y² = 4ax comes from</h2>
+    <p>Put the focus at (a, 0) and the directrix at x = −a. A point (x, y) is as far from both when √((x − a)² + y²) = x + a. Square both sides and almost everything cancels: <b>y² = 4ax</b>. The <b>vertex</b>, halfway between focus and directrix, is the origin.</p>
+    <p>Turn the picture and the same curve becomes x² = 4ay, or y = x² − 4x + 3 once it is shifted. Any equation with exactly one squared direction and a first-degree term along the other is a parabola.</p>
+  </div>
+  <div>
+    <h2>Parameters</h2>
+    <p>Every point of y² = 4ax can be written (at², 2at) for one number t. The tangent there is ty = x + at², and the chord between t₁ and t₂ passes through the focus exactly when <b>t₁t₂ = −1</b>: a <b>focal chord</b>.</p>
+  </div>
+  <div>
+    <h2>Why dishes are parabolas</h2>
+    <p>The tangent at any point makes equal angles with the line to the focus and with the axis direction. So a ray travelling along the axis bounces off the curve straight into the focus: satellite dishes, car headlights and solar cookers all use it.</p>
+  </div>
+</section>
 
-                <div class="mode-content" data-mode="focus">
-                    <div class="coord-inputs">
-                        <label>Focus: (<input type="number" id="focusX" value="1" step="0.5">, <input type="number"
-                                id="focusY" value="0" step="0.5">)</label>
-                        <label>Vertex: (<input type="number" id="vertexX" value="0" step="0.5">, <input type="number"
-                                id="vertexY" value="0" step="0.5">)</label>
-                    </div>
-                    <button class="btn btn-primary" id="analyzeFocus">Analyze →</button>
-                </div>
-
-                <div class="mode-content" data-mode="directrix">
-                    <input type="text" id="inputDirectrix" class="equation-input" placeholder="x = -1 or y = 2">
-                    <div class="coord-inputs">
-                        <label>Vertex: (<input type="number" id="dirVertexX" value="0" step="0.5">, <input type="number"
-                                id="dirVertexY" value="0" step="0.5">)</label>
-                    </div>
-                    <button class="btn btn-primary" id="analyzeDir">Analyze →</button>
-                </div>
-
-                <div class="mode-content" data-mode="latus">
-                    <div class="coord-inputs">
-                        <label>Latus Rectum Length: <input type="number" id="latusLength" value="4" step="0.5"
-                                min="0.1"></label>
-                        <label>Orientation:
-                            <select id="latusOrientation">
-                                <option value="right">Right (→)</option>
-                                <option value="left">Left (←)</option>
-                                <option value="up">Up (↑)</option>
-                                <option value="down">Down (↓)</option>
-                            </select>
-                        </label>
-                    </div>
-                    <button class="btn btn-primary" id="analyzeLatus">Analyze →</button>
-                </div>
-            </div>
-
-            <h3 style="margin-top: 24px; color: var(--text-secondary);">Quick Presets:</h3>
-            <div class="preset-grid" id="presetGrid"></div>
-        </main>
-    </div>
-
-    <!-- Main Application -->
-    <div id="app" class="app-container hidden">
-        <!-- Left Panel: Inputs & Controls -->
-        <aside class="left-panel">
-            <div class="panel equation-panel">
-                <div class="panel-header compact">
-                    <h2>Parabola Definition</h2>
-                    <button class="btn btn-ghost btn-xs" id="backToLanding">← Back</button>
-                </div>
-                <div class="panel-body">
-                    <!-- Equation Display -->
-                    <div class="equation-display" id="equationDisplay">y² = 4x</div>
-
-                    <!-- Bidirectional Inputs -->
-                    <div class="input-group">
-                        <label>Parameter a <span class="derived-badge" id="aBadge">●</span></label>
-                        <input type="number" id="paramA" value="1" step="0.1" min="0.01">
-                    </div>
-
-                    <div class="input-group">
-                        <label>Focus <span class="derived-badge" id="focusBadge"></span></label>
-                        <div class="coord-row">
-                            (<input type="number" id="editFocusX" step="0.5">, <input type="number" id="editFocusY"
-                                step="0.5">)
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label>Vertex <span class="derived-badge" id="vertexBadge"></span></label>
-                        <div class="coord-row">
-                            (<input type="number" id="editVertexX" value="0" step="0.5">, <input type="number"
-                                id="editVertexY" value="0" step="0.5">)
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label>Directrix</label>
-                        <input type="text" id="editDirectrix" class="small-input" readonly>
-                    </div>
-
-                    <div class="input-group">
-                        <label>Latus Rectum</label>
-                        <input type="number" id="editLatus" step="0.5" min="0.1">
-                    </div>
-
-                    <div class="input-group">
-                        <label>Orientation</label>
-                        <select id="editOrientation">
-                            <option value="right">Right (→)</option>
-                            <option value="left">Left (←)</option>
-                            <option value="up">Up (↑)</option>
-                            <option value="down">Down (↓)</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Parametric Point -->
-            <div class="panel parametric-panel">
-                <div class="panel-header compact">
-                    <h2>Parametric Point</h2>
-                </div>
-                <div class="panel-body">
-                    <div class="parametric-display">
-                        <span class="mono">P(t) = (at², 2at)</span>
-                    </div>
-                    <div class="input-group">
-                        <label>Parameter t</label>
-                        <input type="range" id="paramT" min="-5" max="5" step="0.1" value="1">
-                        <input type="number" id="paramTValue" value="1" step="0.1">
-                    </div>
-                    <div class="point-display">
-                        <span>Point:</span> <span id="parametricPoint" class="mono highlight">(1, 2)</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Line Tools -->
-            <div class="panel line-tools-panel">
-                <div class="panel-header compact">
-                    <h2>Line Tools</h2>
-                    <label class="toggle-switch">
-                        <input type="checkbox" id="lineToolsEnabled" checked>
-                        <span class="toggle-slider"></span>
-                    </label>
-                </div>
-                <div class="panel-body" id="lineToolsBody">
-                    <div class="line-mode-selector">
-                        <button class="line-mode active" data-mode="tangent">Tangent</button>
-                        <button class="line-mode" data-mode="normal">Normal</button>
-                        <button class="line-mode" data-mode="chord">Chord</button>
-                    </div>
-
-                    <div class="line-input-method">
-                        <label><input type="radio" name="lineMethod" value="parameter" checked> At t</label>
-                        <label><input type="radio" name="lineMethod" value="slope"> By Slope</label>
-                        <label><input type="radio" name="lineMethod" value="click"> Click on Curve</label>
-                    </div>
-
-                    <div class="line-inputs" id="lineInputs">
-                        <div class="input-group" id="tInput">
-                            <label>t₁</label>
-                            <input type="number" id="lineT1" value="1" step="0.1">
-                        </div>
-                        <div class="input-group hidden" id="t2Input">
-                            <label>t₂ (for chord)</label>
-                            <input type="number" id="lineT2" value="-1" step="0.1">
-                        </div>
-                        <div class="input-group hidden" id="slopeInput">
-                            <label>Slope m</label>
-                            <input type="number" id="lineSlope" value="1" step="0.1">
-                        </div>
-                    </div>
-
-                    <button class="btn btn-sm btn-primary" id="generateLine">Generate Line</button>
-                    <button class="btn btn-sm btn-ghost" id="clearLines">Clear All</button>
-
-                    <!-- Active Lines List -->
-                    <div class="active-lines" id="activeLines"></div>
-                </div>
-            </div>
-        </aside>
-
-        <!-- Main Visualization -->
-        <main class="main-panel">
-            <div class="panel visualization-panel">
-                <div class="panel-header compact">
-                    <h2>Parabola Visualization</h2>
-                    <div class="header-right">
-                        <label class="checkbox-label"><input type="checkbox" id="showGrid" checked> Grid</label>
-                        <label class="checkbox-label"><input type="checkbox" id="showLabels" checked> Labels</label>
-                        <button class="btn btn-xs" id="resetView">↺</button>
-                        <button class="btn btn-xs" id="fullscreenBtn">⛶</button>
-                    </div>
-                </div>
-                <div class="panel-body canvas-body">
-                    <div class="canvas-container">
-                        <canvas id="parabolaCanvas"></canvas>
-                        <div class="legend" id="legend">
-                            <div class="legend-item"><span class="legend-color parabola"></span>Parabola</div>
-                            <div class="legend-item"><span class="legend-color vertex"></span>Vertex</div>
-                            <div class="legend-item"><span class="legend-color focus"></span>Focus</div>
-                            <div class="legend-item"><span class="legend-color directrix"></span>Directrix</div>
-                            <div class="legend-item"><span class="legend-color latus"></span>Latus Rectum</div>
-                            <div class="legend-item"><span class="legend-color param-point"></span>P(t)</div>
-                        </div>
-                        <div class="coord-display"><span id="coordDisplay">(0, 0)</span></div>
-                        <div class="click-hint hidden" id="clickHint">Click on parabola to generate line</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Stats Bar -->
-            <div class="stats-bar">
-                <div class="stat"><span class="stat-label">Vertex</span><span id="statVertex" class="stat-value">(0,
-                        0)</span></div>
-                <div class="stat"><span class="stat-label">Focus</span><span id="statFocus" class="stat-value">(1,
-                        0)</span></div>
-                <div class="stat"><span class="stat-label">a</span><span id="statA" class="stat-value">1</span></div>
-                <div class="stat"><span class="stat-label">Latus Rectum</span><span id="statLatus"
-                        class="stat-value">4</span></div>
-                <div class="stat"><span class="stat-label">Eccentricity</span><span id="statEcc"
-                        class="stat-value">1</span></div>
-            </div>
-        </main>
-
-        <!-- Right Panel: Properties -->
-        <aside class="right-panel">
-            <div class="panel properties-panel">
-                <div class="panel-header compact">
-                    <h2>Properties</h2>
-                </div>
-                <div class="panel-body">
-                    <div class="property-section">
-                        <div class="property-section-title">Key Points</div>
-                        <div class="property-row"><span>Vertex</span><span id="propVertex" class="property-value">(0,
-                                0)</span></div>
-                        <div class="property-row"><span>Focus</span><span id="propFocus" class="property-value">(1,
-                                0)</span></div>
-                        <div class="property-row"><span>Directrix</span><span id="propDirectrix"
-                                class="property-value">x = -1</span></div>
-                        <div class="property-row"><span>Axis of Sym.</span><span id="propAxis" class="property-value">y
-                                = 0</span></div>
-                    </div>
-
-                    <div class="property-section">
-                        <div class="property-section-title">Measurements</div>
-                        <div class="property-row"><span>Parameter a</span><span id="propA"
-                                class="property-value">1</span></div>
-                        <div class="property-row"><span>4a</span><span id="prop4a" class="property-value">4</span></div>
-                        <div class="property-row"><span>Latus Rectum</span><span id="propLatus"
-                                class="property-value">4</span></div>
-                        <div class="property-row"><span>Eccentricity</span><span id="propEcc"
-                                class="property-value">1</span></div>
-                    </div>
-
-                    <div class="property-section">
-                        <div class="property-section-title">Intercepts</div>
-                        <div class="property-row" style="flex-direction: column; align-items: flex-start;">
-                            <span>X-Intercepts</span>
-                            <div id="propXInt" class="points-list"></div>
-                        </div>
-                        <div class="property-row"
-                            style="flex-direction: column; align-items: flex-start; margin-top: 6px;">
-                            <span>Y-Intercepts</span>
-                            <div id="propYInt" class="points-list"></div>
-                        </div>
-                    </div>
-
-                    <div class="property-section">
-                        <div class="property-section-title">Equations</div>
-                        <div class="equation-box">
-                            <span class="equation-label">Standard Form</span>
-                            <div id="propStandard" class="mono">y² = 4x</div>
-                        </div>
-                        <div class="equation-box">
-                            <span class="equation-label">Parametric</span>
-                            <div id="propParametric" class="mono">x = t², y = 2t</div>
-                        </div>
-                    </div>
-
-                    <div class="property-section">
-                        <div class="property-section-title">Latus Rectum Endpoints</div>
-                        <div id="propLatusEnds" class="points-list"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Active Line Details -->
-            <div class="panel line-details-panel" id="lineDetailsPanel">
-                <div class="panel-header compact">
-                    <h2>Line Details</h2>
-                </div>
-                <div class="panel-body" id="lineDetails">
-                    <p class="muted">Generate a line to see details</p>
-                </div>
-            </div>
-        </aside>
-    </div>
-
-    <div id="tooltip" class="tooltip hidden"></div>
-
-    <script src="parabola-engine.js"></script>
-    <script src="app.js"></script>
+<script src="../conic-core.js"></script>
+<script src="parabola-engine.js"></script>
+<script type="module" src="page.js"></script>
 </body>
-
 </html>
