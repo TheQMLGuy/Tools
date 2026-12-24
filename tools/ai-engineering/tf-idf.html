@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TF-IDF &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Search a small library and watch TF-IDF weigh every word: how often a note uses it, and how rare it is.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="TF-IDF" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">To find the note that answers a question, <b>TF-IDF</b> gives every word a weight: high when a note uses it often, and higher still when few other notes use it at all. A note scores with the words it shares with the question.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="lab-row aie-pair">
+      <div class="aie-plot"><div id="view"></div><div class="lab-plot" id="plot"></div></div>
+      <div class="aie-cell" id="rank"></div>
+    </div>
+    <div class="lab-row aie-pair">
+      <div class="aie-cell" id="note"></div>
+      <div id="story"></div>
+    </div>
+    <p class="lab-hint">Type any question. Press a note to open it, press a word in it to ask for that word, or edit the note and watch the ranking follow.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Two numbers, multiplied</h2>
+    <p><b>Term frequency</b> (TF) is how often the note uses the word. A note that says "tide" three times is more likely to be about tides than one that says it once.</p>
+    <p><b>Inverse document frequency</b> (IDF) is how rare the word is across the whole library. "Water" is in <span data-fill="water">many of the notes</span>, so finding it tells you little: it weighs <span data-fill="idf-water">less</span>. "Salty" is in <span data-fill="salty">one of them</span>, so finding it nearly settles the matter: it weighs <span data-fill="idf-salty">more</span>. Multiply TF by IDF and you have the word’s weight in that note.</p>
+    <p>The <b>plain</b> IDF is the textbook one, and gives a word found in every note no weight at all. The <b>smooth</b> one adds ones, so that no word ever weighs nothing.</p>
+  </div>
+  <div>
+    <h2>Why the length comes in</h2>
+    <p>A long note holds more words, so it collects more weight without being more to the point. <b>Cosine similarity</b> divides by the length of the note and the length of the question. Picture each of them as an arrow with one direction for every word: its length is the square root of all its weights squared and added.</p>
+    <p>The second picture shows it. Each note is a dot: its raw sum going up, its length going right. The score is the slope of the line from the corner to the dot, divided by the length of the question, which is the same for all. So the steepest line wins, not the highest dot.</p>
+  </div>
+  <div>
+    <h2>What it cannot do</h2>
+    <p>It matches words, not meaning. "Vehicle" is in <span data-fill="vehicle">none of the notes</span>, so asking for one finds nothing, although the library has cars, trains and ships. That gap is what <b>embeddings</b> are for.</p>
+    <p>It is still in daily use: as the first search to beat, and for pulling the key words out of a text. In a sharper form called <b>BM25</b> it is the default ranking of Elasticsearch, and it often finds the pages that are then given to a language model to answer from.</p>
+  </div>
+</section>
+
+<script type="module" src="js/tf-idf.js"></script>
+</body>
+</html>

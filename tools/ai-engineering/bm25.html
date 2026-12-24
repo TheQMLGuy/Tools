@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BM25 &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="Two dials turn plain word counting into BM25: watch a word's tenth mention pay almost nothing, and a note's length count for or against it.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* two rankings of the same notes, side by side: place, title and score, with the bar under the title */
+.bm-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.bm-two > div { min-width: 0; }
+.bm-head { font-size: 13px; line-height: 17px; font-weight: 680; margin-bottom: 6px; min-height: 34px; }
+.bm-head small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+.bm-two .aie-row { grid-template-columns: 14px minmax(0, 1fr) auto; grid-template-rows: 18px 6px; gap: 2px 7px; align-content: center; }
+.bm-two .aie-row u { grid-column: 2 / -1; grid-row: 2; height: 6px; }
+.bm-two .aie-row s { grid-column: 3; grid-row: 1; }
+/* how often the open note says each word of the question, and what each way of counting pays for it */
+.bm-count { display: grid; grid-template-columns: minmax(0, 1fr) auto 62px 62px; gap: 5px 10px; align-items: center; margin-top: 6px; font-size: 13px; line-height: 18px; }
+.bm-count > span { font-size: 12px; color: var(--ink-muted); }
+.bm-count > b { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 660; }
+.bm-count > b i { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.bm-count > b em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-count .is-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 640; color: var(--ink); text-align: right; }
+.bm-count .is-num.is-head { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+.bm-step { display: inline-flex; align-items: center; gap: 4px; }
+.bm-step b { min-width: 22px; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink); }
+.bm-step button { width: 26px; height: 24px; padding: 0; font: 700 15px/1 var(--font-sans); color: var(--ink); background: var(--ground-sunk); border: 1.5px solid var(--edge); border-radius: var(--radius-1); cursor: pointer; }
+.bm-step button:hover:not(:disabled) { background: var(--gilt-wash); }
+.bm-step button:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 640px) {
+  .bm-two { gap: var(--space-3); }
+  .bm-count { grid-template-columns: minmax(0, 1fr) auto 50px 54px; gap: 6px; }
+  .bm-step button { width: 32px; height: 30px; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="BM25" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede"><b>BM25</b> ranks notes by the words they share with your question, as <a href="tf-idf.html">TF-IDF</a> does, with two changes: every repeat of a word pays less than the one before it, and a long note has to say a word more often to be paid the same.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div id="ask"></div>
+    <div class="lab-row aie-pair">
+      <div class="aie-plot"><div id="view"></div><div class="lab-plot" id="plot"></div></div>
+      <div class="aie-cell" id="rank"></div>
+    </div>
+    <div class="lab-row aie-pair">
+      <div class="aie-cell" id="note"></div>
+      <div id="story"></div>
+    </div>
+    <p class="lab-hint">Drag a coloured dot along the curve, or press + beside a word: the open note really says it that often, and both rankings follow.</p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>The tenth mention says little</h2>
+    <p>A note that says "coffee" twice is somewhat more likely to be about coffee than one that says it once. A note that says it ten times is hardly more so than one that says it nine times. BM25 pays accordingly. In a note of average length, with the usual dials, the first mention brings <span data-fill="m1">1</span> times the word’s rarity, the second adds <span data-fill="m2">less</span>, the third <span data-fill="m3">less still</span> and the tenth <span data-fill="m10">very little</span>. All of them together never bring more than <span data-fill="most">a fixed amount</span>. This is called <b>saturation</b>.</p>
+    <p>The dial <b>k₁</b> sets how slowly it happens. At 0 a word is either there or not. As k₁ grows the curve straightens, and with b at 0 as well you come back to plain counting.</p>
+  </div>
+  <div>
+    <h2>Long compared with what?</h2>
+    <p>With the average note. K in the arithmetic is the number of mentions that brings a word <b>half way</b> to the most it can bring. For a note of average length K is just k₁. A longer note gets a larger K, so it must say the word more often for the same pay; a shorter note gets a smaller one. Very common words, such as "the", are not counted.</p>
+    <p>The dial <b>b</b> sets how much that matters. At 0 the length is ignored. At 1 only the word’s share of the note counts: paste a note twice and its score does not move. 1.2 for k₁ and 0.75 for b are common starting values, not laws. People tune them on questions whose right answers they know.</p>
+  </div>
+  <div>
+    <h2>Which BM25 this is</h2>
+    <p>Versions differ in how they weigh rarity. For a word found in n of N notes this page uses ln(1 + (N − n + 0.5) ÷ (n + 0.5)), as the search library Lucene and so <b>Elasticsearch</b> do; it is never below zero. The older form, still used by SQLite, leaves out the "1 +". Recent versions of Lucene also leave out the factor k₁ + 1, which changes every score and no ranking.</p>
+    <p>It is still word matching: a note that says "aeroplane" gets nothing for "plane". And scores only compare notes for one question: a 7 here is no better than a 5 for another. Many systems that look things up for a language model run BM25 beside a search by meaning and merge the two lists.</p>
+  </div>
+</section>
+
+<script type="module" src="js/bm25.js"></script>
+</body>
+</html>
