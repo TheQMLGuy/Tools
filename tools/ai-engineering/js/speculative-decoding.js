@@ -5,7 +5,7 @@ import { Plot, Transport, ui, theme, rng, esc, alpha } from '../../../lab/lab.js
 import { HARBOUR } from './harbour.js';
 import { wordsOf, split, learn, spell, isMark } from './ngram.js';
 import { reader, agree, leftOver, together, judged, rounds, exact, time } from './speculate.js';
-import { askBox, stageCard, storyCard, make, f3, plural, fillIn } from './aie.js';
+import { askBox, stageCard, storyCard, experiments, make, f3, plural, fillIn, plotKeys, wordKeys } from './aie.js';
 
 const M = learn(split(HARBOUR)[0]), LARGE = 3, LONG = 24, MOST = 12, ROWS = 8, TEXTS = 7, RUNS = 500, ENOUGH = 10000, MEASURED = 5000, OPEN = 'The old man gives the', SEED = 143;
 const large = reader(M, LARGE), smalls = [0, 1, 2].map(m => reader(M, m));
@@ -63,6 +63,7 @@ const curve = new Plot('#curve', { x: [0, MOST + 0.3], y: [0, 3], pad: [30, 14, 
 } });
 const toK = at => Math.max(1, Math.min(MOST, Math.round(at.x))), setK = k => { if (k !== S.k) { S.k = k; kDial.set(k, true); turned(); } };
 curve.on('move', at => { const k = toK(at), o = long(S.mem, k); curve.tip(`${k} ahead: ${f2(speed(o))} times\n${f2(o.words / o.runs)} words a run`, k, at.y); }).on('leave', () => curve.tip(null)).on('click', at => setK(toK(at)));
+plotKeys(curve, { label: 'the curve: words guessed ahead', turn: (dx, dy) => setK(Math.max(1, Math.min(MOST, S.k + (dx || dy)))), spot: () => [curve.px(S.k, 0)[0], curve.h / 2, 12], name: () => `${plural(S.k, 'word')} ahead` });
 
 /* ---------- the list: both models at one place; rows made once, then only filled ---------- */
 listCard.body.innerHTML = '<div class="sp-heads"><span></span><span></span><span>small</span><span>large</span></div>';
@@ -94,6 +95,7 @@ function drawText() {
   put(textHost, bits.map(b => { const t = b.face ?? (isMark(b[0]) ? b[0] : ' ' + (M.face.get(b[0]) ?? b[0])), lead = t.startsWith(' ') || b[1] === 'gone' ? ' ' : '', on = b[2] !== null && (S.look ?? (S.walk === null ? -1 : S.walk - 1)) === b[2] && b[1] !== 'wait'; return `${lead}<u class="is-${b[1]}${on ? ' is-on' : ''}"${b[2] === null ? '' : ` data-e="${b[2]}"`}>${esc(t.trim())}</u>`; }).join(''));
 }
 textHost.addEventListener('click', e => { const u = e.target.closest('[data-e]'); if (!u || u.classList.contains('is-wait')) return; const i = +u.dataset.e; story.hush(); transport.pause(); S.look = S.look === i ? null : i; show(); });
+wordKeys(textHost, 'the words of the text, and the guesses', '[data-e]:not(.is-wait)');
 
 /* ---------- the same chances? two words, thousands of times ---------- */
 function forget() { S.runs = 0; S.tally = new Map(); }
@@ -111,10 +113,10 @@ function drawTable() {
 
 /* ---------- experiments ---------- */
 function preset({ start: s = OPEN, k = 4, mem = 1, cost = 0.1, view = 'write', rule = 'left', seed = SEED }) { Object.assign(S, { start: s, k, mem, cost, view, rule, seed, walk: null }); ask.set(s, true); kDial.set(k, true); memSeg.set(mem, true); costDial.set(100 * cost, true); viewSeg.set(view, true); ruleSeg.set(rule, true); S.exact = null; touched(); write(); forget(); show(); }
-const tell = (step, title, body, math) => { story.say({ step, title, body, math: math ?? '' }); requestAnimationFrame(comeBack); };
+const tell = (step, title, body, math) => { story.say({ step, title, body, math: math ?? '' }); };
 const price = o => `${N(o.words)} words ÷ (${N(o.runs)} runs + ${N(o.guessed)} × ${f2(S.cost)}) = <em>${f2(speed(o))}</em>`;
-ui.tries(ui.card(side, 'Try this'), [
-  { title: 'Watch a refusal', text: 'What the large model puts in its place.', run: () => { preset({}); S.walk = S.events.findIndex(e => e.what === 'add' && S.out.rounds[e.r].extra.why === 'refused') + 1; show(); requestAnimationFrame(comeBack); } },
+experiments(ui.card(side, 'Try this'), [
+  { title: 'Watch a refusal', text: 'What the large model puts in its place.', run: () => { preset({}); S.walk = S.events.findIndex(e => e.what === 'add' && S.out.rounds[e.r].extra.why === 'refused') + 1; show(); } },
   { title: 'Is it really the same?', text: `${N(ENOUGH)} texts of two words, against the exact chances.`, run: () => {
     preset({ view: 'same' }); while (S.runs < ENOUGH) tryOut(RUNS); show(); tell(`${N(S.runs)} texts`, 'Nobody could tell them apart', `${sameWords()} The small model alone would write quite different things (the orange marks). It only makes guesses, and what it gets wrong is made good by the replacements: see the sum for ${Q(first().w)}. Now press <b>a shortcut</b>.`, proof());
   } },
@@ -134,8 +136,8 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ mem: 2, k: 6 }); const o = long(2, 6), dear = o.words / time(o.runs, o.guessed, 0.5), even = (o.words - o.runs) / o.guessed; show();
     tell('nearly as good', `On average ${f2(speed(o))} times as fast`, `It agrees with the large model much more often, and a run brings ${f1(o.words / o.runs)} words. But a better guesser is usually a bigger one. If a guess cost half a run, it would be ${f2(dear)} times as fast; from ${share(even)} of a run on, nothing would be gained. Try it: turn <b>one guess costs</b>.`, price(o));
   } },
-]);
-const phone = matchMedia('(max-width: 640px)'), settle = () => { const cols = document.querySelector('.dc-cols'); if (phone.matches) cols.append(runCard.parentNode, dialCard.parentNode); else side.prepend(dialCard.parentNode, runCard.parentNode); }; phone.addEventListener('change', settle); settle();
+], { state: S, keep: ['start', 'k', 'mem', 'cost', 'view', 'rule', 'seed', 'walk', 'look'], redraw: was => { preset(was); S.walk = was.walk; S.look = was.look; show(); } });
+side.prepend(dialCard.parentNode, runCard.parentNode);
 const now = ui.readout(ui.card(side, 'Right now'), [['words', 'words written'], ['runs', 'runs of the large model'], ['kept', 'guesses that stayed'], ['waste', 'guesses in all'], ['time', 'time, together'], ['speed', 'times as fast']]);
 
 /* ---------- stepping ---------- */
@@ -145,7 +147,6 @@ function stepOnce() {
   transport.speed = 1.6; S.walk = (S.walk ?? 0) + 1; const done = S.walk >= S.events.length; if (done) { S.walk = null; S.ended = true; } show(); return done;
 }
 /** The experiments stand far down the side: bring the stage, or on a phone the story, back into view. */
-function comeBack() { const r = story.el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollTo({ top: innerWidth > 1020 ? 0 : r.top + scrollY - 70, behavior: 'smooth' }); }
 
 /* ---------- drawing the page ---------- */
 function show() {

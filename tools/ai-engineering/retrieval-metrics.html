@@ -36,6 +36,7 @@
 .gr-grip { height: 100%; touch-action: none; font-size: 12px; line-height: 1; color: var(--ink-faint); }
 .gr-row .gr-name { font-size: 13.5px; line-height: 18px; font-weight: 640; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gr-row .gr-mark, .gr-key i { justify-self: center; display: grid; place-items: center; width: 18px; height: 17px; border: 1.5px solid var(--ink-faint); border-radius: 4px; cursor: pointer; font: 800 11.5px/1 var(--font-sans); color: var(--ink); }
+.gr-key i { cursor: default; }
 .gr-mark.is-2, .gr-key i.is-2 { background: var(--state-ok); border-color: var(--state-ok); color: var(--ground); }
 .gr-mark.is-1, .gr-key i.is-1 { border-color: var(--state-ok); color: var(--state-ok); }
 .gr-row .gr-mark:hover { border-color: var(--gilt); }
@@ -88,10 +89,10 @@ body.lab .gr-say { min-height: 36px; margin-top: 8px; font-size: 13px; line-heig
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="aie-card" id="three"></div>
-    <div class="lab-row aie-pair">
-      <div class="aie-cell" id="left"></div>
-      <div id="story"></div>
+    <div class="aie-card" id="three" data-answer></div>
+    <div class="lab-row aie-pair" data-loose>
+      <div class="aie-cell" id="left" data-phone="2"></div>
+      <div id="story" data-phone="1"></div>
     </div>
     <p class="lab-hint">Drag a note to another place. Press the box at its end to say that it is right, that it helps, or neither. Press its name to read it.</p>
   </section>
@@ -101,7 +102,7 @@ body.lab .gr-say { min-height: 36px; margin-top: 8px; font-size: 13px; line-heig
 <section class="lab-notes">
   <div>
     <h2>Which grade for which job</h2>
-    <p><b>Precision at k</b> asks how much of what you show is right. It matters when every wrong result costs something, such as pages pasted into the prompt of a language model. <b>Recall at k</b> asks how much of what is right you show. It matters when a later step can still sort things out but cannot bring back what is missing.</p>
+    <p><b>Precision at k</b> asks how much of what you show is right. It matters when every wrong result costs something, such as pages that a language model is given to read. <b>Recall at k</b> asks how much of what is right you show. It matters when a later step can still sort things out but cannot bring back what is missing.</p>
     <p><b>Reciprocal rank</b> looks at the first right result and nothing after it. It fits questions with one answer. <b>nDCG</b> looks at every place down to k, pays more for higher ones, and is the only one of the four here that knows "helps" from "right" and from "wrong". Precision and recall do not see the order inside the first k at all.</p>
   </div>
   <div>

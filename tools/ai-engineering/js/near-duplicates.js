@@ -4,7 +4,7 @@
 import { Plot, Transport, ui, theme, rng, esc, alpha, clamp } from '../../../lab/lab.js';
 import { editTable, waysInto, wayBack, countWays, pieces, overlap, stretches, stir, lotteries, ticket, TOP, fingerprint, numberOf, numbersOf, equal, chance, sharedBands, boxes, candidates, allOverlaps, pairKey } from './copies.js';
 import { makePile, SPOIL, REWORDED, EDITED, noteOf } from './pile.js';
-import { stageCard, storyCard, make, nearestDot, plural, f3, fillIn } from './aie.js';
+import { stageCard, storyCard, experiments, make, nearestDot, plural, f3, fillIn, plotKeys } from './aie.js';
 
 const LINES = { slip: ['The grey cat sat down', 'A gray cat sits down'], one: ['nearly the same', 'nearly the sane'], swap: ['salt and pepper', 'pepper and salt'] }, MOST = 256, LENGTHS = [16, 32, 64, 128, 256], CUTS = [1, 2, 4, 8, 16];
 // view: letters, print or pile. walk: null = finished, a number = that many steps taken. a, b: the two lines; at: the square pressed in the table. one, two: the two texts;
@@ -109,6 +109,9 @@ function drawTable(p) {
 }
 const squareAt = at => { const [x, y] = plotT.px(at.x, at.y), j = Math.floor((x - geo.X0) / geo.s) - 1, i = Math.floor((y - geo.Y0) / geo.s) - 1; return i >= 0 && j >= 0 && i <= geo.m && j <= geo.n ? { i, j } : null; };
 plotT.on('click', at => { const q = squareAt(at), f = filled(); if (!q || !(f.all || q.i < f.i || (q.i === f.i && q.j <= f.j) || !q.i || !q.j)) return; S.at = S.at && S.at.i === q.i && S.at.j === q.j ? null : q; transport.pause(); story.hush(); show(); });
+plotKeys(plotT, { label: 'the table of edits', items: () => { if (S.view !== 'letters' || !geo) return []; const f = filled(), out = []; for (let i = 0; i <= geo.m; i++) for (let j = 0; j <= geo.n; j++) if (f.all || i < f.i || (i === f.i && j <= f.j) || !i || !j) out.push({ i, j }); return out; },
+  spot: q => [geo.X0 + (q.j + 1.5) * geo.s, geo.Y0 + (q.i + 1.5) * geo.s, geo.s / 2], start: () => (S.at ? S.at.i * (geo.n + 1) + S.at.j : 0),
+  name: q => { const A = Array.from(S.a), Z = Array.from(S.b); return `row ${q.i}${q.i ? `, ${A[q.i - 1] === ' ' ? 'space' : A[q.i - 1]}` : ''}, column ${q.j}${q.j ? `, ${Z[q.j - 1] === ' ' ? 'space' : Z[q.j - 1]}` : ''}: ${plural(table().T.at(q.i, q.j), 'edit')}`; } });
 
 /* ---------- picture 2: the fingerprint, cut into bands ---------- */
 let cells = []; const plotC = new Plot('#cells', { axes: false, grid: false, title: 'gold: the same number in both', draw: p => { cells = []; if (S.view === 'print') drawCells(p); } });
@@ -128,6 +131,7 @@ function drawCells(p) {
 }
 const cellAt = at => { const [x, y] = plotC.px(at.x, at.y), i = cells.findIndex(c => x >= c[0] && x < c[0] + c[2] && y >= c[1] && y < c[1] + c[2]); return i >= 0 && i < drawn() ? i : null; };
 plotC.on('click', at => { const i = cellAt(at); if (i === null || !two().ready) return; S.look = i; transport.pause(); story.say({ step: `number ${i + 1} of ${S.n}`, ...drawWords(i) }); show(); });
+plotKeys(plotC, { label: 'the numbers of the two fingerprints', items: () => (S.view === 'print' && two().ready ? cells.slice(0, drawn()).map((_, i) => i) : []), spot: i => { const [x, y, s] = cells[i] || [0, 0, 0]; return [x + s / 2, y + s / 2, s / 2]; }, start: () => S.look });
 plotC.on('move', at => { const i = cellAt(at), t = two(); if (i === null || !t.ready) return plotC.tip(null); plotC.tip(`number ${i + 1}, band ${Math.floor(i / S.rows) + 1}\noriginal ${N(t.F[i])}\ncopy     ${N(t.G[i])}`, at.x, at.y); });
 plotC.on('leave', () => plotC.tip(null));
 
@@ -162,6 +166,7 @@ function drawPairs(p) {
 }
 const pairAt = at => nearestDot(plotP, dots, d => [d.x, d.y], at, 12);
 plotP.on('click', at => { const d = pairAt(at); S.pick = d ? d.key : null; transport.pause(); story.hush(); show(); });
+plotKeys(plotP, { label: 'the pairs of the pile', items: () => (S.view === 'pile' ? dots : []), spot: d => plotP.px(d.x, d.y) });
 plotP.on('move', at => { const d = pairAt(at); if (!d) return plotP.tip(null); const [i, j] = both(d.key); plotP.tip(`text ${i + 1} and text ${j + 1}\noverlap ${pc(shareOf(d.key))}`, d.x, d.y); });
 plotP.on('leave', () => plotP.tip(null));
 
@@ -215,8 +220,8 @@ const WORDS = { letters: wordsLetters, print: wordsPrint, pile: wordsPile };
 const start = (L, n) => (n ? `“${esc(L.slice(0, n).join(''))}”` : 'nothing');
 /** The three ways into a square, added up. */
 function squareSum({ i, j }) {
-  const { T } = table(), w = waysInto(T, i, j), a = T.a[i - 1], b = T.b[j - 1], pad = s => s.padEnd(15), out = [];
-  if (w.across !== null) out.push(`${pad('from across:')}${T.at(i - 1, j - 1)} + ${w.same ? 0 : 1} = ${w.across}   ${w.same ? `${Q(a)} stays` : `${Q(a)} becomes ${Q(b)}`}`);
+  const { T } = table(), w = waysInto(T, i, j), a = T.a[i - 1], b = T.b[j - 1], pad = s => s.padEnd(17), out = [];
+  if (w.across !== null) out.push(`${pad('from the corner:')}${T.at(i - 1, j - 1)} + ${w.same ? 0 : 1} = ${w.across}   ${w.same ? `${Q(a)} stays` : `${Q(a)} becomes ${Q(b)}`}`);
   if (w.drop !== null) out.push(`${pad('from above:')}${T.at(i - 1, j)} + 1 = ${w.drop}   drop ${Q(a)}`); if (w.add !== null) out.push(`${pad('from the left:')}${T.at(i, j - 1)} + 1 = ${w.add}   add ${Q(b)}`);
   return `${out.join('\n')}\n${pad('the smallest:')}<em>${T.at(i, j)}</em>`;
 }
@@ -224,7 +229,7 @@ function wordsLetters() {
   const { T, tally, m, n, ways } = table(), f = filled(), d = T.distance, long = Math.max(m, n), parts = `edits:    ${tally.change} changed + ${tally.drop} dropped + ${tally.add} added = <em>${d}</em>\nshare:    ${d} ÷ ${long} letters = <em>${long ? f3(d / long) : '0'}</em>\nsquares:  ${m} × ${n} = ${N(m * n)}`;
   if (S.at || (S.walk !== null && S.walk > 1 && !f.way)) {
     const q = S.at || { i: f.i, j: f.j }, w = waysInto(T, q.i, q.j), a = T.a[q.i - 1], b = T.b[q.j - 1], edge = !q.i || !q.j;
-    return { step: S.at ? 'one square' : `square ${N(S.walk - 1)} of ${N(m * n)}`, title: `${start(T.a, q.i)} into ${start(T.b, q.j)}: ${plural(T.at(q.i, q.j), 'edit')}`, body: edge ? (q.i + q.j ? `On the edge there is no choice: ${q.i ? `${plural(q.i, 'letter')} must be dropped` : `${plural(q.j, 'letter')} must be added`}.` : 'Nothing into nothing costs nothing. All other squares build on this one.') : `The last letters are ${B(seen(a))} and ${B(seen(b))}${w.same ? ': the same, so coming across from the square before both costs nothing' : ', so coming across costs one change'}. The other ways in are from above, dropping a letter, and from the left, adding one, for 1 each. The cheapest wins.`, math: q.i + q.j ? squareSum(q) : '' };
+    return { step: S.at ? 'one square' : `square ${N(S.walk - 1)} of ${N(m * n)}`, title: `${start(T.a, q.i)} into ${start(T.b, q.j)}: ${plural(T.at(q.i, q.j), 'edit')}`, body: edge ? (q.i + q.j ? `On the edge there is no choice: ${q.i ? `${plural(q.i, 'letter')} must be dropped` : `${plural(q.j, 'letter')} must be added`}.` : 'Nothing into nothing costs nothing. All other squares build on this one.') : `The last letters are ${B(seen(a))} and ${B(seen(b))}${w.same ? ': the same, so coming from the corner, above and to the left, costs nothing' : ', so coming from the corner, above and to the left, costs one change'}. The other ways in are from above, dropping a letter, and from the left, adding one, for 1 each. The cheapest wins.`, math: q.i + q.j ? squareSum(q) : '' };
   }
   if (!m && !n) return { step: 'empty', title: 'Two empty lines', body: 'Type something in either line.', math: '' };
   if (S.walk === 1) { const x = Math.min(m, 3), y = Math.min(n, 3); return { step: `step 1 of ${N(total())}`, title: 'The edges are easy', body: 'Each square will hold the fewest edits that turn the beginning of the original, down to its row, into the beginning of the copy, up to its column. Along the top the original has given nothing yet, so every letter must be added: 1, 2, 3 and so on. Down the side every letter must be dropped.', math: `nothing into ${start(T.b, y)}:  ${plural(y, 'edit')}\n${start(T.a, x)} into nothing:  ${plural(x, 'edit')}` }; }
@@ -232,7 +237,7 @@ function wordsLetters() {
     const P = texts(), len = P.map(t => Array.from(t.text).length), sum = len.reduce((s, x) => s + x, 0), sq = len.reduce((s, x) => s + x * x, 0);
     return { step: `step ${N(total())} of ${N(total())}`, title: `The way back: ${plural(d, 'edit')}`, body: `The last square holds the answer, <b>${d}</b>. Going back from it, always to a square its number came from, gives the edits themselves: gold where a letter stays. That is exact, but every pair of texts needs its own table. The ${P.length} texts of “a whole pile” make ${N(allPairs(P.length))} pairs, and ${N((sum * sum - sq) / 2)} squares to fill.`, math: parts };
   }
-  return { step: 'result', title: d ? `${plural(d, 'edit')} turn${d === 1 ? 's' : ''} one into the other` : 'Not a letter differs', body: d ? `This is the <b>edit distance</b>: the fewest letters to change, drop or add. The last square of the table holds it, and the coloured way through the table is ${ways === 1 ? 'the only way to do it in so few' : ways > 1e6 ? 'one of more than a million that are equally short' : `one of ${N(ways)} that are equally short`}. Going down drops a letter, going right adds one, going across keeps or changes one.` : 'The gold way runs straight down the middle: every letter stays. Change one of the lines.', math: parts };
+  return { step: 'result', title: d ? `${plural(d, 'edit')} turn${d === 1 ? 's' : ''} one into the other` : 'Not a letter differs', body: d ? `This is the <b>edit distance</b>: the fewest letters to change, drop or add. The last square of the table holds it, and the coloured way through the table is ${ways === 1 ? 'the only way to do it in so few' : ways > 1e6 ? 'one of more than a million that are equally short' : `one of ${N(ways)} that are equally short`}. Going down drops a letter, going right adds one, and going down and right at once keeps or changes one.` : 'The gold way runs straight down the middle: every letter stays. Change one of the lines.', math: parts };
 }
 /** What happened in lottery i. */
 function drawWords(i) {
@@ -275,11 +280,11 @@ function wordsPile() {
 }
 
 /* ---------- experiments ---------- */
-const MOON = noteOf('The Moon'), tell = (step, title, body, math) => { story.say({ step, title, body, math }); $('.nd-bar').scrollIntoView({ block: 'nearest' }); };
+const MOON = noteOf('The Moon'), tell = (step, title, body, math) => { story.say({ step, title, body, math }); };
 function preset(o) { Object.assign(S, { walk: null, at: null, pick: null, look: 0, n: 64, rows: 4, k: 5, seed: 1, was: null, size: 240, stock: 3, line: 0.5 }, o); line.a.value = S.a; line.b.value = S.b; kDial.set(S.k, true); sizeSeg.set(S.size, true); lineDial.set(100 * S.line, true); viewSeg.set(S.view, true); touched(); show(); }
 /** The lowest and highest estimate over many other sets of lotteries, and how far off they are typically. */
 function swing(n, runs = 300) { const t = two(), A = numbersOf(t.A.set), Z = numbersOf(t.B.set), e = []; for (let s = 1; s <= runs; s++) { const L = lotteries(n, 5000 + s); e.push(equal(fingerprint(A, L), fingerprint(Z, L)) / n); } return { low: Math.min(...e), high: Math.max(...e), off: Math.sqrt(e.reduce((s, v) => s + (v - t.o.share) ** 2, 0) / runs), runs }; }
-ui.tries(triesCard, [
+experiments(triesCard, [
   { title: 'Two words change places', text: 'All the same words, and yet a long way off.', run: () => {
     preset({ view: 'letters', a: LINES.swap[0], b: LINES.swap[1] }); const { T, m, n } = table(), long = Math.max(m, n);
     tell('order counts', `${T.distance} edits for the same three words`, `Not one word is new. But the way through the table only goes forward in both lines, so it cannot carry ${B('salt')} from the front to the back: it has to be taken apart there and spelled out again. Paragraphs that change places look like a new text to this count. The next experiment shows who does not mind.`, `edits:    <em>${T.distance}</em>\nshare:    ${T.distance} ÷ ${long} letters = ${f3(T.distance / long)}`);
@@ -298,7 +303,7 @@ ui.tries(triesCard, [
   } },
   { title: 'Only 16 numbers', text: 'Then press “other lotteries” a few times.', run: () => {
     preset({ view: 'print', n: 16, one: MOON, two: SPOIL.advert(SPOIL.typos(MOON, rng(4), 5).text).text }); const t = two(), a = swing(16), b = swing(256);
-    tell('a rough guess', `The overlap is ${pcs(t.o.share)}, the guess ${pcs(same() / 16)}`, `With 16 numbers, one lottery more or less is worth ${pcs(1 / 16)}. Over ${a.runs} other sets of lotteries the guess for these two texts ran from <b>${pcs(a.low)}</b> to <b>${pcs(a.high)}</b>. With 256 numbers it stayed between ${pcs(b.low)} and ${pcs(b.high)}. Press ${B('other lotteries')} on the left to draw again.`, `16 numbers:   typically off by <em>${r3(a.off)}</em>\n256 numbers:  typically off by <em>${r3(b.off)}</em>`);
+    tell('a rough guess', `The overlap is ${pcs(t.o.share)}, the guess ${pcs(same() / 16)}`, `With 16 numbers, one lottery more or less is worth ${pcs(1 / 16)}. Over ${a.runs} other sets of lotteries the guess for these two texts ran from <b>${pcs(a.low)}</b> to <b>${pcs(a.high)}</b>. With 256 numbers it stayed between ${pcs(b.low)} and ${pcs(b.high)}. Press ${B('other lotteries')} to draw again.`, `16 numbers:   typically off by <em>${r3(a.off)}</em>\n256 numbers:  typically off by <em>${r3(b.off)}</em>`);
   } },
   { title: 'Bands of one number', text: 'Nothing slips through. Look at the bill.', run: () => {
     preset({ view: 'pile', rows: 1, was: { rows: 4, bands: 16 } }); const r = result(), the = pile.sets.filter(s => s.has(' the ')).length;
@@ -312,7 +317,7 @@ ui.tries(triesCard, [
     preset({ view: 'pile', size: 120 }); const a = result(); preset({ view: 'pile', size: 240 }); const b = result(), x = (p, q) => tidy(p / q).toFixed(1);
     tell('a bigger pile', `${x(b.all, a.all)} times the pairs, ${x(b.compared, a.compared)} times the comparisons`, `Every new text would have to be compared with all the others, so twice the texts make about four times the pairs. The pairs that share a band went from ${a.compared} to ${b.compared}, and the pile now holds ${b.copies} copies instead of ${a.copies}. A million texts would make ${N(allPairs(1e6))} pairs.`, `120 texts:  ${N(a.all)} pairs, ${a.compared} compared\n240 texts:  ${N(b.all)} pairs, ${b.compared} compared`);
   } },
-]);
+], { state: S, keep: ['view', 'walk', 'a', 'b', 'at', 'one', 'two', 'n', 'rows', 'k', 'seed', 'look', 'was', 'size', 'stock', 'line', 'pick'], redraw: was => preset(was) });
 
 /* ---------- start ---------- */
 S.one = MOON; S.two = EDITED;

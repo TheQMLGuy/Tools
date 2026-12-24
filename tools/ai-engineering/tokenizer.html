@@ -48,18 +48,18 @@ body.lab .tk-foot { margin-top: 6px; font-size: 13px; line-height: 18px; color: 
 </head>
 <body class="lab" data-lab-title="Tokenizer" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
 
-<p class="lab-lede">Most language models are shown neither words nor letters. A <b>tokenizer</b> cuts the text into pieces, called <b>tokens</b>, and hands over their numbers. <b>Byte-pair encoding</b> learns which pieces to use from a text: glue the two neighbours that stand together most often, and repeat.</p>
+<p class="lab-lede">A <a href="language-model.html">language model</a> writes by guessing what comes next, but most of them are shown neither words nor letters. A <b>tokenizer</b> cuts the text into pieces, called <b>tokens</b>, and hands over their numbers. <b>Byte-pair encoding</b> learns which pieces to use from a text: glue the two neighbours that stand together most often, and repeat.</p>
 
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row aie-pair">
-      <div class="aie-cell" id="pairs"></div>
-      <div class="aie-cell" id="text"></div>
+    <div class="lab-row aie-pair" data-loose>
+      <div class="aie-cell" id="pairs" data-phone="3"></div>
+      <div class="aie-cell" id="text" data-phone="1" data-answer></div>
     </div>
-    <div class="lab-row aie-pair">
-      <div class="tk-learned"><div id="view"></div><div id="learned"></div><div class="lab-plot" id="plot" hidden></div></div>
-      <div id="story"></div>
+    <div class="lab-row aie-pair" data-loose>
+      <div class="tk-learned" data-phone="4"><div id="view"></div><div id="learned"></div><div class="lab-plot" id="plot" hidden></div></div>
+      <div id="story" data-phone="2"></div>
     </div>
     <p class="lab-hint">The dot · is a space; it belongs to the word after it. Type any sentence above, or press edit and give it your own text to learn from.</p>
   </section>
@@ -74,7 +74,7 @@ body.lab .tk-foot { margin-top: 6px; font-size: 13px; line-height: 18px; color: 
   </div>
   <div>
     <h2>What it costs, and whom</h2>
-    <p>Hosted models are paid for by the token, and every model can hold only so many at once, so the cut decides the price. A word costs little when the tokenizer saw it often, however long it is, and much when it did not. A typo, capitals, or a language that was scarce in the training text all break into crumbs.</p>
+    <p>Hosted models are paid for by the token, and every model can <a href="context-window.html">hold only so many at once</a>, so the cut decides the price. A word costs little when the tokenizer saw it often, however long it is, and much when it did not. A typo, capitals, or a language that was scarce in the training text all break into crumbs.</p>
     <p>In the usual way of storing text, <b>UTF-8</b>, an English letter takes one byte, é takes two and a letter of Hindi three. Before any merge, a Hindi sentence is nearly three pieces for every letter.</p>
   </div>
   <div>

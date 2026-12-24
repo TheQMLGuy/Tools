@@ -36,7 +36,6 @@
 .qz-key i { width: 9px; height: 9px; }
 @media (max-width: 1020px) { .qz-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
-  .lab-row.qz-cols { grid-template-columns: minmax(0, 1fr); }
   .qz-top { padding: 10px var(--space-3); }
   .qz-dial { flex-wrap: wrap; gap: 6px 12px; }
   .qz-dial .lab-seg { gap: 5px; }
@@ -57,9 +56,9 @@
 <main class="lab-main">
   <section class="lab-stage">
     <div class="qz-top"><div><div class="qz-dial" id="dial"><b>bits for each number</b></div><div class="qz-size" id="size"></div></div><div id="cost"></div></div>
-    <div class="lab-row qz-cols">
-      <div><div class="aie-plot" id="pic"><div class="qz-bar" id="view"></div><div class="lab-plot" id="letters"></div><div class="lab-plot" id="sizes" hidden></div></div></div>
-      <div><div id="ruler"></div><div id="story"></div></div>
+    <div class="lab-row qz-cols" data-loose>
+      <div data-loose><div class="aie-plot" id="pic" data-phone="1" data-answer><div class="qz-bar" id="view"></div><div class="lab-plot" id="letters"></div><div class="lab-plot" id="sizes" hidden></div></div></div>
+      <div data-loose><div id="ruler" data-phone="2"></div><div id="story" data-phone="3"></div></div>
     </div>
     <p class="lab-hint" id="hint">Press a letter to light up its numbers on the ruler. Press a number to see it rounded. Orange frame: the drawing is now nearer to another letter, or to empty paper.</p>
   </section>

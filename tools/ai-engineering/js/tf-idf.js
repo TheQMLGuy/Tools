@@ -4,7 +4,7 @@
 import { Plot, Transport, ui, theme, esc, alpha } from '../../../lab/lab.js';
 import { LIBRARY } from './library.js';
 import { STOP, tokens, singular, buildIndex, tfidfSearch, weigh, ranked, level, TF, IDF } from './text.js';
-import { askBox, questionChips, stageCard, rankList, noteCard, storyCard, nearestDot, wordColor, make, fillIn, f2, f3, plural, times, names } from './aie.js';
+import { askBox, questionChips, stageCard, rankList, noteCard, storyCard, experiments, nearestDot, wordColor, make, fillIn, f2, f3, plural, times, names, plotKeys } from './aie.js';
 
 // walk: null = the finished ranking, a number = that many steps taken. auto: the picture follows the steps.
 // picked: the note the visitor chose to read, or null to keep the best note open; open: the note on screen.
@@ -48,7 +48,7 @@ function preset({ q, tf = 'count', idf = 'smooth', unit = true, stop = true, plu
 const winner = (o = {}, q = S.q) => { const b = ranked(tfidfSearch(S.ix, q, { ...S.o, ...o }).docs)[0]; return b ? `<b>${esc(title(b.id))}</b>` : 'none at all'; };
 const first = () => `"${esc(title(S.best[0].id))}" comes first`;
 const tell = (step, head, body) => story.say({ step, title: head, body, math: workings() });
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Let every word count the same', text: 'Keep "the" and "is", and switch rarity off.', run: () => {
     preset({ q: 'why is the sky black', idf: 'off', stop: false, unit: false });
     const top = S.best[0], the = top.parts.find(p => p.term === 'the'), worth = t => f2(IDF.smooth.f(S.ix.df.get(t), S.ix.N) ** 2);
@@ -69,7 +69,10 @@ ui.tries(ui.card(side, 'Try this'), [
     const right = S.r.docs[S.open], found = [...S.r.q.keys()], better = S.q.replace('a plane', 'an aeroplane');
     tell('the method fails', first(), `The answer is in <b>Aeroplanes</b>, open here, and its score is ${f3(right.score)}. The method compares spellings, not meanings: ${names(S.r.missing)} is in no note, so all it has to go on is ${names(found)}, found in ${names(S.best.map(b => title(b.id)))}. Ask "${better}" and the best note is ${winner({}, better)}. Matching by meaning is what <b>embeddings</b> are for.`);
   } },
-]);
+], { state: S, keep: ['docs', 'q', 'o', 'text', 'view', 'auto', 'picked', 'walk'], redraw: ({ walk: w }) => {
+  tfSeg.set(S.o.tf, true); idfSeg.set(S.o.idf, true); unitBox.set(S.o.unit, true); stopBox.set(S.text.stop, true); plBox.set(S.text.plurals, true); viewSeg.set(S.view, true);
+  ask.set(S.q, true); note.editing = false; changed(); if (w !== null) { S.walk = w; show(); }
+} });
 const read = ui.readout(ui.card(side, 'Right now'), [['best', 'best note'], ['score', 'its score'], ['hits', 'notes with a word'], ['vocab', 'different words']]);
 
 /* ---------- the pictures ---------- */
@@ -121,6 +124,9 @@ plot.on('move', at => {
 });
 plot.on('leave', () => plot.tip(null));
 plot.on('click', at => { const d = S.view === 'length' && dotAt(at); if (d) openNote(d.id); });
+
+plotKeys(plot, { label: 'the notes by length and raw sum', items: () => (S.r && S.view === 'length' ? S.r.docs.filter(d => d.sum > 1e-12).sort((a, b) => a.norm - b.norm) : []), spot: d => plot.px(d.norm, d.sum) });
+plotKeys(plot, { label: 'the words of the library by how many notes use them', read: true, items: () => (S.r && S.view === 'rare' ? [...new Set(S.ix.df.values())].sort((a, b) => a - b) : []), spot: n => plot.px(n, IDF[S.o.idf].f(n, S.ix.N)) });
 
 /* ---------- stepping ---------- */
 // 1 = the question is split, then one step for each word the library knows, then the division by the lengths.

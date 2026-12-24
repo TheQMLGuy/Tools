@@ -4,7 +4,7 @@
 import { Transport, ui, rng, esc } from '../../../lab/lab.js';
 import { ORDERS, manyOrders, learner, wordsOf } from './orders.js';
 import { LONG, dictionary, noBook, jsonBook, formBook, writer, spellOut, receive, asOrdered, breaksAt } from './form.js';
-import { askBox, stageCard, storyCard, make, f3, plural, names, fillIn } from './aie.js';
+import { askBox, stageCard, storyCard, experiments, make, f3, plural, names, fillIn } from './aie.js';
 
 const RUNS = 200, ROWS = 8, PUSHED = 0.1, MAXFIELDS = 7;
 // what the customers want was written down by hand; null: the customer did not say
@@ -87,11 +87,11 @@ function preset({ c = 0, rules = 'form', form = FORM(), pick = 'chance' }) { Obj
 /** Set a text aside for the story: the first of the 200 for which ok(text, grade) holds. Then count, and speak when the count is done. */
 function find(ok) { const want = customer()?.want; for (let i = 0; i < RUNS; i++) { S.run = i; write(); if (ok(S.out, S.got, grade(S.got, want))) return true; } S.run = 0; write(); return false; }
 let waiting = null;
-function tell(words) { waiting = words; if (S.tally) speak(); requestAnimationFrame(comeBack); }
+function tell(words) { waiting = words; if (S.tally) speak(); }
 function speak() { const w = waiting; waiting = null; if (w) { story.say(w()); } }
 const stepOf = field => S.out.steps.findIndex(s => s.state.phase === 'value' && S.form[s.state.field]?.name === field), withField = (name, change) => FORM().map(f => (f.name === name ? { ...f, ...change } : f));
 const listAt = i => writers[S.rules].guess(S.out.ids.slice(0, i), S.out.steps[i].state);
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'JSON is not enough', text: 'It can be read, and is still no use.', run: () => {
     preset({ rules: 'json' }); find((o, r, g) => g === 1); show();
     tell(() => ({ step: 'readable, but wrong', title: `It can be read, but ${esc(S.got.wrong)}`, body: `With the rules for valid JSON ${share(atLeast('json', 1))} of the texts can be read, against ${share(atLeast('none', 1))} without rules. But the till wants its fields, each once and each of the right kind, and only ${share(atLeast('json', 2))} of the texts have that. The rule book must know <b>your form</b>, not only the language it is written in. Set the rules to <b>the form</b>.`, math: whole() }));
@@ -120,10 +120,12 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ c: 2, rules: 'none', pick: 'top' });
     tell(() => ({ step: 'the same every time', title: S.got.fits ? 'It has the form' : `Always the same, and always wrong: ${esc(S.got.read ? S.got.wrong : 'it cannot be read')}`, body: `Without chance all ${RUNS} texts are the same. That is not a cure: the likeliest text for this customer ${S.got.fits ? 'happens to fit the form' : 'does not fit the form, and so none of them does'}. For another customer it may fit. Set the rules to <b>the form</b> and it fits every time. Whether it is also true is another matter.`, math: whole() }));
   } },
-]);
+], { state: S, keep: ['say', 'form', 'rules', 'pick', 'run', 'walk', 'look'], redraw: was => {
+  ask.set(S.say, true); ruleSeg.set(S.rules, true); pickSeg.set(S.pick, true); hintForm(); drawForm(); fresh(true); S.walk = was.walk; S.look = was.look; show();
+} });
 /** How many of the 200 texts under the rules that are set satisfy a question about their record. */
 function countOf(ok) { let n = 0; for (let i = 0; i < RUNS; i++) { const r = receive(D, S.form, one(S.rules, i)); if (r.read && ok(r.value)) n++; } return n; }
-const phone = matchMedia('(max-width: 640px)'), settle = () => { const cols = document.querySelector('.so-cols'); runCard.parentNode.classList.add('is-run'); if (phone.matches) cols.append(ruleCard.parentNode, runCard.parentNode); else side.prepend(runCard.parentNode, ruleCard.parentNode); }; phone.addEventListener('change', settle); settle();
+side.prepend(runCard.parentNode, ruleCard.parentNode);
 
 /* ---------- the guesses: rows made once, then only filled ---------- */
 listCard.body.innerHTML = '<div class="so-heads"><span></span><span></span><span></span><span>model</span><span></span></div>';
@@ -175,7 +177,6 @@ function drawCount() {
 function stepOnce() {
   story.hush(); if (S.walk === null) S.walk = 0; if (S.walk >= S.out.ids.length) { S.walk = null; S.look = null; transport.pause(); } else { S.walk++; S.look = S.walk - 1; } show(); return false;
 }
-function comeBack() { const r = story.el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollTo({ top: innerWidth > 1020 ? 0 : r.top + scrollY - 70, behavior: 'smooth' }); }
 
 /* ---------- drawing the page ---------- */
 /** Without a piece pressed: the place where the text goes wrong, else where the rules pushed hardest, else the first value. */

@@ -63,12 +63,6 @@ body.lab .lm-panel .aie-empty { padding: 0; }
 .lm-strip i.is-hit { background: var(--gilt); color: var(--on-gilt); }
 .lm-strip b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
 @media (max-width: 640px) {
-  .lab-row.lm-cols { grid-template-columns: minmax(0, 1fr); }
-  .lm-cols > div:not(.lab-card) { display: contents; }
-  .lm-cols > .lab-card { order: 1; }
-  .lm-cols #panel { order: 2; }
-  .lm-cols #story { order: 3; }
-  .lm-cols #curve { order: 4; }
   .aie-ask .lm-paper { height: 102px; }
   .lm-cols #curve { height: 260px; flex: none; }
   .lm-panel { height: 250px; }
@@ -86,14 +80,14 @@ body.lab .lm-panel .aie-empty { padding: 0; }
 <main class="lab-main">
   <section class="lab-stage">
     <div id="ask"></div>
-    <div class="lab-row lm-cols">
-      <div>
-        <div class="aie-cell" id="guess"></div>
-        <div class="lab-plot" id="curve"></div>
+    <div class="lab-row lm-cols" data-loose>
+      <div data-loose>
+        <div class="aie-cell" id="guess" data-phone="1" data-answer></div>
+        <div class="lab-plot" id="curve" data-phone="4"></div>
       </div>
-      <div>
-        <div class="aie-cell" id="panel"></div>
-        <div id="story"></div>
+      <div data-loose>
+        <div class="aie-cell" id="panel" data-phone="3"></div>
+        <div id="story" data-phone="2"></div>
       </div>
     </div>
     <p class="lab-hint">Press a guess to add it. The box in the line above is all the program can see; drag along the curve to give it more or less.</p>

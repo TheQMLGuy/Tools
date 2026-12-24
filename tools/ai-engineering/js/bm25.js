@@ -4,7 +4,7 @@
 import { Plot, Transport, ui, theme, esc } from '../../../lab/lab.js';
 import { LIBRARY } from './library.js';
 import { STOP, tokens, singular, buildIndex, bm25Search, bm25Idf, bm25Term, queryTerms, ranked, level } from './text.js';
-import { askBox, questionChips, stageCard, rankList, noteCard, storyCard, nearestDot, wordColor, make, fillIn, f2, f3, plural, times, names } from './aie.js';
+import { askBox, questionChips, stageCard, rankList, noteCard, storyCard, experiments, nearestDot, wordColor, make, fillIn, f2, f3, plural, times, names, plotKeys } from './aie.js';
 
 const USUAL = { k1: 1.2, b: 0.75 }, TOTAL = 4, MOST = 30;
 // One note was added to the library for this page: an advert, stuffed with one word. It comes right after the library's own notes.
@@ -82,7 +82,7 @@ function takesOver(dial, stepBy) {
   for (let n = Math.round(S.o[dial] / stepBy) - 1; n >= 0; n--) { const v = n * stepBy, r = search({ [dial]: v }); if (r[0].id !== lead && !level(r[0].score, scoreOf(r, lead))) return { v, id: r[0].id }; }
   return null;
 }
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Pay every repeat', text: 'Turn k₁ up to 10 and b down to 0.', run: () => {
     preset({ q: 'coffee and sleep', k1: 10, b: 0 }); const [a, z] = S.best, t = takesOver('k1', 0.1);
     tell('k₁ = 10, b = 0', first(), `The curve now runs much closer to the straight line of plain counting, so saying "coffee" ${times(countIn('coffee', a.id))} pays off: ${f2(a.score)} against ${f2(z.score)} for ${B(title(z.id))}. ${t ? `Slide k₁ down slowly: at <b>${t.v.toFixed(1)}</b>, ${B(title(t.id))} takes over.` : ''}`);
@@ -104,7 +104,9 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ q: 'how much sleep do we need', view: 'length', add: [{ title: 'To do', text: 'Need sleep.' }] }); const k = S.docs.length - 1, z = S.best.find(d => d.id !== k), t = takesOver('b', 0.05);
     tell('the method fails', first(), `${B(title(k))} has ${plural(lengthOf(k), 'counted word')} and answers nothing. It is so short that one mention pays ${f2(pays(1, lengthOf(k)))} times the word’s rarity, and it beats ${B(title(z.id))}, which has the answer, by ${f2(scoreOf(S.best, k))} to ${f2(z.score)}. ${S.plain[0].id === z.id ? 'Plain counting gets this one right. ' : ''}${t ? `With b at <b>${t.v.toFixed(2)}</b> or less ${B(title(t.id))} leads, but that goes easier on long notes too.` : ''}`);
   } },
-]);
+], { state: S, keep: ['docs', 'q', 'o', 'view', 'auto', 'picked', 'walk', 'touch'], redraw: ({ walk: w, touch }) => {
+  setDials(S.o); viewSeg.set(S.view, true); ask.set(S.q, true); note.editing = false; changed(); S.walk = w; S.touch = touch; show();
+} });
 const read = ui.readout(ui.card(side, 'Right now'), [['bm', 'best by BM25'], ['pl', 'best by counting'], ['len', 'open note'], ['avg', 'average note'], ['K', 'K of the open note'], ['most', 'most a word brings']]);
 
 /* ---------- the pictures ---------- */
@@ -159,6 +161,11 @@ plot.on('click', at => { const d = S.view === 'length' && dotAt(at); if (d) open
 plot.draggable(() => (S.view === 'again' && S.r ? inHand() : []), { radius: 18,
   onDrag(pt, i, at) { plot.tip(null); if (!S.dragging) { S.dragging = true; S.touch = null; } setCount(pt.term, Math.round(at.x)); },
   onEnd() { S.dragging = false; viewFor(); } });
+
+// for the keyboard: on the curve the arrows say a word more or less often, up and down change the word; in the other view they go from note to note
+let inKey = 0; const keyed = () => (S.view === 'again' && S.r ? inHand()[Math.min(inKey, inHand().length - 1)] : null);
+plotKeys(plot, { label: 'the curve: how often the open note says a word', turn: (dx, dy) => { if (dy) inKey = (inKey + 1) % Math.max(1, inHand().length); else setCount(keyed().term, keyed().x + dx); }, spot: () => { const d = keyed(); return d ? [...plot.px(d.x, d.y), 13] : null; }, name: () => { const d = keyed(); return d ? `${d.term}, said ${times(d.x)}` : ''; } });
+plotKeys(plot, { label: 'the notes by their length', items: () => (S.view === 'length' && S.r ? found().sort((a, b) => lengthOf(a.id) - lengthOf(b.id)) : []), spot: d => plot.px(lengthOf(d.id), pays(1, lengthOf(d.id))) });
 
 /* ---------- stepping ---------- */
 // 1 = weigh the words by rarity, 2 = count them, 3 = let repeats fade (k1), 4 = judge the length (b).

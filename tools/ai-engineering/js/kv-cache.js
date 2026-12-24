@@ -3,7 +3,7 @@
 // number by number. The second view works out how much memory the cache of a model of real size takes. Every number in a sentence is read from the state.
 import { Plot, Transport, ui, theme, rng, esc, alpha } from '../../../lab/lab.js';
 import * as A from './kv.js';
-import { askBox, stageCard, storyCard, make, plural, times, fillIn } from './aie.js';
+import { askBox, stageCard, storyCard, experiments, make, plural, times, fillIn, plotKeys } from './aie.js';
 
 const { D, LAYERS, WORDS, DOES, STOP } = A, MOST = 64, START = 'Mia drinks tea. Ben drinks milk. Ann drinks juice. Mia drinks', ALL = Infinity;
 // The models to start from, with their published sizes. top: the longest text they were made for, in tokens.
@@ -93,6 +93,10 @@ function point(p, side, e) {
   p.tip(`${Q(S.ids[i])} looks at ${Q(S.ids[j])}\nscore ${r.score[j - r.from].toFixed(2)}, weight ${r.weight[j - r.from].toFixed(3)}\n${i >= fresh ? 'worked out now' : 'worked out before'}`, ...at);
 }
 
+// for the keyboard: the keys, the values, and every look of both tables, to read
+[0, 1].forEach(side => plotKeys(tables[side], { label: side ? 'the table with a cache' : 'the table without a cache', read: true, items: () => { const n = S.ids.length, out = []; if (S.view !== 'write') return out; for (const i of [-2, -1]) for (let j = 0; j < n; j++) out.push([i, j]); for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) out.push([i, j]); return out; },
+  spot: ([i, j]) => { const { cw, ch } = grid(tables[side]); return [GUT + (j + 0.5) * cw, i < 0 ? TOP - (i === -2 ? 19 : 7) : TOP + (i + 0.5) * ch, Math.max(3, Math.min(cw, ch) / 2)]; }, start: () => { const n = S.ids.length; return Math.max(0, 2 * n + n * (n + 1) / 2 - 1); } }));
+
 /* ---------- how the work piles up ---------- */
 const lower = document.querySelector('#lower'), pileHost = make('div', 'lab-plot'); pileHost.id = 'pile'; lower.appendChild(pileHost); const PLAIN = () => theme.series(1), CACHED = () => theme.series(0);
 const TOTAL = Array.from({ length: MOST + 1 }, (_, n) => A.pile(n)), M6 = 1e6, tops = TOTAL[MOST][0] / M6;
@@ -138,12 +142,13 @@ const memory = new Plot('#memory', { x: [0, 1], y: [0, 1], pad: [30, 16, 44, 52]
 const toWords = at => Math.max(0, Math.min(S.m.top, Math.round(S.m.top / 64 * Math.round(64 * at.x * unit() / S.m.top)))), setWords = n => { if (n !== S.m.words) { S.m.words = n; touched(); setForm(); show(); } };
 memory.on('move', at => { const n = toWords(at); memory.tip(`${N(n)} words\n${size(sizeNow({ words: n }).all)}`, n / unit(), at.y); }).on('leave', () => memory.tip(null)).on('click', at => setWords(toWords(at)));
 memory.draggable(() => Array.from({ length: 9 }, (_, i) => ({ x: S.m.words / unit(), y: memory.view.y[1] * i / 8 })), { radius: 18, onDrag(pt, i, at) { memory.tip(null); setWords(toWords(at)); } });
+plotKeys(memory, { label: 'words in the conversation', turn: (dx, dy, far) => setWords(Math.max(0, Math.min(S.m.top, S.m.words + (dx || dy) * S.m.top / 64 * (far ? 8 : 1)))), spot: () => (S.view === 'write' ? null : memory.px(S.m.words / unit(), sizeNow().all / GB)), name: () => `${N(S.m.words)} words, ${size(sizeNow().all)}` });
 
 /* ---------- experiments ---------- */
 function preset({ view = 'write', text = START, keep = ALL, layer = 1, m = null }) { S.view = view; viewSeg.set(view, true); S.keep = keep; keepSeg.set(keep, true); S.layer = layer; layerSeg.set(layer, true); if (m) Object.assign(S.m, { many: 1, bytes: 2, slide: ALL, room: 8 }, MODELS[m.from], { words: MODELS[m.from].top }, m); touched(); if (view === 'write') { begin(text); ask.set(text, true); } setForm(); show(); }
-const tell = (step, title, body, math) => { story.say({ step, title, body, math }); requestAnimationFrame(comeBack); };
+const tell = (step, title, body, math) => { story.say({ step, title, body, math }); };
 const some = Array.from({ length: 60 }, (_, i) => A.madeUp(rng(700 + i), MOST / 4, 4));
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Write 64 words', text: 'Let the work pile up.', run: () => {
     preset({}); while (S.ids.length < MOST) write(); show(); const [a, b] = A.pile(MOST);
     tell('64 words', `In all ${times0(a / b)} the work`, `The last word alone cost ${N(S.work.plain)} multiplications without a cache and ${N(S.work.cached)} with it. Over the whole text it is ${N(a)} against ${N(b)}. With a cache, writing a text costs in all what reading it <b>once</b> costs: every row of the table is worked out one time. The price: ${N(A.held(MOST))} numbers to keep.`, sums());
@@ -154,7 +159,7 @@ ui.tries(ui.card(side, 'Try this'), [
   } },
   { title: 'Forget what is long ago', text: 'Keep only the last 8 words, and ask for Mia’s drink.', run: () => {
     preset({ keep: 8 }); const p = said(S.W), q = said(S.C), a = best(p), b = best(q);
-    tell('a window of 8 words', a === b ? 'It found it all the same' : `It knew ${Q(a)}, and now it guesses`, `The memory has stopped growing, but ${B(a)} was said ${S.ids.length - 1 - S.ids.indexOf(a)} words ago, and its key and value are thrown away. Without a cache it is ${pcs(p[a])} sure of ${Q(a)}. On the right it says ${B(b)}, ${pcs(q[b])}: that is what it says of everybody it does not know. Press <b>the last 16</b>, and it remembers.`, `the drink was said ${S.ids.length - 1 - S.ids.indexOf(a)} words ago, the window holds 8\nkept: 2 × ${LAYERS} × 8 × ${D} = ${N(A.held(99, 8))} numbers, instead of ${N(A.held(S.ids.length))}`);
+    tell('a window of 8 words', a === b ? 'It found it all the same' : `It knew ${Q(a)}, and now it guesses`, `The memory has stopped growing, but ${B(a)} was said ${S.ids.length - 1 - S.ids.indexOf(a)} words ago, and its key and value are thrown away. Without a cache it is ${pcs(p[a])} sure of ${Q(a)}. With the window it says ${B(b)}, ${pcs(q[b])}: that is what it says of everybody it does not know. Press <b>the last 16</b>, and it remembers.`, `the drink was said ${S.ids.length - 1 - S.ids.indexOf(a)} words ago, the window holds 8\nkept: 2 × ${LAYERS} × 8 × ${D} = ${N(A.held(99, 8))} numbers, instead of ${N(A.held(S.ids.length))}`);
   } },
   { title: 'Ask it hundreds of times', text: 'How much does a window forget?', run: () => {
     preset({ keep: 8 }); const r = [ALL, 16, 8].map(k => [k, A.remembers(some, k)]), [, w8] = r[2], near = [...w8.by].filter(([f]) => f < 8).reduce((s, [, [h, n]]) => [s[0] + h, s[1] + n], [0, 0]), old = [w8.hits - near[0], w8.asked - near[1]];
@@ -168,12 +173,14 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ view: 'count', m: { from: 'llama31', room: 16 } }); const z = sizeNow(), full = sizeNow({ shared: 1 });
     tell('shared by four', `${size(z.all)} instead of ${size(full.all)}`, `This model was built with ${z.sets} sets of keys and values for its ${S.m.heads} heads, so each set serves ${S.m.shared}. That way ${N(S.m.top)} words fit into ${S.m.room} GB. What is lost: ${S.m.shared} heads must look through the same keys and take the same values, and only their queries differ. Press <b>none</b> to see the memory without it.`, memorySums());
   } },
-]);
+], { state: S, keep: ['view', 'text', 'keep', 'layer', 'seed', 'm'], redraw: () => {
+  viewSeg.set(S.view, true); keepSeg.set(S.keep, true); layerSeg.set(S.layer, true); ask.set(S.text, true); touched(); begin(); formKey = ''; setForm(); show();
+} });
 const share = x => `${Math.round(tidy(100 * x.hits / x.asked))}%`;
 function times0(v) { return v >= 9.95 ? `${Math.round(v)} times` : `${v.toFixed(1)} times`; }
 const now = ui.readout(ui.card(side, 'Right now'), [['words', 'words'], ['ratio', 'this word: less work'], ['plain', 'in all, without'], ['cached', 'in all, with'], ['held', 'numbers kept'], ['apart', 'largest difference']]), nowCount = ui.readout(now.el.parentNode, [['words', 'words'], ['one', 'one conversation'], ['all', 'together'], ['part', 'of the room'], ['held', 'numbers kept'], ['full', 'full after']]);
 /* on a phone the buttons stand under the tables, not under everything */
-const phone = matchMedia('(max-width: 640px)'), low = document.querySelector('.kv-low'), runBox = runCard.parentNode, settle = () => { if (phone.matches) low.before(runBox); else side.prepend(runBox); }; phone.addEventListener('change', settle); settle();
+side.prepend(runCard.parentNode);
 
 /* ---------- stepping ---------- */
 function stepOnce() {
@@ -182,7 +189,6 @@ function stepOnce() {
   const m = S.m; m.words = Math.min(m.top, m.words + m.top / 16); setForm(); show(); return m.words >= m.top || sizeNow().all >= m.room * GB;
 }
 /** The experiments stand far down the side: bring the stage, or on a phone the story, back into view. */
-function comeBack() { const r = story.el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollTo({ top: innerWidth > 1020 ? 0 : r.top + scrollY - 70, behavior: 'smooth' }); }
 
 /* ---------- drawing the page ---------- */
 function show() {
@@ -219,12 +225,12 @@ function sums() {
 function words(n) {
   if (!n) return { step: 'an empty page', title: 'Nothing to look back at', body: S.strange.length ? `The model knows only ${WORDS.length} words, and none of yours is among them. Begin with a name.` : 'Press a name, or type one. The model knows eight people, eight drinks, “drinks” and the full stop.', math: '' };
   const last = S.ids[n - 1], f = S.fresh, p = said(S.W), q = said(S.C), a = best(p), b = best(q), out = n - kept(), less = times0(S.work.plain / S.work.cached), step = S.wrote !== null ? `word ${n}` : plural(n, 'word');
-  if (n >= MOST) return { step, title: `The page is full: ${less} less work`, body: `The last word cost ${N(S.work.plain)} multiplications without a cache and ${N(S.work.cached)} with it. Without a cache every word costs more than the one before it, and the curve on the left bends upwards. With a cache the price hardly grows. Press <b>reset</b>, or try an experiment.`, math: sums() };
+  if (n >= MOST) return { step, title: `The page is full: ${less} less work`, body: `The last word cost ${N(S.work.plain)} multiplications without a cache and ${N(S.work.cached)} with it. Without a cache every word costs more than the one before it, and the curve of all the work bends upwards. With a cache the price hardly grows. Press <b>reset</b>, or try an experiment.`, math: sums() };
   if (S.keep !== ALL && out > 0) return { step, title: a !== b ? `${Q(a)} or ${Q(b)}? The window has lost something` : `The cache holds ${S.keep} words and no more`, body: `The keys and values of the first ${out === 1 ? 'word' : `${out} words`} are thrown away. ${a !== b ? `Without a cache the model says ${B(a)}, ${pcs(p[a])}. With this one it says ${B(b)}, ${pcs(q[b])}: what it needs has slid out.` : `Both ways still say ${B(a)}, ${pcs(p[a])} and ${pcs(q[a])}: what it needs is inside, or nobody can know it.`} The memory no longer grows, and a new word costs the same from here on.`, math: `${sums().split('\n').slice(0, 2).join('\n')}\nkept: 2 × ${LAYERS} × ${S.keep} × ${D} = ${N(A.held(n, S.keep))} numbers` };
   if (f > 1) return { step: `${f} new words`, title: f === n ? 'Everything worked out again' : `The cache is good for ${plural(n - f, 'word')}`, body: `${f === n ? 'The text differs from its first word on' : `${up(firsts(n - f))} ${n - f === 1 ? 'is' : 'are'} as before, and what was kept can be used`}. From there on everything is worked out anew: ${plural(f, 'word')}, ${f === n ? 'as many as' : `and not all ${n} as`} without a cache. A changed word changes what all the later ones took from it.`, math: sums() };
   if (n === 1) return { step, title: 'One word: nothing to save yet', body: `With one word there is nothing to look back at, so both ways do the same work. What the model would say next: ${B(b)}, ${pcs(q[b])}. Press <b>step</b>: from the second word on, the left side does everything twice.`, math: sums() };
-  if (S.wrote !== null) return { step, title: `${Q(last)} is new, the rest is not`, body: `Left: to find out what comes after ${B(last)}, all ${n} words are worked out once more, though nothing about ${firsts(n - 1)} has changed: a word only ever looks back. Right: only the row of ${B(last)} is new. It reads the ${plural(n - 1, 'key')} in the cache and adds its own. ${up(less)} less work, and the same answer to the last digit: ${B(b)}.`, math: sums() };
-  return { step, title: 'Everything again, or only the newest word', body: `What comes after ${B(last)}? The model holds it against the key of every word so far; the brighter the cell, the more it takes from there. The left side works out the whole table for that. On the right ${firsts(n - 1)} ${n === 2 ? 'is' : 'are'} in the <b>cache</b>, and only one row is new. Both say ${B(b)}, ${pcs(q[b])}. Press <b>step</b> to write it.`, math: sums() };
+  if (S.wrote !== null) return { step, title: `${Q(last)} is new, the rest is not`, body: `Without a cache: to find out what comes after ${B(last)}, all ${n} words are worked out once more, though nothing about ${firsts(n - 1)} has changed: a word only ever looks back. With a cache: only the row of ${B(last)} is new. It reads the ${plural(n - 1, 'key')} in the cache and adds its own. ${up(less)} less work, and the same answer to the last digit: ${B(b)}.`, math: sums() };
+  return { step, title: 'Everything again, or only the newest word', body: `What comes after ${B(last)}? The model holds it against the key of every word so far; the brighter the cell, the more it takes from there. Without a cache the whole table is worked out for that. With one, ${firsts(n - 1)} ${n === 2 ? 'is' : 'are'} in the <b>cache</b>, and only one row is new. Both say ${B(b)}, ${pcs(q[b])}. Press <b>step</b> to write it.`, math: sums() };
 }
 function memorySums() {
   const m = S.m, z = sizeNow(), one = z.perWord * m.bytes, k = N(z.kept);

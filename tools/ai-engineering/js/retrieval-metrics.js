@@ -8,7 +8,7 @@ import { EVERYDAY } from './everyday.js';
 import { STOP, buildIndex, bm25Search, ranked, singular } from './text.js';
 import { learn, embedNotes, meaningSearch, join, lookAgain } from './hybrid.js';
 import { KEYS, MEASURES, grade, mean, isRight, rightOnes, firstRight, worthOf, dcg, bestDcg, ideal } from './grade.js';
-import { askBox, stageCard, storyCard, noteHTML, make, fillIn, f3, plural, names } from './aie.js';
+import { askBox, stageCard, storyCard, experiments, noteHTML, make, fillIn, f3, plural, names, keyGroup } from './aie.js';
 
 const TEN = 10, TOTAL = 5, SEARCHES = [['words', 'by words'], ['meaning', 'by meaning'], ['joined', 'joined'], ['look', 'second look']], SIDES = ['A', 'B'];
 const QUESTIONS = [...MANY, ...ASKED], index = buildIndex(LIBRARY), model = learn(EVERYDAY), vectors = embedNotes(model, LIBRARY);
@@ -122,7 +122,9 @@ function sayStrip() {
 }
 const over = e => { const b = svgBox.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * WIDE, i = QUESTIONS.findIndex((_, j) => x >= xOf(j) && x < xOf(j) + cellW); return i < 0 ? null : i; };
 svgBox.addEventListener('pointermove', e => { const i = over(e); if (i !== S.over) { S.over = i; sayStrip(); } }); svgBox.addEventListener('pointerleave', () => { S.over = null; sayStrip(); });
-svgBox.addEventListener('click', e => { const i = over(e); if (i === null) return; S.over = null; const m = shown(); load(i); S.m = m; pick.value = i; ask.set(S.q, true); show(); });
+const openCell = i => { S.over = null; const m = shown(); load(i); S.m = m; pick.value = i; ask.set(S.q, true); show(); };
+svgBox.addEventListener('click', e => { const i = over(e); if (i !== null) openCell(i); });
+keyGroup(svgBox, { label: 'all questions, a column each', items: () => QUESTIONS.map((_, i) => i), rect: i => { const b = svgBox.getBoundingClientRect(), w = b.width / WIDE; return { left: b.left + xOf(i) * w, right: b.left + (xOf(i) + cellW) * w, top: b.top + 16, bottom: b.bottom }; }, start: () => S.at, look: i => { S.over = i; sayStrip(); }, leave: () => { S.over = null; sayStrip(); }, name: () => stripSay.textContent, press: openCell });
 
 /* ---------- a note to read and mark ---------- */
 const btns = ui.row(noteCard.head), markBtns = [[2, 'right'], [1, 'helps'], [0, 'neither']].map(([m, label]) => [m, ui.button(btns, { label, onClick: () => setMark(S.note, m) })]); ui.button(btns, { label: 'close', onClick: () => { S.note = null; show(); } });
@@ -156,7 +158,7 @@ const tell = (step, head, body, math = both()) => story.say({ step, title: head,
 /** The measures that prefer A, prefer B, and see no difference, by name. */
 function sides(k = S.k) { const g = { A: grades('A', k), B: grades('B', k) }, by = t => KEYS.filter(m => (level(g.A[m], g.B[m]) ? 0 : Math.sign(g.A[m] - g.B[m])) === t).map(m => MEASURES[m].name); return { A: by(1), B: by(-1), level: by(0) }; }
 const prefer = (l, s) => (l.length ? `${cap(and(l))} prefer${l.length === 1 ? 's' : ''} ${s}. ` : '');
-ui.tries(ui.card(side, 'Try this'), [
+experiments(ui.card(side, 'Try this'), [
   { title: 'Keep the notes, change the order', text: 'The same ten notes, with the right ones lower in B.', run: () => {
     const q = 'which instruments have strings', wrong = ['Black holes', 'Boiling an egg', 'What sound is', 'Databases', 'Rhythm', 'Snow', 'The Moon']; preset({ q, A: ['The guitar', 'The violin', 'The piano', ...wrong], B: ['Black holes', 'Boiling an egg', 'The guitar', 'The violin', 'The piano', ...wrong.slice(2)] }); const s = sides();
     tell('order', s.level.length === 2 ? 'Two of the four see no difference' : `${s.level.length} of the four see no difference`, `Both lists have the same ${hits('A')} right notes in the first ${S.k}. In A they come first, in B last. ${cap(and(s.level))} give the same grade, because they only count. ${prefer(s.A, B('A'))}Now drag a right note in B to the top, and watch which bars move.`);
@@ -177,7 +179,10 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ q: 'what happened to the Harvard Mark II', A: 'meaning', B: 'joined', m: 'reciprocal' }); const a = mean(column('meaning', 'reciprocal')), b = mean(column('joined', 'reciprocal')), pa = mean(column('meaning', 'precision', 1)), pb = mean(column('joined', 'precision', 1)), za = blind('meaning'), zb = blind('joined');
     tell('the mean', `One of them is blind ${za} times`, `Mean reciprocal rank: ${f3(a)} by meaning, ${f3(b)} joined, not far apart. ${pa > pb ? `By precision at 1 the meaning even wins, ${f3(pa)} to ${f3(pb)}. ` : ''}But look at the red cells: for ${za} of ${bench.length} questions, this one among them, the search by meaning has <b>no right note in its first ten</b>. ${zb ? `The joined one: ${zb}.` : 'The joined one always has one.'} Whoever asks such a question does not care about the mean.`, meanLines('reciprocal'));
   } },
-]);
+], { state: S, keep: ['q', 'at', 'marks', 'A', 'B', 'k', 'm', 'note', 'walk', 'touch'], save: () => bench.map(x => new Map(x.marks)), redraw: was => {
+  bench.forEach((x, i) => { x.marks = was.more[i]; }); S.found = S.at < 0 ? searchAll(S.q) : bench[S.at].lists; if (S.at >= 0) S.marks = bench[S.at].marks;
+  kDial.set(S.k, true); pick.value = S.at < 0 ? '' : S.at; ask.set(S.q, true); changed(true); S.walk = was.walk; show();
+} });
 
 /* ---------- stepping ---------- */
 // 1 to 4: the four measures; 5: all questions.
@@ -193,6 +198,7 @@ function show() {
   story.show(words());
 }
 theme.onChange(() => show());
+matchMedia('(max-width: 640px)').addEventListener('change', () => show());      // the sums stand under each other on a phone
 
 /* ---------- the story: the sums of what is on screen ---------- */
 const sumOf = { precision: s => `${hits(s)} ÷ ${S.k}`, recall: s => (rights() ? `${hits(s)} ÷ ${rights()}` : 'none marked'), reciprocal: s => { const p = firstRight(S[s].list, S.marks); return p ? `1 ÷ ${p}` : 'none found'; }, ndcg: s => (S.marks.size ? `${f3(dcg(S[s].list, S.marks, S.k))} ÷ ${f3(bestDcg(S.marks, S.k))}` : 'none marked') };

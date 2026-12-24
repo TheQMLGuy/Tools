@@ -3,7 +3,7 @@
 // everything. Every result named in a sentence is read from the search, never assumed.
 import { Plot, Transport, ui, theme, rng, esc, alpha, clamp } from '../../../lab/lab.js';
 import { nearestOf, far, seeds, cut, searchCells, recall, tradeOff, borders, library } from './ann.js';
-import { stageCard, storyCard, make, nearestDot, plural, f3 } from './aie.js';
+import { stageCard, storyCard, experiments, make, nearestDot, plural, f3, plotKeys } from './aie.js';
 
 const TESTS = 200, HOME = [-2.8, 1.3], SIZES = { 200: 14, 600: 24, 2000: 45, 6000: 77 };                 // cells for each size: about its square root
 // walk: null = the finished search, a number = that many steps taken: the centres, one for each opened cell, the check.
@@ -66,7 +66,7 @@ function worstPlace() {
   for (let x = -36; x <= 36; x++) for (let y = -36; y <= 36; y++) { const q = [x / 10, y / 10], t = nearestOf(S.lib.points, q, 1)[0], f = searchCells(S.ix, S.lib.points, q, 1, 1).found[0]; if (f && f.id !== t.id && (!best || f.d - t.d > best.gap)) best = { gap: f.d - t.d, q }; }
   return best.q;
 }
-ui.tries(triesCard, [
+experiments(triesCard, [
   { title: 'Ask at a border', text: 'One cell open, and the nearest dot is next door.', run: () => {
     preset({ k: 1, probe: 1 }); const q = worstPlace(); S.q = { x: q[0], y: q[1] }; asked(); const t = S.truth[0], f = S.r.found[0], r = placeOf(cellOf(t.id));
     tell('the search misses', 'The nearest dot is next door', `The star lies in ${cellName(S.r.opened[0])}, so that cell is opened, and the best dot in it is ${f3(f.d)} away. ${B(Dot(t.id))} is only ${f3(t.d)} away, but it lies over the border in ${cellName(cellOf(t.id))}, and nobody looked there. The search cannot know. Open <b>${plural(r, 'cell')}</b> and it is found, for ${searchCells(S.ix, S.lib.points, at(), 1, r).work} comparisons instead of ${S.r.work}.`);
@@ -87,7 +87,9 @@ ui.tries(triesCard, [
     preset({ shape: 'even', view: 'curve' }); const m = mould(600, SIZES[600], 'even', 5, 32), T = tradeOff(m.ix, m.lib.points, m.tests, 5), e = enough(0.95, T), f = enough(0.95); S.extra = { label: '32 numbers', T }; show();
     tell('the map is too kind', 'The same search, in 32 directions', `Both libraries hold 600 dots spread evenly. With 2 numbers each, 2 open cells find ${pct(mean().recall)}; with 32 numbers, ${pct(T[1].recall)}. In 32 directions a cell has borders on every side, and the nearest dots lie scattered over many cells: for 95% you must open ${e.probe}, not ${f.probe}. Real vectors have hundreds of numbers, but they come in clumps, and that helps.`, `2 numbers:   95% found with ${N(f.work)} comparisons\n32 numbers:  95% found with ${N(e.work)} comparisons\neverything:  ${N(S.n)}`);
   } },
-]);
+], { state: S, keep: ['n', 'cells', 'k', 'probe', 'shape', 'seed', 'view', 'q'], redraw: () => {
+  sizeSeg.set(S.n, true); cellBox.set(S.cells, true); kBox.set(S.k, true); shapeSeg.set(S.shape, true); viewSeg.set(S.view, true); build();
+} });
 
 /* ---------- the map ---------- */
 const plot = new Plot('#plot', { avoid: true, axes: false, grid: false, equal: true, x: [-4.3, 4.3], y: [-4.3, 4.3], draw(p) { if (S.r) drawMap(p); } });
@@ -121,6 +123,7 @@ function drawMap(p) {
 }
 plot.draggable(() => [S.q], { radius: 22, onDrag: (pt, i, to) => { S.q = { x: clamp(to.x, -4.2, 4.2), y: clamp(to.y, -4.2, 4.2) }; asked(); } });
 plot.on('click', to => { S.q = { x: to.x, y: to.y }; asked(); });
+plotKeys(plot, { label: 'the question on the map', turn: (dx, dy, far) => { const by = far ? 0.8 : 0.12; S.q = { x: clamp(S.q.x + dx * by, -4.2, 4.2), y: clamp(S.q.y + dy * by, -4.2, 4.2) }; asked(); }, spot: () => (S.lib && S.view === 'map' ? [...plot.px(S.q.x, S.q.y), 14] : null), name: () => `${S.q.x.toFixed(1).replace('-', '−')} across, ${S.q.y.toFixed(1).replace('-', '−')} up, in ${cellName(S.r.opened[0])}` });
 plot.on('move', to => { const i = nearestDot(plot, S.lib.points.map((v, i) => i), i => S.lib.points[i], to, 9); if (i === null) return plot.tip(null); plot.tip(`${dot(i)}, in ${cellName(cellOf(i))}\n${f3(far(S.lib.points[i], at()))} from the question${S.r.opened.includes(cellOf(i)) ? '' : '\nskipped'}`, ...S.lib.points[i]); });
 plot.on('leave', () => plot.tip(null));
 
@@ -140,6 +143,7 @@ const onCurve = to => nearestDot(chart, S.curve, t => [t.work, t.recall], to, 16
 chart.on('move', to => { const t = onCurve(to); if (t) chart.tip(`${plural(t.probe, 'cell')} open\n${pct(t.recall)} found\n${N(t.work)} comparisons`, t.work, t.recall); else chart.tip(null); });
 chart.on('leave', () => chart.tip(null));
 chart.on('click', to => { const t = onCurve(to); if (t) { S.probe = t.probe; dial.set(t.probe, true); asked(); } });
+plotKeys(chart, { label: 'recall against work, for every number of open cells', items: () => (S.view === 'curve' ? S.curve : []), spot: t => chart.px(t.work, t.recall), start: () => S.curve.findIndex(t => t.probe === S.probe) });
 
 /* ---------- drawing the page ---------- */
 function show() {

@@ -6,7 +6,7 @@ import { LIBRARY } from './library.js';
 import { TOWN } from './town.js';
 import { STOP, tokens, singular, markup, level } from './text.js';
 import { lines, company, byChance, worth, squeeze, unit, cos, dot, size, degrees, apart, spread, flatten } from './vectors.js';
-import { askBox, setChips, stageCard, rankList, storyCard, make, fillIn, f3, plural, times, names } from './aie.js';
+import { askBox, setChips, stageCard, rankList, storyCard, experiments, make, fillIn, f3, plural, times, names, plotKeys, keyGroup, wordKeys } from './aie.js';
 
 const TEXTS = {
   town: { label: 'a small town', text: TOWN, window: 2, dims: 12, q: 'coffee', tries: ['cat', 'bus', 'king', 'hot', 'king − man + woman'] },
@@ -105,10 +105,10 @@ const tell = (step, head, body) => story.say({ step, title: head, body, math: wo
 const WUG = ['The wug sleeps on the sofa.', 'Feed the wug in the morning.', 'The wug has soft fur.'], WUG2 = ['The wug stops at the station.', 'She takes the wug to work.', 'The wug is late again.'];
 const VERB = ['Train the dog in the garden.', 'Train the horse in the field.', 'Train the cat in the morning.'];
 const near = (w, m, k) => nearest(vec(w, m), m, w).slice(0, k), scored = list => { const b = list.map(x => `${B(x.w)} (${f3(x.score)})`); return b.length < 2 ? b.join('') : `${b.slice(0, -1).join(', ')} and ${b[b.length - 1]}`; };
-ui.tries(triesCard, [
+experiments(triesCard, [
   { title: 'Teach it a made-up word', text: 'Add three sentences about a "wug".', run: () => {
     preset({ text: 'own', own: [...WUG, TOWN].join('\n'), q: 'wug' }); const T = target(), other = learnText([...WUG2, TOWN].join('\n'));
-    tell('a new word', `"wug" lands beside ${Q(T.first)}`, `Three sentences were added; they stand under the map. Nobody said what a wug is, but its company puts it nearest to ${scored(T.list.slice(0, 3))}. Press <b>edit</b> and write instead: "${esc(WUG2.join(' '))}" Then the nearest word is ${scored(near('wug', other, 1))}.`);
+    tell('a new word', `"wug" lands beside ${Q(T.first)}`, `Three sentences were added to the text it reads. Nobody said what a wug is, but its company puts it nearest to ${scored(T.list.slice(0, 3))}. Press <b>edit</b> and write instead: "${esc(WUG2.join(' '))}" Then the nearest word is ${scored(near('wug', other, 1))}.`);
   } },
   { title: 'Look for opposites', text: 'Which word is nearest to "hot"?', run: () => {
     preset({ q: 'hot', view: 'company' }); const T = target(), both = shared('hot', T.first);
@@ -116,7 +116,7 @@ ui.tries(triesCard, [
   } },
   { title: 'Use one word in two ways', text: 'Add three sentences where "train" is something you do to a dog.', run: () => {
     preset({ text: 'own', own: [...VERB, TOWN].join('\n'), q: 'train', other: 'feed' }); const m0 = learnText(TOWN), go = (a, b) => `${n3(between(a, b, m0))} to ${n3(between(a, b))}`;
-    tell('the method fails', 'One list for two meanings', `Three sentences were added; they stand under the map. The program sees one spelling, so "train" has one list of numbers for both uses, somewhere in between: its cosine with ${B('bus')} goes from ${go('train', 'bus')}, with ${B('feed')} from ${go('train', 'feed')}. Language models get round this by working out new numbers for a word in every sentence.`);
+    tell('the method fails', 'One list for two meanings', `Three sentences were added to the text it reads. The program sees one spelling, so "train" has one list of numbers for both uses, somewhere in between: its cosine with ${B('bus')} goes from ${go('train', 'bus')}, with ${B('feed')} from ${go('train', 'feed')}. Language models get round this by working out new numbers for a word in every sentence.`);
   } },
   { title: 'Ask for a word it never read', text: 'Read the 54 notes and look up "plane".', run: () => {
     preset({ text: 'notes', q: 'plane' }); const c = S.now.t.met.get('aeroplane') || 0, d = near('doctor', S.now, 1);
@@ -130,7 +130,9 @@ ui.tries(triesCard, [
     preset({ q: 'king − man + woman' }); const T = target(), at = w => T.list.find(x => x.w === w).score, before = near('king', S.now, 1)[0], place = T.list.findIndex(x => x.w === 'queen') + 1;
     tell('adding arrows', `Nearest to the sum: ${Q(T.first)}`, `Take the arrow of "king", take away "man" and add "woman". The sum has a cosine of ${f3(at('queen'))} with ${B('queen')}${place > 1 ? `, in place ${place},` : ''} and ${f3(at('king'))} with ${B('king')} itself. It looks like reasoning, but ${B(before.w)} was the nearest word to "king" before any sum, with ${f3(before.score)}. Try "coffee − hot + cold" and judge for yourself.`);
   } },
-]);
+], { state: S, keep: ['text', 'own', 'q', 'other', 'view', 'o', 'z', 'c', 'walk'], redraw: ({ walk: w }) => {
+  clearTimeout(later); setOptions(S.o); textSeg.set(S.text, true); ask.set(S.q, true); viewSeg.set(S.view, true); S.editing = false; changed(); if (w !== null) { S.walk = w; reread(); }
+} });
 /** The pair the flat map gets most wrong: near on the page, far apart in truth. */
 function mapLie(m) {
   let best = null; const n = m.t.n;
@@ -219,6 +221,10 @@ plot.canvas.addEventListener('pointermove', e => {
   if (S.view === 'angle') turn(e); else if (held.moved && S.z > 1) { const lim = radius; S.c = [clamp(held.c[0] - (q[0] - held.at[0]) / plot.sx, -lim, lim), clamp(held.c[1] + (q[1] - held.at[1]) / plot.sy, -lim, lim)]; frame(); plot.request(); }
 });
 for (const t of ['pointerup', 'pointercancel']) plot.canvas.addEventListener(t, () => { held = null; });
+// and the keyboard: the words of the map, the second arrow, the counts of the table, the words of the text
+plotKeys(plot, { label: 'the words on the map', items: () => (T0 && S.view === 'map' ? S.now.t.vocab : []), spot: w => plot.px(...placed(w)), press: w => lookUp(w), start: () => (T0.one ? S.now.t.vocab.indexOf(T0.one) : 0) });
+plotKeys(plot, { label: 'the angle between two words', turn: (dx, dy) => { const by = [...T0.list].sort((a, b) => b.score - a.score), i = by.findIndex(x => x.w === T0.other), n = by[clamp(i + (dx || -dy), 0, by.length - 1)]; if (n && n.w !== T0.other) { S.other = n.w; story.hush(); show(); } },
+  spot: () => { const x = T0 && S.view === 'angle' && T0.other && T0.list.find(y => y.w === T0.other); if (!x) return null; const a = degrees(x.score) * Math.PI / 180; return plot.px(0.9 * Math.cos(a), 0.9 * Math.sin(a)); }, name: () => { const x = T0.list.find(y => y.w === T0.other); return x ? `${T0.other}, ${Math.round(degrees(x.score))} degrees` : ''; } });
 
 /** Move the words from where they are to where the new map puts them; a new word starts where it belongs. */
 let glide = 0; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -242,6 +248,7 @@ function drawTable(T) {
     + (T.one ? `<span class="is-side">cosine</span>${words.map(w => `<span class="is-cos">${w === T.one ? '1' : n2(between(T.one, w))}</span>`).join('')}` : '');
 }
 table.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) lookUp(b.dataset.w); });
+keyGroup(table, { label: 'how often the words stand together', items: () => [...table.querySelectorAll('.is-cell[title]')], name: e => e.title, press: () => {}, free: true, read: true });
 
 /* ---------- the text ---------- */
 /** A sentence with its words pressable; mark(term, k) gives a class and a colour to the k-th counted word. */
@@ -273,6 +280,7 @@ function drawText(T) {
   textBody.scrollTop = 0;
 }
 textBody.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) lookUp(b.dataset.w); });
+wordKeys(textBody, 'the words of the text');
 
 /* ---------- drawing the page ---------- */
 /** The text or a setting changed: learn from all of it and show the result. */

@@ -44,8 +44,9 @@
 /* a note, with some of its words marked */
 .aie-note { font-family: var(--font-serif); font-size: 16px; line-height: 1.62; color: var(--ink); font-variation-settings: 'opsz' 14; white-space: pre-line; }
 .aie-w { border-radius: 3px; padding: 1px 2px; margin: 0 -2px; }
-.aie-w[data-w] { cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.aie-w[data-w]:hover { outline: 1.5px solid var(--gilt); }
+[data-keys] .aie-w[data-w] { cursor: pointer; }                       /* only where pressing a word does something: there it is a group for the keyboard too */
+.aie-w[data-w] { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+[data-keys] .aie-w[data-w]:hover { outline: 1.5px solid var(--gilt); }
 .aie-w.is-hit { font-weight: 660; box-shadow: inset 0 -3px 0 var(--c); }
 .aie-edit { width: 100%; min-height: 110px; resize: vertical; font-family: var(--font-serif); font-size: 16px; line-height: 1.55; color: var(--ink); background: var(--ground-sunk); border: var(--stroke-edge) solid var(--edge); border-radius: var(--radius-1); padding: 8px 10px; }
 body.lab .aie-foot { margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
@@ -56,12 +57,65 @@ body.lab .aie-foot:empty { display: none; }
 .aie-bars i { display: block; height: 9px; border-radius: 2px; background: var(--ink-faint); }
 .aie-bars span { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
 
+/* the way back from an experiment to what the visitor had: in the corner of the story */
+.lab-story { position: relative; }
+.lab-main .aie-mine { position: absolute; top: 9px; right: 10px; z-index: 1; padding: 2px 10px; font-size: 12.5px; background: var(--gilt-wash); box-shadow: var(--extrude-1); }
+.lab-story.has-mine > .lab-story-step { max-width: calc(100% - 118px); }
+.lab-story.has-mine > .aie-mine + .lab-story-title { padding-right: 118px; }
+
+/* a group of words, squares or dots as one stop for the keyboard: a layer that lets the pointer through, and a ring on the thing in hand */
+.aie-keys { position: absolute; z-index: 4; pointer-events: none; }
+.lab-plot > .aie-keys { inset: 0; }
+.aie-keys[hidden], .aie-keys i[hidden], .aie-keys:not(:focus) > i { display: none; }
+body.lab .aie-keys:focus { outline: 1.5px dashed var(--focus); outline-offset: 2px; }
+.lab-plot > .aie-keys:focus { outline-offset: -4px; }
+.aie-keys > i { position: absolute; border: 2.5px solid var(--focus); border-radius: 4px; box-shadow: 0 0 0 1.5px var(--ground), inset 0 0 0 1.5px var(--ground); }
+.aie-keys > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.aie-keys:focus::after { content: attr(data-hint); position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; padding: 2px 8px; border-radius: var(--radius-1); background: var(--ink); color: var(--on-ink); font-size: 11.5px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.lab-plot > .aie-keys:focus::after { top: auto; right: 6px; bottom: 6px; }
+
+/* on a phone: the bar at the bottom of the screen with step, run and reset, and the tray over it with the dials or the experiments
+   (made by aie.js). Hidden everywhere else */
+.aie-dock { display: none; }
+@media (max-width: 640px) {
+  body.has-dock { padding-bottom: 92px; }
+  .aie-dock { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 0 var(--space-3) env(safe-area-inset-bottom); background: var(--ground-raised); border-top: var(--stroke-edge) solid var(--edge); box-shadow: var(--float); }
+  .aie-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 10px; }
+  .aie-bar .lab-btns, .aie-tabs { display: flex; flex-wrap: nowrap; gap: 7px; }
+  .aie-bar .q-btn { padding: 6px 11px; font-size: 13.5px; line-height: 20px; white-space: nowrap; }
+  .aie-bar .q-btn-ghost { padding: 6px 4px; }
+  .aie-tabs .q-btn[hidden], .aie-tray .lab-card[hidden] { display: none; }
+  .aie-tabs .q-btn[aria-expanded="true"] { background: var(--gilt-wash); border-color: var(--gilt); box-shadow: none; transform: translateY(1px); }
+  .aie-now { display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 7px 0 0; border: 0; background: none; color: var(--ink); font: 640 13px/18px var(--font-sans); text-align: left; cursor: pointer; }
+  .aie-now[hidden] { display: none; }
+  .aie-now b { flex: none; padding: 1px 6px; border-radius: var(--radius-1); background: var(--gilt); color: var(--on-gilt); font-size: 10.5px; line-height: 14px; font-weight: 760; letter-spacing: 0.06em; text-transform: uppercase; }
+  .aie-now span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aie-now::after { content: attr(data-way); color: var(--gilt-ink); }
+  .aie-tray { max-height: min(44vh, 390px); margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3); overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--line); }
+  .aie-tray .lab-card { padding: 12px 0; border: 0; border-radius: 0; background: none; }
+  .lab-side .lab-card.is-gone, .aie-tray .is-run > .lab-field-hint:nth-of-type(1) { display: none; }        /* the advice under the run buttons: the bar has them now */
+  .aie-tray .lab-card + .lab-card { border-top: 1px solid var(--line); }
+  /* the order of the stage: rows and columns marked data-loose let go of their pieces, and data-phone says where each one stands */
+  .lab-stage [data-loose] { display: contents; }
+  .lab-stage [data-phone="1"] { order: 1; } .lab-stage [data-phone="2"] { order: 2; } .lab-stage [data-phone="3"] { order: 3; } .lab-stage [data-phone="4"] { order: 4; }
+  .lab-stage [data-phone="5"] { order: 5; } .lab-stage [data-phone="6"] { order: 6; } .lab-stage [data-phone="7"] { order: 7; } .lab-stage > .lab-hint { order: 8; }
+  .lab-stage #story { min-height: 0; }
+  /* a finger that starts on a picture can still scroll the page, but for the two maps on which something is dragged up and down */
+  .lab-stage .lab-plot:not([data-drag]) { touch-action: pan-y; }
+  /* a sum that does not fit goes on in the next line, set in */
+  .aie-ln { display: block; padding-left: 3ch; text-indent: -3ch; }
+  .aie-ln > span + span { display: inline-block; max-width: 100%; text-indent: 0; }
+  .lab-main .lab-read { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }      /* a number of thirteen characters stays in one piece */
+  .lab-main .lab-read dd { font-size: 16px; }
+}
+
 @media (max-width: 640px) {
   .lab-row.aie-pair { grid-template-columns: minmax(0, 1fr); }
   .aie-plot .lab-plot { min-height: 260px; }
   .lab-story .lab-math { font-size: 12px; line-height: 19px; padding: 8px 9px; }
   .aie-ask { grid-template-columns: minmax(0, 1fr); padding: 10px var(--space-3); }
   .aie-card { padding: var(--space-3); }
+  .aie-card-head .lab-btns { flex-wrap: nowrap; flex: none; }
   .aie-row { grid-template-columns: 18px minmax(80px, 40%) minmax(0, 1fr) 50px; }
 }
 @media (prefers-reduced-motion: reduce) { .aie-row, .aie-row u i, .aie-chip { transition: none; } }

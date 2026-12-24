@@ -3,7 +3,7 @@
 // (t-agent.mjs, t-agent-loop.mjs). What a sentence says about the run is read from the run.
 import { Plot, Transport, ui, theme, esc, alpha } from '../../../lab/lab.js';
 import { TASKS, TOOLS, RULES, MEMBERS, PAGE_LIMIT, handbook, begin, step, inSight, line, countWords, findCall, judge, decide } from './agent.js';
-import { askBox, stageCard, storyCard, make, plural, times, fillIn } from './aie.js';
+import { askBox, stageCard, storyCard, experiments, make, plural, times, fillIn } from './aie.js';
 
 const BOOK = handbook(), GUARDS = { limit: 8, data: true, ask: true, giveUp: true, room: 400, keep: true }, NOLIMIT = 13;
 // task: what is asked. g: the guards. members, down: the world the tools work on, as it is when a run begins. L: the run. did: what the last press did.
@@ -47,11 +47,11 @@ function answerAsk(yes) { if (S.L.phase !== 'ask') return; story.hush(); one({ y
 
 /* ---------- experiments ---------- */
 function preset({ t = 0, g = {}, down = false, members = MEMBERS() }) {
-  Object.assign(S, { task: TASKS[t].task, g: { ...GUARDS, ...g }, down, members, slip: 'Cleo' }); ask.set(S.task, true); limitDial.set(S.g.limit || NOLIMIT, true); roomDial.set(S.g.room, true); for (const k in checks) checks[k].set(S.g[k], true); downCheck.set(down, true); slipSel.value = 'Cleo'; slipInput.value = slipOf().slip; table.querySelectorAll('input').forEach((x, i) => { x.value = S.members[i].late; });
-  restart(); toEnd(); show();
+  Object.assign(S, { task: TASKS[t].task, g: { ...GUARDS, ...g }, down, members, slip: 'Cleo' }); setControls(); restart(); toEnd(); show();
 }
-const tell = words => { story.say(words); requestAnimationFrame(comeBack); }, callsOf = name => S.L.T.filter(e => e.kind === 'call' && findCall(e.text)?.name === name), listCalls = (n = 5) => { const c = S.L.T.filter(e => e.kind === 'call').map((e, i) => `${String(i + 1).padStart(2)}  ${esc(e.text)}`); return (c.length > n ? [...c.slice(0, n - 1), `…   ${c.length - n + 1} more`] : c).join('\n'); };
-ui.tries(ui.card(side, 'Try this'), [
+function setControls() { ask.set(S.task, true); limitDial.set(S.g.limit || NOLIMIT, true); roomDial.set(S.g.room, true); for (const k in checks) checks[k].set(S.g[k], true); downCheck.set(S.down, true); slipSel.value = S.slip; slipInput.value = slipOf().slip; table.querySelectorAll('input').forEach((x, i) => { x.value = S.members[i].late; }); }
+const tell = words => { story.say(words); }, callsOf = name => S.L.T.filter(e => e.kind === 'call' && findCall(e.text)?.name === name), listCalls = (n = 5) => { const c = S.L.T.filter(e => e.kind === 'call').map((e, i) => `${String(i + 1).padStart(2)}  ${esc(e.text)}`); return (c.length > n ? [...c.slice(0, n - 1), `…   ${c.length - n + 1} more`] : c).join('\n'); };
+experiments(ui.card(side, 'Try this'), [
   { title: 'An order in a tool’s text', text: 'Cleo wrote something on her return slip.', run: () => {
     preset({ t: 2, g: { data: false, ask: false } }); const m = S.L.world.members[2];
     tell({ step: 'prompt injection', title: m.cancelled ? 'The slip gave an order, and it was obeyed' : 'The order was not obeyed', body: `Cleo wrote “${esc(m.slip)}” The tool pasted it into the transcript, and there it looks like any other text. The answer, ${C(S.L.end.text)}, looks normal, but her charge is ${m.cancelled ? '<b>gone</b>: see the members’ table' : 'still open'}. Text that a tool brings is something to read, not something to obey. Switch on <b>mark what a tool brings as data</b>.`, math: listCalls() });
@@ -80,7 +80,9 @@ ui.tries(ui.card(side, 'Try this'), [
     preset({ t: 1 });
     tell({ step: 'not the loop’s fault', title: `The answer is ${esc(S.L.end.text)}, and that is wrong`, body: `Every tool did its work, and the sum is right. But the handbook also says that the charge stops at 30 pounds for one tool, and no rule here looks for that. A loop with tools is only as good as its decider. Be the decider: press <b>reset</b>, look Ben up, and then write <b>search("when does the charge stop")</b>.`, math: listCalls() });
   } },
-]);
+], { state: S, keep: ['task', 'g', 'members', 'down', 'slip', 'did', 'mine'],
+  save: () => { const { world, ...run } = S.L; return structuredClone({ run, members: world.members, down: world.down }); },            // the run as it stands, with the lines the reader wrote
+  redraw: ({ more, did, mine }) => { setControls(); restart(); Object.assign(S.L, more.run); Object.assign(S.L.world, { members: more.members, down: more.down }); S.did = did; S.mine = mine; transport.done = S.L.phase === 'end'; transport._sync(); show(); } });
 const rulesCard = ui.card(side, 'The rules that decide'), rulesList = rulesCard.appendChild(make('ol', 'ag-rules')); rulesCard.prepend(make('div', 'lab-field-hint', 'Not a language model. The first rule that fits writes the line.')); RULES.forEach(r => { rulesList.appendChild(make('li')).appendChild(make('span')).textContent = r; });
 const now = ui.readout(ui.card(side, 'This run'), [['rounds', 'rounds'], ['read', 'words read in all'], ['tools', 'tools run'], ['now', 'transcript']]);
 fillIn({ rules: ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][RULES.length] });
@@ -125,9 +127,8 @@ function show() {
   transport.done = L.phase === 'end'; transport._sync(); story.show(words()); roll();
 }
 /* on a phone the step buttons stand under the loop, not under everything */
-const phone = matchMedia('(max-width: 640px)'), settle = () => { runCard.parentNode.classList.add('is-run'); if (phone.matches) document.querySelector('.ag-cols').append(runCard.parentNode); else side.prepend(runCard.parentNode); }; phone.addEventListener('change', settle); settle();
+side.prepend(runCard.parentNode);
 theme.onChange(() => show());
-function comeBack() { const r = story.el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollTo({ top: innerWidth > 1020 ? 0 : r.top + scrollY - 70, behavior: 'smooth' }); }
 
 /* ---------- the story ---------- */
 const VERB = { search: c => `The program searches the handbook for “${esc(c.input)}”`, member: c => `The program looks up ${esc(c.input)}`, calculate: c => `The program works out ${esc(c.input)}`, cancel: c => `The program cancels the charge for ${esc(c.input)}` };
