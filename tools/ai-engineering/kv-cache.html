@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The key-value cache &middot; Tools &middot; TheQMLGuy</title>
+<meta name="description" content="A language model looks back at every earlier word to write the next one. Write a text word by word with a small attention model, with and without a key-value cache, count the multiplications, and work out how much memory the cache of a real model takes.">
+<meta name="theme-color" content="#19050f">
+<link rel="icon" type="image/svg+xml" href="/codex/favicon.svg">
+<link rel="stylesheet" href="/codex/codex.css">
+<link rel="stylesheet" href="../../lab/lab.css">
+<link rel="stylesheet" href="aie.css">
+<style>
+/* the top line: which of the two views, and beside it the text (or the models to start from) */
+.kv-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: stretch; }
+.kv-views { display: flex; align-items: center; background: var(--ground-raised); border: 1px solid var(--line); border-radius: var(--radius-2); padding: 8px var(--space-3); }
+.kv-views .lab-seg { flex-direction: column; align-items: stretch; }
+.kv-views .lab-seg button { padding: 5px 12px; text-align: left; }
+.kv-top .aie-ask { height: 100%; }
+button.aie-chip { font: inherit; font-weight: 640; cursor: pointer; }
+button.aie-chip:hover { border-color: var(--gilt); }
+button.aie-chip.is-now span { color: inherit; }
+.lab-row.kv-two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.lab-row.kv-low { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; }
+.kv-low > * { min-width: 0; }
+.kv-low #pile { height: auto; min-height: 226px; }
+.kv-card { padding: 9px 12px 8px; }
+.kv-card .aie-card-head { margin-bottom: 0; min-height: 22px; }
+.kv-card .aie-card-head b { font: 640 13px/18px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--gilt-ink); }
+.kv-table { position: relative; height: 252px; }
+.kv-card .lab-plot { height: 100%; border: 0; box-shadow: none; background: none; border-radius: 0; touch-action: auto; }
+body.lab .kv-says { margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kv-says b { color: var(--ink); font-weight: 660; }
+.kv-says span { font-family: var(--font-mono); font-size: 12px; }
+.kv-key { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 12.5px; line-height: 17px; color: var(--ink-muted); margin: -4px 0; }
+.kv-key span { display: inline-flex; align-items: center; gap: 6px; }
+.kv-key i { width: 13px; height: 10px; border-radius: 2px; flex: none; }
+/* the calculator: what a model is, how it is used, and the memory against the length */
+.kv-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px var(--space-4); align-content: start; }
+.kv-form .is-wide { grid-column: 1 / -1; }
+.kv-form .lab-seg button { padding: 2px 9px; font-size: 12.5px; }
+#memory { height: 100%; min-height: 306px; }
+#write[hidden], #count[hidden], #ask[hidden], #models[hidden] { display: none; }
+@media (max-width: 640px) {
+  .kv-top, .lab-row.kv-two, .lab-row.kv-low { grid-template-columns: minmax(0, 1fr); }
+  .kv-views .lab-seg { flex-direction: row; }
+  .kv-table { height: 236px; }
+  .kv-low #pile { height: 250px; }
+  .kv-low #story { order: -1; }
+  #story .lab-math { font-size: 11px; }
+  body.lab .kv-says { white-space: normal; }
+  #memory { height: 280px; min-height: 0; }
+}
+</style>
+<script src="/codex/codex.js"></script>
+</head>
+<body class="lab" data-lab-title="The key-value cache" data-lab-section="AI engineering" data-lab-section-id="aieng" data-lab-home="../../">
+
+<p class="lab-lede">A language model writes one word at a time, and for each new word it looks back at all the words before. Done the plain way, it works out everything about the old words again, every time. A <b>key-value cache</b> keeps what it already worked out. The work drops, and the memory fills.</p>
+
+<main class="lab-main">
+  <section class="lab-stage">
+    <div class="kv-top">
+      <div class="kv-views" id="views"></div>
+      <div id="ask"></div>
+      <div id="models" hidden></div>
+    </div>
+    <div id="write">
+      <div class="lab-stack">
+        <div class="lab-row kv-two">
+          <div class="aie-cell" id="plain"></div>
+          <div class="aie-cell" id="cached"></div>
+        </div>
+        <div class="kv-key" id="key"></div>
+      </div>
+    </div>
+    <div id="count" hidden>
+      <div class="lab-row kv-two">
+        <div class="aie-cell" id="form"></div>
+        <div class="lab-plot" id="memory"></div>
+      </div>
+    </div>
+    <div class="lab-row kv-low">
+      <div class="aie-cell" id="lower"></div>
+      <div id="story"></div>
+    </div>
+    <p class="lab-hint" id="hint"></p>
+  </section>
+  <aside class="lab-side" id="side"></aside>
+</main>
+
+<section class="lab-notes">
+  <div>
+    <h2>Key, value, query</h2>
+    <p>In an <a href="../transformer/index.html">attention layer</a> every word is turned into three short lists of numbers. The <b>query</b> says what the word is looking for, the <b>key</b> what it can be found by, and the <b>value</b> what it hands over when it is found. A new word holds its query against the key of every word so far, turns the fits into weights that add up to 1, and takes the mix of the values.</p>
+    <p>A word only ever looks back. So nothing written later can change the key and the value of an earlier word, and they can be kept. The query of an old word is not needed again, and neither is its row of the table. That is why the cache holds keys and values only.</p>
+  </div>
+  <div>
+    <h2>What is counted here</h2>
+    <p>The model on this page has two attention layers with <span data-fill="d">16</span> numbers per word and knows <span data-fill="v">18</span> words. Its <span data-fill="size">2,626</span> numbers were learned beforehand from made-up sentences like these, in which everybody always drinks the same. They stand in the page, and all the rest is worked out here. Counted are the multiplications inside the two layers: every word times four tables of numbers (three for its query, key and value, one for the way back), every query times a key, every value times its weight. Making the weights add up to 1 is left out, and so is choosing the next word, which costs the same both ways.</p>
+    <p>The plain way is charged only for the half of the table it needs. A careful program could also skip the old rows of the last layer. It would still need all the rows of every layer below, because the next layer is made from them. Large models have a second part in every layer, and the cache saves that work for the old words too.</p>
+  </div>
+  <div>
+    <h2>The price, and two repairs</h2>
+    <p>The cache grows by the same amount with every word, in every layer, for every conversation. With long texts and many users it can need more memory than the model itself. A <b>sliding window</b> keeps only the last so many words. The memory stops growing, and what has slid out is gone: here the model forgets who drinks what.</p>
+    <p>With <b>shared keys and values</b> several heads (the parts of a layer that look for different things) use one set together. The cache shrinks as many times as there are heads to a set. The heads can no longer each offer something of their own; how much that costs has to be measured for each model, and this page does not measure it. A cache also helps between questions: if two texts begin with the same words, the beginning has to be read only once.</p>
+  </div>
+</section>
+
+<script type="module" src="js/kv-cache.js"></script>
+</body>
+</html>
